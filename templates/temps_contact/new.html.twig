@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Creer Temps de contact{% endblock %}
+
+{% block body %}
+    <h1>Creer Temps de contact</h1>
+
+    {{ include('temps_contact/_form.html.twig') }}
+
+    <a href="{{ path('app_temps_contact_index') }}">Retour a la liste</a>
+{% endblock %}

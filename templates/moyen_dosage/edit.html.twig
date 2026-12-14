@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier Moyen de dosage{% endblock %}
+
+{% block body %}
+    <h1>Modifier Moyen de dosage</h1>
+
+    <p><strong>Picto actuel :</strong> {{ moyen_dosage.picto ?: '-' }}</p>
+
+    {{ include('moyen_dosage/_form.html.twig', {'button_label': 'Mettre a jour'}) }}
+
+    <a href="{{ path('app_moyen_dosage_index') }}">Retour a la liste</a>
+
+    {{ include('moyen_dosage/_delete_form.html.twig') }}
+{% endblock %}

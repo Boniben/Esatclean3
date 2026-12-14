@@ -1,0 +1,13 @@
+﻿{% extends 'base.html.twig' %}
+
+{% block title %}Modifier un type de support{% endblock %}
+
+{% block body %}
+    <h1>Modifier un type de support</h1>
+
+    {{ include('type_support/_form.html.twig', {'button_label': 'Mettre a jour'}) }}
+
+    <a href="{{ path('app_type_support_index') }}">retour Ã  la liste</a>
+
+    {{ include('type_support/_delete_form.html.twig') }}
+{% endblock %}

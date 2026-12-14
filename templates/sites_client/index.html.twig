@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+{% from '_macros/action_buttons.html.twig' import action_buttons %}
+
+{% block title %}Liste des sites
+{% endblock %}
+
+{% block body %}
+	<div class="page-header">
+		<h1>Liste des sites</h1>
+		{% if app.user and is_granted('ROLE_ADMIN') %}
+			<a href="{{ path('app_sites_client_new') }}" class="btn btn-primary">+ Ajouter un site</a>
+		{% endif %}
+	</div>
+
+	<div class="table-wrapper">
+		<table>
+			<thead>
+				<tr>
+					<th>#</th>
+					<th>Nom</th>
+					<th>Client</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for site in sites_clients %}
+					<tr>
+						<td>{{ loop.index }}</td>
+						<td>
+							<a href="{{ path('app_sites_client_show', {'id': site.id}) }}">{{ site.nom }}</a>
+						</td>
+						<td>{{ site.client.nom }}</td>
+						<td>
+						{{ action_buttons('app_sites_client_show', 'app_sites_client_edit', site.id, true) }}
+						</td>
+					</tr>
+				{% else %}
+					<tr>
+						<td colspan="4">Aucun site trouvé</td>
+					</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+{% endblock %}

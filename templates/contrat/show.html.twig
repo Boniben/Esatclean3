@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Contrat {{ contrat.numero }}{% endblock %}
+
+{% block body %}
+    <div class="page-header">
+        <div>
+            <h1>Contrat {{ contrat.numero }}</h1>
+            <p class="text-muted text-sm">{{ contrat.sitesClient.client.nom }} — {{ contrat.sitesClient.nom }}</p>
+        </div>
+        <div class="btn-group">
+            {% if app.user and is_granted('ROLE_ADMIN') %}
+                <a href="{{ path('app_contrat_edit', {'id': contrat.id}) }}" class="btn btn-secondary">Modifier</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% for zone in contrat.sitesClient.zonesClients %}
+        <div class="card" style="margin-bottom: 1rem;">
+            <div class="card-header">
+                <h2 style="margin:0;"><a href="{{ path('app_zones_client_show', {'id': zone.id}) }}" style="color:inherit;text-decoration:none;border-bottom:1px dashed transparent;transition:border-color .15s;" onmouseover="this.style.borderBottomColor='currentColor'" onmouseout="this.style.borderBottomColor='transparent'">{{ zone.nom }}</a></h2>
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <span class="badge badge-primary">{{ zone.typeZone ? zone.typeZone.nom : 'Sans type' }}</span>
+                    <a href="{{ path('app_intervention_new', {'zones_client_id': zone.id, 'contrat_id': contrat.id}) }}" class="btn btn-success btn-sm">+ Intervention</a>
+                </div>
+            </div>
+
+            <div style="padding: 0.5rem 0 0.25rem;">
+                {% set filteredInterventions = zone.interventions|filter(i => i.contrat and i.contrat.id == contrat.id) %}
+                {% if filteredInterventions|length > 0 %}
+                    <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                        {% for intervention in filteredInterventions %}
+                            {% set actionsKO = intervention.actionsDesactivees %}
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                {% if actionsKO|length > 0 %}
+                                    {% set tooltipKO = 'Action(s) désactivée(s) :' ~ "\n• " ~ actionsKO|map(a => a.label)|join("\n• ") %}
+                                    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#dc3545;border:1px solid #a01825;flex-shrink:0;cursor:help;"
+                                          title="{{ tooltipKO }}"></span>
+                                {% else %}
+                                    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#28a745;border:1px solid #1c7a32;flex-shrink:0;cursor:help;"
+                                          title="Toutes les actions sont actives"></span>
+                                {% endif %}
+                                <a href="{{ path('app_intervention_show', {'id': intervention.id}) }}"
+                                   class="btn btn-primary btn-sm">
+                                    📋 Fiche intervention — {{ intervention.dateCreation ? intervention.dateCreation|date('d/m/Y') : 'N°' ~ intervention.id }}
+                                </a>
+                                <a href="{{ path('app_intervention_edit', {'id': intervention.id}) }}"
+                                   class="btn btn-warning btn-sm" title="Modifier l'intervention">
+                                    ✏️ Modifier
+                                </a>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted text-sm" style="margin: 0.25rem 0;">Aucune fiche d'intervention pour cette zone.</p>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="empty-state">
+                <p>Aucune zone pour ce site</p>
+            </div>
+        </div>
+    {% endfor %}
+
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_client_show', {'id': contrat.sitesClient.client.id}) }}" class="btn btn-secondary">← Retour au client</a>
+        {% if app.user and is_granted('ROLE_ADMIN') %}
+            {{ include('contrat/_delete_form.html.twig') }}
+        {% endif %}
+    </div>
+{% endblock %}

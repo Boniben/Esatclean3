@@ -1,0 +1,13 @@
+﻿{% extends 'base.html.twig' %}
+
+{% block title %}Modifier un type de zone{% endblock %}
+
+{% block body %}
+    <h1>Modifier un type de zone</h1>
+
+    {{ include('type_zone/_form.html.twig', {'button_label': 'Mettre a jour'}) }}
+
+    <a href="{{ path('app_type_zone_index') }}">Retour a la liste</a>
+
+    {{ include('type_zone/_delete_form.html.twig') }}
+{% endblock %}

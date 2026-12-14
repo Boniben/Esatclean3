@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier
+	{{ client.nom }}
+{% endblock %}
+
+{% block body %}
+	<div class="page-header">
+		<h1>Modifier le client</h1>
+	</div>
+
+	{{ include('client/_form.html.twig', {'button_label': 'Enregistrer'}) }}
+
+	<div class="btn-group mt-2">
+		<a href="{{ path('app_client_show', {'id': client.id}) }}" class="btn btn-secondary">← Retour</a>
+	</div>
+{% endblock %}

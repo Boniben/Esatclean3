@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier un support client
+{% endblock %}
+
+{% block body %}
+	<h1>Modifier un support client</h1>
+
+	{{ include('support_client/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
+
+	<a href="{{ path('app_support_client_index') }}">Retour à la liste</a>
+
+	{{ include('support_client/_delete_form.html.twig') }}
+{% endblock %}

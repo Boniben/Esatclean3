@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel élément de sécurité{% endblock %}
+
+{% block body %}
+    <div class="page-header">
+        <h1>🦺 Nouvel élément de sécurité</h1>
+        <a href="{{ path('app_element_securite_index') }}" class="btn btn-outline">← Retour à la liste</a>
+    </div>
+
+    {{ include('element_securite/_form.html.twig') }}
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Action #{{ action.id }}{% endblock %}
+
+{% block body %}
+    <h1>Détails de l'Action #{{ action.id }} {{ include('actions/_deactivate_form.html.twig') }}</h1>
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <h3>Produit (MEO)</h3>
+        </div>
+        <div class="card-body">
+            {% if action.meoProduit %}
+                <table class="table table-bordered">
+                    <tr>
+                        <th>Code Produit</th>
+                        <td>{{ action.meoProduit.produit ? action.meoProduit.produit.code : 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Nom Produit</th>
+                        <td>{{ action.meoProduit.produit ? action.meoProduit.produit.nom : 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Contenant</th>
+                        <td>{{ action.meoProduit.contenant ? action.meoProduit.contenant.id : 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Moyen de Dosage</th>
+                        <td>{{ action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Volume Produit</th>
+                        <td>{{ action.meoProduit.volumeProduit ? action.meoProduit.volumeProduit : 'N/A' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Temps de Contact</th>
+                        <td>{{ action.meoProduit.tempsContact ? action.meoProduit.tempsContact.id : 'N/A' }}</td>
+                    </tr>
+                </table>
+            {% else %}
+                <p class="text-muted">Aucun produit associé</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <h3>Nécessaires</h3>
+        </div>
+        <div class="card-body">
+            {% if action.necessaire|length > 0 %}
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Nom</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for necessaire in action.necessaire %}
+                            <tr>
+                                <td>{{ necessaire.code }}</td>
+                                <td>{{ necessaire.nom }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="text-muted">Aucun nécessaire associé</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <h3>Interventions</h3>
+        </div>
+        <div class="card-body">
+            {% if action.suppInters|length > 0 %}
+                <ul>
+                    {% for suppInter in action.suppInters %}
+                        <li>Intervention #{{ suppInter.intervention.id }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted">Aucune intervention associée</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a href="{{ path('app_actions_index') }}" class="btn btn-secondary">Retour à la liste</a>
+        <a href="{{ path('app_actions_edit', {'id': action.id}) }}" class="btn btn-primary">Modifier</a>
+        {{ include('actions/_delete_form.html.twig') }}
+    </div>
+{% endblock %}

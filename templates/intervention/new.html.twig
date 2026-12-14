@@ -1,0 +1,11 @@
+﻿{% extends 'base.html.twig' %}
+
+{% block title %}Creer Intervention{% endblock %}
+
+{% block body %}
+    <h1>Créer une intervention</h1>
+
+{{ include('intervention/_form.html.twig') }}
+
+    <a href="{{ path('app_intervention_index') }}">Retour a la liste</a>
+{% endblock %}

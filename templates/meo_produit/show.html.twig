@@ -1,0 +1,157 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}MeoProduit{% endblock %}
+
+{% block body %}
+    <h1>MeoProduit {{ include('meo_produit/_deactivate_form.html.twig') }}</h1>
+
+    {% set product_color = '#ffffff' %}
+    {% if meo_produit.produit and meo_produit.produit.couleur %}
+        {% set product_color_name = meo_produit.produit.couleur|lower|trim %}
+        {% set product_color_map = {
+            'vert': '#22c55e',
+            'green': '#22c55e',
+            'rouge': '#ef4444',
+            'red': '#ef4444',
+            'bleu': '#3b82f6',
+            'blue': '#3b82f6',
+            'jaune': '#f4d40b',
+            'yellow': '#f4d40b',
+            'orange': '#fb923c',
+            'violet': '#a855f7',
+            'purple': '#a855f7',
+            'rose': '#ec4899',
+            'pink': '#ec4899',
+            'noir': '#111827',
+            'black': '#111827',
+            'blanc': '#ffffff',
+            'white': '#ffffff',
+            'gris': '#9ca3af',
+            'gray': '#9ca3af',
+            'grey': '#9ca3af',
+            'marron': '#92400e',
+            'brown': '#92400e'
+        } %}
+
+        {% if product_color_name starts with '#' %}
+            {% set product_color = product_color_name %}
+        {% elseif product_color_map[product_color_name] is defined %}
+            {% set product_color = product_color_map[product_color_name] %}
+        {% endif %}
+    {% endif %}
+
+    <div style="width: 140px; border: 1px solid #4b5563; border-radius: 4px; background: #ffffff; overflow: hidden; margin-bottom: 20px;">
+        <div style="display: flex; min-height: 74px;">
+            <div style="width: 50%; padding: 6px; border-right: 1px solid #4b5563; background: {{ product_color }}; display: flex; flex-direction: column; justify-content: space-between; align-items: center;">
+                {% if meo_produit.contenant %}
+                    <img src="{{ asset('PictoContenantPNG/' ~ meo_produit.contenant.id ~ '.png') }}" alt="Contenant {{ meo_produit.contenant.nom }}" style="max-width: 42px; max-height: 42px;">
+                {% endif %}
+                <span style="font-size: 10px; font-weight: 700; line-height: 1.1; text-align: center; color: #111111;">
+                    {% if meo_produit.produit %}
+                        {{ meo_produit.produit.code }}{% if meo_produit.moyenDosage %}.{{ meo_produit.moyenDosage.code }}{% endif %}
+                    {% else %}
+                        -
+                    {% endif %}
+                </span>
+            </div>
+            <div style="width: 50%; padding: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+                <span style="font-size: 10px; color: #6b7280;">Eau</span>
+                <span style="font-size: 12px; font-weight: 700; line-height: 1.2;">
+                    {% if meo_produit.contenant and meo_produit.contenant.volumeEau is not null %}
+                        {{ meo_produit.contenant.volumeEau }}{% if meo_produit.contenant.uniteVolume %} {{ meo_produit.contenant.uniteVolume.nom }}{% endif %}
+                    {% else %}
+                        -
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+        <div style="display: flex; min-height: 74px; border-top: 1px solid #4b5563;">
+            <div style="width: 50%; padding: 6px; border-right: 1px solid #4b5563; display: flex; align-items: center; justify-content: center;">
+                {% if meo_produit.moyenDosage %}
+                    <img src="{{ asset('PictoMoyenDosagePNG/' ~ meo_produit.moyenDosage.id ~ '.png') }}" alt="Moyen dosage {{ meo_produit.moyenDosage.nom }}" style="max-width: 48px; max-height: 48px;">
+                {% else %}
+                    <span>-</span>
+                {% endif %}
+            </div>
+            <div style="width: 50%; display: flex; flex-direction: column;">
+                <div style="flex: 1; padding: 6px; display: flex; align-items: center; justify-content: center; text-align: center;">
+                    <span style="font-size: 10px; font-weight: 700; line-height: 1.2;">
+                        {% if meo_produit.volumeProduit is not null %}
+                            {{ meo_produit.volumeProduit }}{% if meo_produit.uniteVolume %} {{ meo_produit.uniteVolume.nom }}{% endif %}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </span>
+                </div>
+                <div style="flex: 1; padding: 6px; display: flex; align-items: center; justify-content: center;">
+                    {% if meo_produit.tempsContact %}
+                        <img src="{{ asset('PictoTempContactPNG/' ~ meo_produit.tempsContact.id ~ '.png') }}" alt="Temps contact {{ meo_produit.tempsContact.tempsContact }}" style="max-width: 38px; max-height: 38px;">
+                    {% else %}
+                        <span>-</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Code produit</th>
+                <td>{{ meo_produit.produit ? meo_produit.produit.code : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Code contenant (ID)</th>
+                <td>{{ meo_produit.contenant ? meo_produit.contenant.id : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Code moyen dilution</th>
+                <td>{{ meo_produit.moyenDosage ? meo_produit.moyenDosage.code : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Nom produit</th>
+                <td>{{ meo_produit.produit ? meo_produit.produit.nom : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Couleur produit</th>
+                <td>{{ meo_produit.produit and meo_produit.produit.couleur ? meo_produit.produit.couleur : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Nom contenant</th>
+                <td>{{ meo_produit.contenant ? meo_produit.contenant.nom : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Volume eau contenant</th>
+                <td>{{ meo_produit.contenant and meo_produit.contenant.volumeEau is not null ? meo_produit.contenant.volumeEau : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Unite contenant</th>
+                <td>{{ meo_produit.contenant and meo_produit.contenant.uniteVolume ? meo_produit.contenant.uniteVolume.nom : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Volume produit</th>
+                <td>{{ meo_produit.volumeProduit is not null ? meo_produit.volumeProduit : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Unite volume produit</th>
+                <td>{{ meo_produit.uniteVolume ? meo_produit.uniteVolume.nom : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Moyen dilution</th>
+                <td>{{ meo_produit.moyenDosage ? meo_produit.moyenDosage.nom : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Temps contact (min)</th>
+                <td>{{ meo_produit.tempsContact ? meo_produit.tempsContact.tempsContact : '-' }}</td>
+            </tr>
+            <tr>
+                <th>Id MeoProduit</th>
+                <td>{{ meo_produit.id }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_meo_produit_index') }}">Retour à la liste</a>
+
+    <a href="{{ path('app_meo_produit_edit', {'id': meo_produit.id}) }}">Modifier</a>
+{% endblock %}

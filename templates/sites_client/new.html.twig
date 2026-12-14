@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ajouter un site client{% endblock %}
+
+{% block body %}
+    <h1>Ajouter un site client</h1>
+
+    {{ include('sites_client/_form.html.twig') }}
+
+    <a href="{{ path('app_client_index') }}">Retour à la liste</a>
+{% endblock %}

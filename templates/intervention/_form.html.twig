@@ -1,0 +1,1107 @@
+<div data-controller="intervention-form supp-inter"
+     data-intervention-form-sites-url-value="{{ path('api_sites_by_client', {'clientId': '__CLIENT_ID__'}) }}"
+     data-intervention-form-contrats-url-value="{{ path('api_contrats_by_site', {'siteId': '__SITE_ID__'}) }}"
+     data-intervention-form-zones-url-value="{{ path('api_zones_by_site', {'siteId': '__SITE_ID__'}) }}"
+     data-supp-inter-supports-url-value="{{ path('api_supports_by_zone', {'zoneId': '__ZONE_ID__'}) }}"
+     data-supp-inter-actions-value="{{ actionsJson|e('html_attr') }}"
+     data-supp-inter-initial-data-value="{{ suppInterJson|e('html_attr') }}"
+     data-supp-inter-initial-zone-id-value="{{ initialZoneId ?? '' }}"
+     data-supp-inter-picto-url-value="{{ asset('PictoNecessairePNG/') }}"
+     data-supp-inter-contenant-url-value="{{ asset('PictoContenantPNG/') }}"
+     data-supp-inter-moyen-dosage-url-value="{{ asset('PictoMoyenDosagePNG/') }}"
+     data-supp-inter-temps-contact-url-value="{{ asset('PictoTempContactPNG/') }}"
+     data-supp-inter-type-support-picto-url-value="{{ asset('PictoTypeSupportPNG/') }}">
+{{ form_start(form) }}
+
+    {# ── Bloc Informations fiche ─────────────────────────────────────────────── #}
+    <div class="form-bloc">
+        <div class="form-bloc-title">Informations fiche</div>
+        <div class="form-bloc-body">
+
+            <div class="form-bloc-row"{% if is_edit is defined and is_edit %} style="display:none"{% endif %}>
+                {{ form_label(form.client) }}
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    {{ form_widget(form.client, {
+                        'attr': {
+                            'data-intervention-form-target': 'client',
+                            'data-action': 'change->intervention-form#onClientChange'
+                        }
+                    }) }}
+                    <img id="client-picto-preview" src="" alt=""
+                         style="width:80px;height:80px;object-fit:contain;border-radius:8px;border:1px solid var(--color-border);background:var(--color-bg);padding:4px;display:none;box-shadow:var(--shadow-md);flex-shrink:0;">
+                </div>
+                {{ form_errors(form.client) }}
+            </div>
+
+            <div class="form-bloc-row"{% if is_edit is defined and is_edit %} style="display:none"{% endif %}>
+                {{ form_label(form.site) }}
+                {{ form_widget(form.site, {
+                    'attr': {
+                        'data-intervention-form-target': 'site',
+                        'data-action': 'change->intervention-form#onSiteChange'
+                    }
+                }) }}
+                {{ form_errors(form.site) }}
+            </div>
+
+            <div class="form-bloc-row"{% if is_edit is defined and is_edit %} style="display:none"{% endif %}>
+                {{ form_label(form.contrat) }}
+                {{ form_widget(form.contrat, {
+                    'attr': {
+                        'data-intervention-form-target': 'contrat'
+                    }
+                }) }}
+                {{ form_errors(form.contrat) }}
+            </div>
+
+            <div class="form-bloc-row"{% if is_edit is defined and is_edit %} style="display:none"{% endif %}>
+                {{ form_label(form.zonesClient) }}
+                {{ form_widget(form.zonesClient, {
+                    'attr': {
+                        'data-intervention-form-target': 'zone',
+                        'data-supp-inter-target': 'zone',
+                        'data-action': 'change->supp-inter#onZoneChange'
+                    }
+                }) }}
+                {{ form_errors(form.zonesClient) }}
+            </div>
+
+            <div class="form-bloc-row">
+                {{ form_label(form.redacteur) }}
+                {{ form_widget(form.redacteur) }}
+                {{ form_errors(form.redacteur) }}
+            </div>
+
+            <div class="form-bloc-row">
+                {{ form_label(form.dateCreation) }}
+                {{ form_widget(form.dateCreation, {'attr': {'class': 'date-input'}}) }}
+                {{ form_errors(form.dateCreation) }}
+            </div>
+
+        </div>
+    </div>
+
+    {# ── Bloc Planning ───────────────────────────────────────────────────────── #}
+    <div class="form-bloc">
+        <div class="form-bloc-title">Planning</div>
+        <div class="form-bloc-body">
+
+            <div class="form-bloc-row">
+                {{ form_label(form.nbTravailleur) }}
+                {{ form_widget(form.nbTravailleur) }}
+                {{ form_errors(form.nbTravailleur) }}
+            </div>
+
+            <div class="form-bloc-row">
+                <label>Durée recommandée de l'intervention</label>
+                <div class="duree-container">
+                    {{ form_widget(form.dureeHeure, {'attr': {'class': 'duree-input'}}) }}
+                    <span class="duree-separator">:</span>
+                    {{ form_widget(form.dureeMinute, {'attr': {'class': 'duree-input'}}) }}
+                </div>
+                {{ form_errors(form.dureeHeure) }}
+                {{ form_errors(form.dureeMinute) }}
+            </div>
+
+            <div class="form-bloc-row">
+                <label>Plages horaires de travail</label>
+                <table class="plage-table">
+                    <thead>
+                        <tr>
+                            <th colspan="2"></th>
+                            {% for jour in jours %}
+                                <th>{{ jour.nom }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td rowspan="2" class="plage-period">Matin</td>
+                            <td class="plage-label">Arrivé</td>
+                            {% for jour in jours %}
+                                {% set val = plagesMap[jour.id]['matin'] is defined ? plagesMap[jour.id]['matin'].heureDebut|date('H:i') : '' %}
+                                <td><input type="time" name="plage[{{ jour.id }}][matin][debut]" class="plage-input" min="05:00" max="12:00" value="{{ val }}"></td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="plage-label">Départ</td>
+                            {% for jour in jours %}
+                                {% set val = plagesMap[jour.id]['matin'] is defined ? plagesMap[jour.id]['matin'].heureFin|date('H:i') : '' %}
+                                <td><input type="time" name="plage[{{ jour.id }}][matin][fin]" class="plage-input" min="05:00" max="12:00" value="{{ val }}"></td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td rowspan="2" class="plage-period">Après-midi</td>
+                            <td class="plage-label">Arrivé</td>
+                            {% for jour in jours %}
+                                {% set val = plagesMap[jour.id]['apmidi'] is defined ? plagesMap[jour.id]['apmidi'].heureDebut|date('H:i') : '' %}
+                                <td><input type="time" name="plage[{{ jour.id }}][apmidi][debut]" class="plage-input" min="12:00" max="21:00" value="{{ val }}"></td>
+                            {% endfor %}
+                        </tr>
+                        <tr>
+                            <td class="plage-label">Départ</td>
+                            {% for jour in jours %}
+                                {% set val = plagesMap[jour.id]['apmidi'] is defined ? plagesMap[jour.id]['apmidi'].heureFin|date('H:i') : '' %}
+                                <td><input type="time" name="plage[{{ jour.id }}][apmidi][fin]" class="plage-input" min="12:00" max="21:00" value="{{ val }}"></td>
+                            {% endfor %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    {# ── Bloc Supports de la zone ────────────────────────────────────────────── #}
+    <div data-supp-inter-target="supportsSection" class="form-bloc" style="display:none">
+        <div class="form-bloc-title">Supports de la zone</div>
+        <div class="form-bloc-body">
+            <div data-supp-inter-target="supportsGrid" class="tile-grid supp-grid"></div>
+        </div>
+    </div>
+
+    {# ── Bloc Actions ────────────────────────────────────────────────────────── #}
+    <div data-supp-inter-target="actionsSection" class="form-bloc" style="display:none">
+        <div class="form-bloc-title">Actions</div>
+        <div class="form-bloc-body">
+            <div class="action-search-wrapper">
+                <div class="action-search-row">
+                    <input type="text"
+                           data-supp-inter-target="actionSearch"
+                           data-action="keydown->supp-inter#onActionSearchKeydown"
+                           placeholder="Rechercher une action..."
+                           class="action-search-input"
+                           autocomplete="off">
+                    <button type="button"
+                            class="btn btn-primary action-search-btn"
+                            data-action="click->supp-inter#onActionSearch">Rechercher</button>
+                </div>
+                <div data-supp-inter-target="actionDropdown" class="action-dropdown" style="display:none"></div>
+            </div>
+            <div data-supp-inter-target="filterChips" class="action-filter-chips"></div>
+            <div data-supp-inter-target="actionsList" class="actions-list"></div>
+        </div>
+    </div>
+
+    {# ── Bloc Éléments de sécurité ───────────────────────────────────────────── #}
+    <div class="form-bloc">
+        <div class="form-bloc-title">Éléments de sécurité</div>
+        <div class="form-bloc-body">
+            <input type="hidden" name="element_securite_data" id="es-hidden">
+
+            {# Sélecteur #}
+            <div class="form-bloc-row">
+                <div class="vigil-select-row">
+                    <select id="es-dropdown" class="vigil-dropdown">
+                        <option value="">— Sélectionner un élément de sécurité —</option>
+                        {% for el in elementSecurites %}
+                            {% set labelNom = esNomMap is defined and esNomMap[el.nom] is defined ? esNomMap[el.nom] : el.nom %}
+                            <option value="{{ el.id }}"
+                                    data-nom="{{ labelNom }}"
+                                    data-picto="{{ el.picto ? el.picto : (el.id ~ '.png') }}">
+                                {{ labelNom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button type="button" class="btn btn-primary vigil-add-btn" onclick="esAdd()">Ajouter</button>
+                </div>
+                <div id="es-counter" style="display:none; font-size:12px; color:#666; margin-top:4px;">
+                    <span id="es-count">0</span> / 6 élément(s)
+                </div>
+            </div>
+
+            {# Liste des éléments sélectionnés #}
+            <div id="es-list" style="display:none; margin-top:8px;">
+                <div id="es-rows" style="display:flex; flex-wrap:wrap; gap:10px; padding:8px 0;"></div>
+            </div>
+        </div>
+    </div>
+
+    {# ── Bloc Points de vigilance ────────────────────────────────────────────── #}
+    <div class="form-bloc">
+        <div class="form-bloc-title">Points de vigilance</div>
+        <div class="form-bloc-body">
+
+            <div class="form-bloc-row">
+                <div class="vigil-select-row">
+                    <select id="vigil-dropdown" class="vigil-dropdown">
+                        <option value="">— Sélectionnez une vigilance à ajouter —</option>
+                        {% for v in vigilances %}
+                            <option value="{{ v.id }}"
+                                    data-definition="{{ v.definition }}"
+                                    data-picto="{{ v.picto }}">
+                                {{ v.definition }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <button type="button" class="btn btn-primary vigil-add-btn" onclick="vigilAdd()">Ajouter</button>
+                </div>
+                <div class="vigil-counter" id="vigil-counter" style="display:none">
+                    <span id="vigil-count">0</span> / 5 vigilance(s) sélectionnée(s)
+                </div>
+            </div>
+
+            <div id="vigil-list" style="display:none">
+                <div class="vigil-list-header">
+                    <span>Picto</span>
+                    <span>Définition</span>
+                    <span>Détail</span>
+                    <span></span>
+                </div>
+                <div id="vigil-rows"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <input type="hidden" name="vigilance_data" id="vigil-hidden">
+    <input type="hidden" name="supp_inter_data" data-supp-inter-target="hiddenData">
+
+    <button class="btn btn-primary">{{ button_label|default('Sauvegarder') }}</button>
+{{ form_end(form) }}
+
+<style>
+/* ── Blocs formulaire ──────────────────────────────────────────────────────── */
+.form-bloc {
+    background: #fff;
+    border: 1px solid #d0d4db;
+    border-radius: 10px;
+    margin-bottom: 1.4rem;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.form-bloc-title {
+    background: #3d5a80;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.92rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 8px 16px;
+}
+.form-bloc-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.form-bloc-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.duree-container { display: flex; align-items: center; gap: 10px; }
+.duree-input { width: 80px; padding: 8px; font-size: 1.2em; text-align: center; border: 1px solid #ccc; border-radius: 4px; }
+.duree-separator { font-size: 1.5em; font-weight: bold; color: #333; }
+.date-input { width: 190px !important; }
+.plage-table {
+    border-collapse: collapse;
+    margin-top: 0.4rem;
+    font-size: 0.88rem;
+}
+.plage-table th, .plage-table td {
+    border: 1px solid #d0d4db;
+    padding: 0.35rem 0.6rem;
+    text-align: center;
+    white-space: nowrap;
+}
+.plage-table thead th {
+    background: var(--color-bg-alt, #f0f2f5);
+    font-weight: 700;
+    color: var(--color-text, #1e2028);
+}
+.plage-period {
+    font-weight: 700;
+    background: var(--color-bg-alt, #f0f2f5);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    transform: rotate(180deg);
+    padding: 0.5rem 0.3rem;
+}
+.plage-label {
+    font-weight: 600;
+    text-align: left;
+    padding-left: 0.7rem;
+    color: #555;
+}
+.plage-input {
+    width: 90px;
+    padding: 3px 4px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    text-align: center;
+}
+.tile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+}
+.tile-item {
+    padding: 0.5rem 0.6rem;
+    border: 2px solid #d0d4db;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer !important;
+    user-select: none;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+    color: #1e2028;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+}
+.tile-picto {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    display: block;
+}
+.tile-item:hover {
+    border-color: #3d5a80;
+    background: #dce4ed;
+    color: #2c4460;
+}
+.tile-item.selected {
+    border-color: #3d5a80 !important;
+    background: #3d5a80 !important;
+    color: #fff !important;
+    box-shadow: 0 2px 8px rgba(61,90,128,0.35);
+}
+
+/* Supp-inter section styles */
+.supp-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+.supp-card {
+    position: relative;
+    min-height: 60px;
+    justify-content: center;
+}
+.supp-card.selected[draggable="true"] {
+    cursor: grab;
+}
+.supp-card.selected[draggable="true"]:active {
+    cursor: grabbing;
+}
+.supp-card.drag-over {
+    border-style: dashed !important;
+    opacity: 0.7;
+}
+.supp-position-badge {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: rgba(255,255,255,0.25);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-top: 2px;
+}
+
+/* Actions section styles */
+.action-search-wrapper {
+    position: relative;
+    max-width: 480px;
+    margin-bottom: 0.8rem;
+}
+.action-search-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.action-search-input {
+    flex: 1;
+    padding: 7px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.92rem;
+    box-sizing: border-box;
+}
+.action-search-input:focus {
+    outline: none;
+    border-color: #3d5a80;
+}
+.action-search-btn {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    font-size: 0.92rem;
+}
+.action-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: 100%;
+    width: max-content;
+    max-width: 680px;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-top: none;
+    border-radius: 0 0 4px 4px;
+    z-index: 100;
+    max-height: 340px;
+    overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+.action-dropdown-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    padding-top: 32px;
+}
+.action-dropdown-close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: #dc3545;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 110;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    transition: background 0.15s, transform 0.1s;
+}
+.action-dropdown-close:hover {
+    background: #b02a37;
+    transform: scale(1.08);
+}
+.action-dropdown-picto-item {
+    cursor: pointer;
+    border-radius: 4px;
+    border: 2px solid transparent;
+    transition: border-color 0.12s;
+}
+.action-dropdown-picto-item:hover {
+    border-color: #3d5a80;
+    background: #dce4ed;
+}
+.action-dropdown-empty {
+    padding: 32px 12px 12px;
+    color: #888;
+    font-size: 0.85rem;
+}
+.actions-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: flex-start;
+}
+.action-row {
+    border: 1px solid #d0d4db;
+    border-radius: 6px;
+    background: #f8f9fa;
+    overflow: hidden;
+    width: 180px;
+    flex-shrink: 0;
+    cursor: grab;
+    transition: box-shadow 0.15s, opacity 0.15s;
+}
+.action-row:active { cursor: grabbing; }
+.action-row.action-dragging { opacity: 0.45; }
+.action-row.action-drag-over {
+    border-color: #3d5a80;
+    border-style: dashed;
+    box-shadow: 0 0 0 2px #3d5a8044;
+}
+.action-drag-handle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    background: #e4e9f0;
+    border-bottom: 1px solid #d0d4db;
+    user-select: none;
+}
+.action-order-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: #3d5a80;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+.drag-dots {
+    color: #9ca3af;
+    font-size: 1rem;
+    line-height: 1;
+}
+.action-row-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 6px 4px !important;
+    background: #eef1f5;
+    border-bottom: 1px solid #d0d4db;
+    position: relative;
+}
+.action-remove-btn {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    border: none;
+    background: none;
+    color: #aaa;
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 0;
+    line-height: 1;
+}
+.action-remove-btn:hover { color: #c0392b; }
+.action-support-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    font-size: 0.82rem;
+}
+.action-associate-label {
+    color: #555;
+    font-weight: 600;
+    font-size: 0.78rem;
+    margin-bottom: 2px;
+}
+.action-support-check {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    cursor: pointer;
+    margin-bottom: 0;
+    text-align: left;
+    font-weight: 400;
+}
+.action-support-check input[type="checkbox"] {
+    width: auto !important;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+.action-support-check span {
+    flex: 1;
+    text-align: left;
+    line-height: 1.2;
+}
+.action-frequence-wrap {
+    padding: 6px 8px;
+    border-top: 1px solid #d0d4db;
+}
+.action-frequence-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 4px 7px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    color: #444;
+    background: #fff;
+}
+.action-frequence-input:focus {
+    outline: none;
+    border-color: #3d5a80;
+}
+.action-frequence-input::placeholder {
+    color: #aaa;
+    font-style: italic;
+}
+/* Carte picto action — taille normalisée */
+.action-picto-card {
+    border: solid 1px #000;
+    background: #fff;
+    border-radius: 4px;
+    overflow: hidden;
+    flex-shrink: 0;
+    width: 142px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+.action-picto-top {
+    border-bottom: solid 1px #000;
+    padding: 6px 8px;
+    text-align: center;
+    min-height: 92px;
+    box-sizing: border-box;
+}
+.action-picto-tache-nom {
+    font-weight: bold;
+    font-size: 0.78rem;
+    margin-bottom: 4px;
+}
+.action-picto-tache-img {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto;
+}
+.action-picto-bottom {
+    display: flex;
+    padding: 4px;
+    gap: 4px;
+    align-items: stretch;
+    min-height: 78px;
+    box-sizing: border-box;
+}
+.action-picto-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 34px);
+    grid-template-rows: repeat(2, 34px);
+    gap: 2px;
+    flex-shrink: 0;
+}
+.action-picto-nec-cell {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #ccc;
+    background: #fafafa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.action-picto-nec-cell img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+.action-picto-meo {
+    width: 56px;
+    flex-shrink: 0;
+    border: 1px solid #4b5563;
+    border-radius: 3px;
+    overflow: hidden;
+}
+.action-picto-meo-empty {
+    width: 56px;
+    flex-shrink: 0;
+    border: 1px dashed #ccc;
+    border-radius: 3px;
+    background: #fafafa;
+}
+/* Filtres nécessaires */
+.action-filter-chips {
+    margin-bottom: 0.8rem;
+}
+.filter-selects-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+}
+.filter-select-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.filter-select-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.filter-list {
+    border: 1px solid #adb5bd;
+    border-radius: 4px;
+    min-width: 130px;
+    max-width: 200px;
+    max-height: 120px;
+    overflow-y: auto;
+    background: #fff;
+}
+.filter-list-item {
+    padding: 4px 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.1s;
+}
+.filter-list-item:last-child {
+    border-bottom: none;
+}
+.filter-list-item:hover {
+    background: #dce4ed;
+    color: #3d5a80;
+}
+.filter-list-item.active {
+    background: #3d5a80;
+    color: #fff;
+}
+.filter-list-item.active:hover {
+    background: #2d4a70;
+}
+
+/* ── Champs vides : teinte pastel orange ──────────────────────────────────── */
+input:placeholder-shown:not([type="hidden"]):not([type="submit"]),
+textarea:placeholder-shown {
+    background-color: #fff4ec !important;
+    border-color: #f0a07a !important;
+}
+input[type="time"].field-empty,
+input[type="number"].field-empty,
+select.field-empty {
+    background-color: #fff4ec !important;
+    border-color: #f0a07a !important;
+}
+
+/* ── Points de vigilance ───────────────────────────────────────────────────── */
+.vigil-select-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+.vigil-dropdown {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    background: #fff;
+    cursor: pointer;
+}
+.vigil-dropdown:focus {
+    outline: none;
+    border-color: #3d5a80;
+}
+.vigil-add-btn {
+    flex-shrink: 0;
+    padding: 9px 18px;
+}
+.vigil-counter {
+    font-size: 0.82rem;
+    color: #555;
+    margin-top: 4px;
+}
+.vigil-list-header {
+    display: grid;
+    grid-template-columns: 60px 1fr 220px 32px;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 10px;
+    background: #eef1f5;
+    border: 1px solid #d0d4db;
+    border-radius: 6px 6px 0 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.vigil-row {
+    display: grid;
+    grid-template-columns: 60px 1fr 220px 32px;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid #d0d4db;
+    border-top: none;
+    background: #fff;
+}
+.vigil-row:last-child {
+    border-radius: 0 0 6px 6px;
+}
+.vigil-picto-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.vigil-picto {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+.vigil-picto-placeholder {
+    width: 48px;
+    height: 48px;
+    background: #e4e9f0;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    color: #9ca3af;
+}
+.vigil-definition {
+    font-size: 0.88rem;
+    color: #1e2028;
+    line-height: 1.4;
+}
+.vigil-detail-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    resize: vertical;
+    min-height: 52px;
+    max-height: 100px;
+    font-family: inherit;
+}
+.vigil-detail-input:focus {
+    outline: none;
+    border-color: #3d5a80;
+}
+.vigil-remove-btn {
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    transition: color 0.15s;
+}
+.vigil-remove-btn:hover { color: #c0392b; }
+</style>
+
+<script>
+// ── Vigilances ──────────────────────────────────────────────────────────────
+var _vigilSelected = [];  // [{id, definition, picto, detail}]
+var _vigilPictoBase = '{{ asset("PictoVigilancePNG/") }}';
+
+// Pré-remplissage en mode édition — initialisation directe sans DOMContentLoaded
+// (le script tourne après le DOM, donc l'event ne se déclenche pas)
+var _vigilInitial = {{ vigilanceDataJson|default('[]')|raw }};
+_vigilInitial.forEach(function(v) {
+    _vigilSelected.push({ id: v.id, definition: v.definition, picto: v.picto || '', detail: v.detail || '' });
+});
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', vigilRender);
+} else {
+    vigilRender();
+}
+
+function vigilAdd() {
+    var sel = document.getElementById('vigil-dropdown');
+    var id = parseInt(sel.value);
+    if (!id) return;
+    if (_vigilSelected.length >= 5) { alert('Maximum 5 vigilances par intervention.'); return; }
+    if (_vigilSelected.some(function(v) { return v.id === id; })) return;
+    var opt = sel.options[sel.selectedIndex];
+    _vigilSelected.push({
+        id: id,
+        definition: opt.dataset.definition,
+        picto: opt.dataset.picto || '',
+        detail: '',
+    });
+    sel.value = '';
+    vigilRender();
+}
+
+function vigilRemove(id) {
+    _vigilSelected = _vigilSelected.filter(function(v) { return v.id !== id; });
+    vigilRender();
+}
+
+function vigilRender() {
+    var rows = document.getElementById('vigil-rows');
+    var list = document.getElementById('vigil-list');
+    var counter = document.getElementById('vigil-counter');
+    var countEl = document.getElementById('vigil-count');
+    rows.innerHTML = '';
+
+    if (_vigilSelected.length === 0) {
+        list.style.display = 'none';
+        counter.style.display = 'none';
+        vigilSerialize();
+        return;
+    }
+
+    list.style.display = '';
+    counter.style.display = '';
+    countEl.textContent = _vigilSelected.length;
+
+    _vigilSelected.forEach(function(v) {
+        var row = document.createElement('div');
+        row.className = 'vigil-row';
+
+        // Picto — utilise picto si renseigné, sinon {id}.png
+        var pictoCell = document.createElement('div');
+        pictoCell.className = 'vigil-picto-cell';
+        var img = document.createElement('img');
+        img.src = _vigilPictoBase + (v.picto || v.id + '.png');
+        img.className = 'vigil-picto';
+        img.onerror = function() { pictoCell.innerHTML = '<div class="vigil-picto-placeholder">⚠</div>'; };
+        pictoCell.appendChild(img);
+        row.appendChild(pictoCell);
+
+        // Définition
+        var def = document.createElement('div');
+        def.className = 'vigil-definition';
+        def.textContent = v.definition;
+        row.appendChild(def);
+
+        // Détail
+        var textarea = document.createElement('textarea');
+        textarea.className = 'vigil-detail-input';
+        textarea.placeholder = 'Informations complémentaires…';
+        textarea.value = v.detail;
+        textarea.addEventListener('input', function() {
+            v.detail = textarea.value;
+            vigilSerialize();
+        });
+        row.appendChild(textarea);
+
+        // Supprimer
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'vigil-remove-btn';
+        btn.title = 'Retirer';
+        btn.textContent = '✕';
+        btn.addEventListener('click', function() { vigilRemove(v.id); });
+        row.appendChild(btn);
+
+        rows.appendChild(row);
+    });
+
+    vigilSerialize();
+}
+
+// ── Éléments de sécurité ──────────────────────────────────────────────────
+var _esSelected = [];
+var _esPictoBase = '{{ asset("PictoElementSecuritePNG/") }}';
+var _esInitial = {{ elementSecuriteJson|default('[]')|raw }};
+
+// Initialisation directe — pas de DOMContentLoaded pour éviter les problèmes de timing
+_esInitial.forEach(function(e) {
+    _esSelected.push({ id: e.id, nom: e.nom, picto: e.picto });
+});
+// Render après chargement DOM
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', esRender);
+} else {
+    esRender();
+}
+
+function esAdd() {
+    if (_esSelected.length >= 6) { alert('Maximum 6 éléments de sécurité par intervention.'); return; }
+    var sel = document.getElementById('es-dropdown');
+    var id = parseInt(sel.value);
+    if (!id) return;
+    if (_esSelected.some(function(e) { return e.id === id; })) return;
+    var opt = sel.options[sel.selectedIndex];
+    _esSelected.push({
+        id: id,
+        nom: opt.getAttribute('data-nom'),
+        picto: opt.getAttribute('data-picto')
+    });
+    sel.value = '';
+    esRender();
+}
+
+function esRemove(id) {
+    _esSelected = _esSelected.filter(function(e) { return e.id !== id; });
+    esRender();
+}
+
+function esRender() {
+    var rows = document.getElementById('es-rows');
+    var list = document.getElementById('es-list');
+    var counter = document.getElementById('es-counter');
+    var countEl = document.getElementById('es-count');
+    rows.innerHTML = '';
+
+    if (_esSelected.length === 0) {
+        list.style.display = 'none';
+        counter.style.display = 'none';
+        esSerialize();
+        return;
+    }
+
+    list.style.display = '';
+    counter.style.display = '';
+    countEl.textContent = _esSelected.length;
+    _esSelected.forEach(function(e) {
+        var item = document.createElement('div');
+        item.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid #ddd;border-radius:6px;background:#f9f9f9;min-width:70px;max-width:80px;text-align:center;position:relative;';
+
+        var img = document.createElement('img');
+        img.src = _esPictoBase + e.picto;
+        img.style.cssText = 'max-height:48px;max-width:48px;object-fit:contain;';
+        img.onerror = function() { img.style.display = 'none'; };
+        item.appendChild(img);
+
+        var label = document.createElement('span');
+        label.textContent = e.nom;
+        label.style.cssText = 'font-size:8px;font-weight:600;color:#333;line-height:1.2;word-break:break-word;';
+        item.appendChild(label);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '✕';
+        btn.style.cssText = 'position:absolute;top:2px;right:2px;background:none;border:none;cursor:pointer;font-size:10px;color:#999;padding:0;line-height:1;';
+        btn.addEventListener('click', function() { esRemove(e.id); });
+        item.appendChild(btn);
+
+        rows.appendChild(item);
+    });
+    esSerialize();
+}
+
+function esSerialize() {
+    var hidden = document.getElementById('es-hidden');
+    if (hidden) hidden.value = JSON.stringify(_esSelected.map(function(e) {
+        return { id: e.id };
+    }));
+}
+
+function vigilSerialize() {
+    var hidden = document.getElementById('vigil-hidden');
+    if (hidden) hidden.value = JSON.stringify(_vigilSelected.map(function(v) {
+        return { id: v.id, detail: v.detail };
+    }));
+}
+
+
+// ── Teinte champs vides ────────────────────────────────────────────────────
+function checkFieldEmpty(el) {
+    if (!el || el.type === 'hidden') return;
+    el.classList.toggle('field-empty', el.value === '');
+}
+
+function initFieldChecks() {
+    var fields = document.querySelectorAll('select, input[type="time"], input[type="number"]');
+    fields.forEach(function(el) {
+        if (!el._emptyListenerAdded) {
+            el.addEventListener('change', function() { checkFieldEmpty(el); });
+            el.addEventListener('input',  function() { checkFieldEmpty(el); });
+            el._emptyListenerAdded = true;
+        }
+        checkFieldEmpty(el);
+    });
+}
+
+// Lancement initial + après Stimulus (qui modifie le DOM)
+document.addEventListener('DOMContentLoaded', function() {
+    initFieldChecks();
+    // MutationObserver : re-vérifie dès que Stimulus peuple/réinitialise un select
+    var observer = new MutationObserver(function() {
+        initFieldChecks();
+    });
+    var form = document.querySelector('form');
+    if (form) {
+        observer.observe(form, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'value'] });
+    }
+});
+</script>

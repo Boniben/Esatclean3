@@ -1,0 +1,119 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Creer une zone
+{% endblock %}
+
+{% block body %}
+	<div class="page-header">
+		<h1>Creer une zone</h1>
+	</div>
+
+	{{ form_start(form, {'attr': {'id': 'zone-form'}}) }}
+
+	<div class="form-card">
+		<div class="form-row">
+			{{ form_label(form.nom) }}
+			{{ form_widget(form.nom) }}
+		</div>
+
+
+<div style="display:none">
+			{{ form_widget(form.typeZone) }}
+		</div>
+
+		<div class="form-row">
+			<label>Type de zone</label>
+			<div style="display:flex; gap:8px;">
+				<input type="text" id="search-type-zone" placeholder="Rechercher un type de zone (ex: sanitaire, bureau, cuisine...)" style="flex:1; padding:10px; border:1px solid var(--color-border); border-radius:8px; font-size:0.95rem;">
+				<button type="button" onclick="doTypeZoneSearch()" class="btn btn-primary">Rechercher</button>
+			</div>
+		</div>
+
+		<div id="selected-type-zone" style="margin-bottom:12px;"></div>
+	</div>
+
+	<div id="results-type-zone" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap:8px; margin:16px 0;"></div>
+
+	<div style="margin-top:16px;">
+		<button class="btn btn-primary" type="submit">Sauvegarder</button>
+		<a href="{{ path('app_client_index') }}" class="btn btn-secondary">Annuler</a>
+	</div>
+
+	{{ form_end(form) }}
+
+	<a href="{{ path('app_client_index') }}" class="btn btn-secondary" style="margin-top:12px;">Retour a la liste</a>
+
+	<script>
+		window.addEventListener('pageshow', function(e) { if (e.persisted) window.location.reload(); });
+
+		var _tzApiUrl   = '{{ path("api_type_zone_search") }}';
+		var _tzPictoBase = '{{ asset("PictoTypeZonePNG/") }}';
+		var _tzSelectedId = null;
+
+		var _tzSelect = document.getElementById('{{ form.typeZone.vars.id }}');
+		var _tzResults = document.getElementById('results-type-zone');
+		var _tzSelected = document.getElementById('selected-type-zone');
+		var _tzInput = document.getElementById('search-type-zone');
+
+		document.getElementById('search-type-zone').addEventListener('keydown', function(e) {
+			if (e.key === 'Enter') { e.preventDefault(); doTypeZoneSearch(); }
+		});
+
+		// Filtrage en temps réel pendant la saisie
+		_tzInput.addEventListener('input', function() { doTypeZoneSearch(); });
+
+		// Affichage initial : toute la liste des type de zone
+		doTypeZoneSearch();
+
+		function doTypeZoneSearch() {
+			var query = _tzInput.value.trim();
+			_tzResults.innerHTML = '';
+
+			fetch(_tzApiUrl + '?q=' + encodeURIComponent(query))
+				.then(function(r) { return r.json(); })
+				.then(function(data) {
+					_tzResults.innerHTML = '';
+					if (!data.length) {
+						_tzResults.innerHTML = '<p style="color:var(--color-text-secondary);grid-column:1/-1;">Aucun type trouvé</p>';
+						return;
+					}
+					data.forEach(function(item) {
+						var card = document.createElement('div');
+						var sel = _tzSelectedId == item.id;
+						card.style.cssText = 'padding:8px 10px;border:2px solid ' + (sel ? 'var(--color-primary)' : 'var(--color-border)') + ';border-radius:6px;cursor:pointer;text-align:center;transition:all .15s;background:' + (sel ? '#dbe8f4' : 'var(--color-surface)') + ';';
+						card.innerHTML = (item.picto ? '<img src="' + _tzPictoBase + item.picto + '" alt="' + item.nom + '" style="max-height:50px;margin-bottom:4px;">' : '') +
+							'<div style="font-weight:600;color:var(--color-primary);font-size:.85rem;">' + item.nom + '</div>' +
+							(item.description ? '<div style="color:var(--color-text-secondary);font-size:.7rem;margin-top:2px;">' + item.description + '</div>' : '');
+						card.setAttribute('data-tz', item.id);
+						card.onclick = function() { tzSelect(item.id, item.nom); };
+						_tzResults.appendChild(card);
+					});
+				})
+				.catch(function() {
+					_tzResults.innerHTML = '<p style="color:red;grid-column:1/-1;">Erreur lors de la recherche.</p>';
+				});
+		}
+
+		function tzSelect(id, nom) {
+			_tzSelectedId = id;
+			if (_tzSelect) _tzSelect.value = id;
+			_tzSelected.innerHTML = '<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;background:#dbe8f4;border:2px solid var(--color-primary);border-radius:6px;">' +
+				'<strong style="color:var(--color-primary);font-size:.85rem;">' + nom + '</strong>' +
+				'<button type="button" onclick="tzClear()" style="background:none;border:none;cursor:pointer;font-size:1rem;">✕</button></div>';
+			_tzResults.querySelectorAll('[data-tz]').forEach(function(c) {
+				c.style.borderColor = c.getAttribute('data-tz') == id ? 'var(--color-primary)' : 'var(--color-border)';
+				c.style.background   = c.getAttribute('data-tz') == id ? '#dbe8f4' : 'var(--color-surface)';
+			});
+		}
+
+		function tzClear() {
+			_tzSelectedId = null;
+			if (_tzSelect) _tzSelect.value = '';
+			_tzSelected.innerHTML = '';
+			_tzResults.querySelectorAll('[data-tz]').forEach(function(c) {
+				c.style.borderColor = 'var(--color-border)';
+				c.style.background  = 'var(--color-surface)';
+			});
+		}
+	</script>
+{% endblock %}

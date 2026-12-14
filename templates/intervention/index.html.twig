@@ -1,0 +1,61 @@
+{% from '_macros/action_buttons.html.twig' import action_buttons %}
+﻿{% extends 'base.html.twig' %}
+
+{% block title %}Intervention index{% endblock %}
+
+{% block body %}
+    <h1>Intervention index</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>NumVersion</th>
+                <th>DateCreation</th>
+                <th>DateModificaion</th>
+                <th>NbTravailleur</th>
+                <th>DureeHeure</th>
+                <th>DureeMinute</th>
+                <th>Redacteur</th>
+                <th>ZonesClient</th>
+                <th>Contrat</th>
+                <th>Actions</th>
+                <th>Operations</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for intervention in interventions %}
+            <tr>
+                <td>{{ intervention.id }}</td>
+                <td>{{ intervention.numVersion }}</td>
+                <td>{{ intervention.dateCreation ? intervention.dateCreation|date('Y-m-d') : '' }}</td>
+                <td>{{ intervention.dateModificaion ? intervention.dateModificaion|date('Y-m-d') : '' }}</td>
+                <td>{{ intervention.nbTravailleur }}</td>
+                <td>{{ intervention.dureeHeure }}</td>
+                <td>{{ intervention.dureeMinute }}</td>
+                <td>{{ intervention.redacteur ? intervention.redacteur.initial : '' }}</td>
+                <td>{{ intervention.zonesClient ? intervention.zonesClient.nom : '' }}</td>
+                <td>{{ intervention.contrat ? intervention.contrat.numero : '' }}</td>
+                <td>
+                    {% if intervention.suppInters is not empty %}
+                        {{ intervention.suppInters|length }} support(s)
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+
+                    {{ action_buttons('app_intervention_show', 'app_intervention_edit', intervention.id) }}
+
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="12">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_intervention_new') }}" class="btn btn-success">+ Ajouter une intervention</a>
+{% endblock %}
