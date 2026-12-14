@@ -29,10 +29,27 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class InterventionController extends AbstractController
 {
     #[Route(name: 'app_intervention_index', methods: ['GET'])]
-    public function index(InterventionRepository $interventionRepository): Response
+    public function index(Request $request, InterventionRepository $interventionRepository): Response
     {
+        $toutes = $interventionRepository->findAll();
+        // Tri : client, site, zone
+        usort($toutes, function (Intervention $a, Intervention $b) {
+            $cle = fn(Intervention $i) => mb_strtolower(sprintf('%s|%s|%s',
+                $i->getZonesClient()?->getSitesClient()?->getClient()?->getNom(),
+                $i->getZonesClient()?->getSitesClient()?->getNom(),
+                $i->getZonesClient()?->getNom()
+            ));
+            return $cle($a) <=> $cle($b);
+        });
+
+        $aCorriger = array_values(array_filter($toutes, fn(Intervention $i) => $i->getIncoherences() !== []));
+        $afficherTout = $request->query->getBoolean('tout');
+
         return $this->render('intervention/index.html.twig', [
-            'interventions' => $interventionRepository->findAll(),
+            'interventions' => $afficherTout ? $toutes : $aCorriger,
+            'afficherTout'  => $afficherTout,
+            'nbTotal'       => count($toutes),
+            'nbACorriger'   => count($aCorriger),
         ]);
     }
 

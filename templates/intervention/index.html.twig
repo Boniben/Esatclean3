@@ -1,65 +1,81 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
-﻿{% extends 'base.html.twig' %}
+{% extends 'base.html.twig' %}
 
-{% block title %}Intervention index{% endblock %}
+{% block title %}Fiches à mettre à jour{% endblock %}
+
+{% set pill = 'display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.82rem; font-weight:600;' %}
 
 {% block body %}
-    <h1>Intervention index</h1>
+    <div style="margin-bottom: 20px;">
+        <h1 style="text-align:center; margin:0 0 12px 0;">📋 {{ afficherTout ? 'Toutes les fiches d\'intervention' : 'Fiches à mettre à jour' }}</h1>
+        <p class="text-muted text-sm" style="text-align:center; margin:0 0 12px 0;">
+            {% if nbACorriger > 0 %}
+                <span style="{{ pill }} background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0;">🔴 {{ nbACorriger }} fiche{{ nbACorriger > 1 ? 's' }} à corriger</span>
+            {% else %}
+                <span style="{{ pill }} background:#dcfce7; color:#166534; border:1px solid #bbf7d0;">🟢 Toutes les fiches sont à jour</span>
+            {% endif %}
+            &nbsp;sur {{ nbTotal }} fiche{{ nbTotal > 1 ? 's' }} au total.
+        </p>
+        <div style="display:flex; justify-content:center; gap:8px;">
+            <a href="{{ path('app_intervention_index') }}" class="btn {{ afficherTout ? 'btn-secondary' : 'btn-danger' }}">🔴 À mettre à jour ({{ nbACorriger }})</a>
+            <a href="{{ path('app_intervention_index', {tout: 1}) }}" class="btn {{ afficherTout ? 'btn-primary' : 'btn-secondary' }}">📋 Toutes les fiches ({{ nbTotal }})</a>
+        </div>
+    </div>
 
+    {% if interventions is empty %}
+        <div style="text-align:center; padding:2.5rem 1rem; background:#eaf7ee; border:1px solid #9fd8ae; border-radius:8px; color:#1c5e2c;">
+            <div style="font-size:2.2rem;">✅</div>
+            <strong>Aucune fiche à mettre à jour.</strong><br>
+            <span class="text-sm">Tous les voyants sont verts.</span>
+        </div>
+    {% else %}
     <table class="table">
         <thead>
             <tr>
-                <th title="Cohérence de la fiche">●</th>
-                <th>Id</th>
-                <th>NumVersion</th>
-                <th>DateCreation</th>
-                <th>DateModificaion</th>
-                <th>NbTravailleur</th>
-                <th>DureeHeure</th>
-                <th>DureeMinute</th>
-                <th>Redacteur</th>
-                <th>ZonesClient</th>
+                <th style="width:40px;" title="Cohérence de la fiche">●</th>
+                <th>Client / Site</th>
+                <th>Zone</th>
                 <th>Contrat</th>
-                <th>Actions</th>
-                <th>Operations</th>
+                <th>À vérifier</th>
+                <th>Dernière modif.</th>
+                <th style="width:190px;">Actions</th>
             </tr>
         </thead>
         <tbody>
         {% for intervention in interventions %}
+            {% set zone = intervention.zonesClient %}
+            {% set incoherences = intervention.incoherences %}
             <tr>
                 <td>{{ include('intervention/_voyant.html.twig', {intervention: intervention}) }}</td>
-                <td>{{ intervention.id }}</td>
-                <td>{{ intervention.numVersion }}</td>
-                <td>{{ intervention.dateCreation ? intervention.dateCreation|date('Y-m-d') : '' }}</td>
-                <td>{{ intervention.dateModificaion ? intervention.dateModificaion|date('Y-m-d') : '' }}</td>
-                <td>{{ intervention.nbTravailleur }}</td>
-                <td>{{ intervention.dureeHeure }}</td>
-                <td>{{ intervention.dureeMinute }}</td>
-                <td>{{ intervention.redacteur ? intervention.redacteur.initial : '' }}</td>
-                <td>{{ intervention.zonesClient ? intervention.zonesClient.nom : '' }}</td>
-                <td>{{ intervention.contrat ? intervention.contrat.numero : '' }}</td>
                 <td>
-                    {% if intervention.suppInters is not empty %}
-                        {{ intervention.suppInters|length }} support(s)
+                    <strong>{{ zone and zone.sitesClient ? zone.sitesClient.client.nom : '-' }}</strong><br>
+                    <span class="text-muted text-sm">{{ zone and zone.sitesClient ? zone.sitesClient.nom : '' }}</span>
+                </td>
+                <td>{{ zone ? zone.nom : '-' }}</td>
+                <td>{{ intervention.contrat ? intervention.contrat.numero : '-' }}</td>
+                <td>
+                    {% if incoherences is empty %}
+                        <span style="{{ pill }} background:#dcfce7; color:#166534; border:1px solid #bbf7d0;">À jour</span>
                     {% else %}
-                        -
+                        <ul style="margin:0; padding-left:1.1rem; font-size:0.88rem; color:#7a1420;">
+                            {% for inc in incoherences %}<li>{{ inc.message }}</li>{% endfor %}
+                        </ul>
                     {% endif %}
                 </td>
-                <td>
-
-                    {{ action_buttons('app_intervention_show', 'app_intervention_edit', intervention.id, 'ROLE_MONITEUR') }}
-
+                <td class="text-sm">
+                    {{ (intervention.dateModificaion ?? intervention.dateCreation) ? (intervention.dateModificaion ?? intervention.dateCreation)|date('d/m/Y') : '-' }}
+                    {% if intervention.redacteur %}<br><span class="text-muted">✍️ {{ intervention.redacteur.initial }}</span>{% endif %}
                 </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="13">no records found</td>
+                <td>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <a href="{{ path('app_intervention_show', {id: intervention.id}) }}" class="btn btn-secondary btn-sm">👁️ Voir</a>
+                        {% if is_granted('ROLE_MONITEUR') %}
+                            <a href="{{ path('app_intervention_edit', {id: intervention.id}) }}" class="btn {{ incoherences is empty ? 'btn-primary' : 'btn-danger' }} btn-sm">✏️ {{ incoherences is empty ? 'Modifier' : 'Corriger' }}</a>
+                        {% endif %}
+                    </div>
+                </td>
             </tr>
         {% endfor %}
         </tbody>
     </table>
-
-    {% if is_granted('ROLE_MONITEUR') %}
-    <a href="{{ path('app_intervention_new') }}" class="btn btn-success">+ Ajouter une intervention</a>
     {% endif %}
 {% endblock %}
