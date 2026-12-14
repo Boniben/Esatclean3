@@ -7,6 +7,7 @@ use App\Form\NecessaireType;
 use App\Repository\NecessaireRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -43,6 +44,7 @@ final class NecessaireController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($necessaire);
             $entityManager->flush();
+            $this->enregistrerPicto($form->get('pictoFile')->getData(), $necessaire, null);
 
             return $this->redirectToRoute('app_necessaire_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -65,11 +67,13 @@ final class NecessaireController extends AbstractController
     #[Route('/{id}/edit', name: 'app_necessaire_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager): Response
     {
+        $ancienPicto = $necessaire->getPictoFichier();
         $form = $this->createForm(NecessaireType::class, $necessaire);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
+            $this->enregistrerPicto($form->get('pictoFile')->getData(), $necessaire, $ancienPicto);
 
             return $this->redirectToRoute('app_necessaire_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -162,5 +166,34 @@ final class NecessaireController extends AbstractController
 
         $this->addFlash('success', sprintf('%d nécessaire(s) réactivé(s).', $count));
         return $this->redirectToRoute('app_necessaire_inactif');
+    }
+
+    /**
+     * Range le picto dans public/PictoNecessairePNG sous le nom attendu par le reste
+     * de l'application (CODE.png, ou _CODE.png pour un consommable).
+     * Si le code ou le type change sans nouveau fichier, l'ancien picto est renommé.
+     */
+    private function enregistrerPicto(?UploadedFile $fichier, Necessaire $necessaire, ?string $ancienNom): void
+    {
+        $dossier = $this->getParameter('kernel.project_dir') . '/public/PictoNecessairePNG';
+        $nom = $necessaire->getPictoFichier();
+        if (!$nom) {
+            return;
+        }
+        if (!is_dir($dossier)) {
+            mkdir($dossier, 0775, true);
+        }
+
+        if ($fichier) {
+            if (is_file($dossier . '/' . $nom)) {
+                unlink($dossier . '/' . $nom);
+            }
+            $fichier->move($dossier, $nom);
+            return;
+        }
+
+        if ($ancienNom && $ancienNom !== $nom && is_file($dossier . '/' . $ancienNom) && !is_file($dossier . '/' . $nom)) {
+            rename($dossier . '/' . $ancienNom, $dossier . '/' . $nom);
+        }
     }
 }
