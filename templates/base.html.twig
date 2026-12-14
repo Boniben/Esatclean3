@@ -745,6 +745,13 @@
 			.alert-flash--warning { background:#fef3c7; border-color:#d97706; color:#78350f; }
 			.alert-flash--danger, .alert-flash--error { background:#fee2e2; border-color:#dc2626; color:#7f1d1d; }
 			.alert-flash--info { background:#dbeafe; border-color:#2563eb; color:#1e3a8a; }
+			/* ── Indicateur utilisateur dans le header ── */
+			.header-user { display:inline-flex; align-items:center; gap:0.4rem; padding:0.2rem 0.3rem 0.2rem 0.7rem; border-radius:999px; font-size:0.8rem; font-weight:600; background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.25); white-space:nowrap; }
+			.header-user__role { padding:0.15rem 0.55rem; border-radius:999px; font-size:0.75rem; }
+			.header-user--admin .header-user__role { background:#fbd8d8; color:#b91c1c; }
+			.header-user--moniteur .header-user__role { background:#dcfce7; color:#166534; }
+			.header-user--visiteur { padding:0.2rem 0.3rem; }
+			.header-user--visiteur .header-user__role { background:#e5e7eb; color:#374151; }
 			.fiche-incoherences ul { margin:0 0 1rem 1.1rem; padding:0; line-height:1.5; }
 		</style>
 	{% endblock %}
@@ -769,8 +776,18 @@
 					{% if app.request.attributes.get('_route') != 'app_dashboard' %}
 						<a class="btn btn-sm" href="{{ path('app_dashboard') }}">Retour page d'accueil</a>
 					{% endif %}
+					{# Indicateur : qui est connecté et avec quel rôle #}
 					{% if app.user %}
+						<span class="header-user {{ is_granted('ROLE_ADMIN') ? 'header-user--admin' : 'header-user--moniteur' }}" title="Connecté en tant que {{ app.user.userIdentifier }}">
+							<span class="header-user__nom">👤 {{ app.user.userIdentifier }}{% if app.user.redacteur %} · {{ app.user.redacteur.initial }}{% endif %}</span>
+							<span class="header-user__role">{{ is_granted('ROLE_ADMIN') ? '🔒 Administrateur' : '📝 Créateur de fiches' }}</span>
+						</span>
 						<a class="btn btn-sm btn-danger" href="{{ path('app_logout') }}">Déconnexion</a>
+					{% else %}
+						<span class="header-user header-user--visiteur" title="Consultation sans connexion">
+							<span class="header-user__role">👁️ Visiteur</span>
+						</span>
+						<a class="btn btn-sm" href="{{ path('app_login') }}">Connexion</a>
 					{% endif %}
 				</nav>
 			</div>
