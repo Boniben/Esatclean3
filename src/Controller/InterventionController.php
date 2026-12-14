@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Actions;
 use App\Entity\ElementSecurite;
 use App\Entity\Intervention;
+use App\Entity\User;
 use App\Entity\JourDeLaSemaine;
 use App\Entity\Plage;
 use App\Entity\SupportClient;
@@ -69,6 +70,7 @@ final class InterventionController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->appliquerRedacteur($intervention);
             $entityManager->persist($intervention);
 
             // Traitement des plages horaires
@@ -235,6 +237,7 @@ final class InterventionController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $intervention->setDateModificaion(new \DateTime());
             $intervention->setNumVersion(($intervention->getNumVersion() ?? 1) + 1);
+            $this->appliquerRedacteur($intervention);
 
             // Éléments de sécurité traités après le flush, via persistElementSecuriteData
 
@@ -428,6 +431,22 @@ final class InterventionController extends AbstractController
             'supports' => $supports,
             'actions'  => array_values($actionsMap),
         ], JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Le rédacteur d'une fiche est toujours le dernier créateur de fiches
+     * qui l'a enregistrée (son rédacteur relié dans « Créateurs de fiches »).
+     */
+    private function appliquerRedacteur(Intervention $intervention): void
+    {
+        $user = $this->getUser();
+        $redacteur = $user instanceof User ? $user->getRedacteur() : null;
+
+        if ($redacteur) {
+            $intervention->setRedacteur($redacteur);
+        } else {
+            $this->addFlash('warning', "Aucun rédacteur n'est relié à votre compte : le rédacteur de la fiche n'a pas été mis à jour. Demandez à l'administrateur de vous en attribuer un.");
+        }
     }
 
     private function persistSuppInterData(Request $request, Intervention $intervention, EntityManagerInterface $em): void
