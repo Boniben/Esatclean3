@@ -11,6 +11,7 @@ use App\Entity\ZonesClient;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -183,11 +184,13 @@ class InterventionType extends AbstractType
                 'widget' => 'single_text',
                 'html5' => true,
             ])
-            ->add('nbTravailleur', IntegerType::class, [
-                'attr' => [
-                    'min' => 1,
-                    'max' => 6,
-                ],
+            ->add('nbTravailleur', ChoiceType::class, [
+                'label'       => 'Nombre de travailleurs',
+                'choices'     => array_combine(range(1, 6), range(1, 6)),
+                'expanded'    => true,
+                'multiple'    => false,
+                'placeholder' => false,
+                'constraints' => [new Range(['min' => 1, 'max' => 6])],
             ])
             ->add('dureeHeure', IntegerType::class, [
                 'attr' => ['min' => 0, 'max' => 24],
