@@ -69,6 +69,11 @@ final class InterventionController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        // Date de la fiche préremplie avec la date du jour (modifiable avant d'enregistrer)
+        if (!$form->isSubmitted()) {
+            $form->get('dateCreation')->setData(new \DateTime('today'));
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
             $this->appliquerRedacteur($intervention);
             $entityManager->persist($intervention);
@@ -233,6 +238,11 @@ final class InterventionController extends AbstractController
             'contrat_id'      => $contrat ? $contrat->getId() : null,
         ]);
         $form->handleRequest($request);
+
+        // Date de la fiche préremplie avec la date du jour (modifiable avant d'enregistrer)
+        if (!$form->isSubmitted()) {
+            $form->get('dateCreation')->setData(new \DateTime('today'));
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $intervention->setDateModificaion(new \DateTime());
