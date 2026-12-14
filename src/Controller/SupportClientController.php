@@ -58,8 +58,6 @@ final class SupportClientController extends AbstractController
                 $this->addFlash('success', sprintf('%d support(s) ajouté(s) à la zone « %s ».', $count, $postZone->getNom()));
             } elseif (!$postZone) {
                 $this->addFlash('warning', 'Zone introuvable, aucun support ajouté.');
-            } else {
-                $this->addFlash('info', 'Aucun support sélectionné.');
             }
 
             // Redirection systématique après POST vers la page du client

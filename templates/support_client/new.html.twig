@@ -107,7 +107,7 @@
         {% endif %}
 
         <div class="btn-group">
-            <button class="btn btn-primary" type="submit" id="btn-save" disabled>Sauvegarder</button>
+            <button class="btn btn-primary" type="submit" id="btn-save">Sauvegarder</button>
             <a href="{{ zone ? path('app_zones_client_show', {'id': zone.id}) : path('app_client_index') }}" class="btn btn-secondary">Annuler</a>
         </div>
     </form>
@@ -137,7 +137,9 @@
                 hidden.value = id;
                 form.appendChild(hidden);
             }
-            btnSave.disabled = Object.keys(selected).length === 0;
+            btnSave.textContent = Object.keys(selected).length > 0
+                ? 'Sauvegarder (' + Object.keys(selected).length + ' à ajouter)'
+                : 'Sauvegarder';
         });
 
         tile.addEventListener('mouseenter', () => {
