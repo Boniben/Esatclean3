@@ -1,6 +1,6 @@
 {% if is_granted('ROLE_ADMIN') %}
 ﻿<form method="post" action="{{ path('app_intervention_delete', {'id': intervention.id}) }}" onsubmit="return confirm('Supprimer définitivement cette fiche d\'intervention ?');">
     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ intervention.id) }}">
-    <button class="btn">Supprimer</button>
+    <button class="btn btn-danger">🗑️ Supprimer la fiche</button>
 </form>
 {% endif %}
