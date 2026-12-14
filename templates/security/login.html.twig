@@ -20,11 +20,10 @@
 
         <form method="post">
             <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-            <input type="hidden" name="_target_path" value="/easycleanesat/public/admin">
 
             <div class="form-group">
-                <label for="username">Email</label>
-                <input type="email" value="{{ last_username }}" name="_username" id="username" autocomplete="email" required autofocus>
+                <label for="username">Identifiant</label>
+                <input type="text" value="{{ last_username }}" name="_username" id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
             </div>
 
             <div class="form-group">

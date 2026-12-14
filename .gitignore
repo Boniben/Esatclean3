@@ -19,8 +19,6 @@
 /assets/vendor/
 ###< symfony/asset-mapper ###
  
-###> suppression des migratoins ###
-/migrations/
 
 ###> Fichiers liés aux outils IA (Claude Code, etc.) — ne pas pusher ###
 /.claude/

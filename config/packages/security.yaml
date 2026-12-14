@@ -2,13 +2,18 @@ security:
   # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
   password_hashers:
     Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: "auto"
+  # Rôles : ROLE_MONITEUR (« Créateur de fiches ») < ROLE_ADMIN.
+  # Un visiteur non connecté peut consulter et imprimer les fiches.
+  role_hierarchy:
+    ROLE_ADMIN: [ROLE_MONITEUR]
+
   # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
   providers:
     # used to reload user from session & other features (e.g. switch_user)
     app_user_provider:
       entity:
         class: App\Entity\User
-        property: email
+        property: identifiant
   firewalls:
     dev:
       pattern: ^/(_(profiler|wdt)|css|images|js)/
@@ -16,6 +21,8 @@ security:
     main:
       lazy: true
       provider: app_user_provider
+      user_checker: App\Security\UserChecker
+      access_denied_handler: App\Security\AccessDeniedHandler
       form_login:
         login_path: app_login
         check_path: app_login
@@ -33,16 +40,11 @@ security:
       # https://symfony.com/doc/current/security/impersonating_user.html
       # switch_user: true
 
-  # Easy way to control access for large sections of your site
-  # Note: Only the *first* access control that matches will be used
-  # access_control:
-  # - { path: .*/client/new, roles: ROLE_ADMIN }
-  # - { path: .*/sites/client/new, roles: ROLE_ADMIN }
-  # - { path: .*/contrat/new, roles: ROLE_ADMIN }
-  # - { path: .*/client/\d+/edit, roles: ROLE_ADMIN }
-  # - { path: .*/sites/client/\d+/edit, roles: ROLE_ADMIN }
-  # - { path: .*/contrat/\d+/edit, roles: ROLE_ADMIN }
-  # - { path: ^/profile, roles: ROLE_USER }
+  # Filet de sécurité par URL. Les droits fins (moniteur / admin) sont posés
+  # par #[IsGranted] sur chaque contrôleur.
+  # Note : seule la première règle qui correspond est appliquée.
+  access_control:
+    - { path: ^/admin, roles: ROLE_ADMIN }
 
 when@test:
   security:

@@ -24,6 +24,9 @@ class Redacteur
     #[ORM\OneToMany(targetEntity: Intervention::class, mappedBy: 'redacteur')]
     private Collection $interventions;
 
+    #[ORM\OneToOne(mappedBy: 'redacteur')]
+    private ?User $user = null;
+
     public function __construct()
     {
         $this->interventions = new ArrayCollection();
@@ -74,5 +77,10 @@ class Redacteur
         }
 
         return $this;
+    }
+
+    public function getUser(): ?User
+    {
+        return $this->user;
     }
 }

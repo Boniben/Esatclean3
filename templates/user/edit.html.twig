@@ -1,20 +1,19 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Modifier {{ user.email }}{% endblock %}
+{% block title %}Modifier {{ user.identifiant }}{% endblock %}
 
 {% block body %}
     <div class="page-header">
-        <h1>Modifier l'utilisateur</h1>
-        <p class="text-muted text-sm">{{ user.email }}</p>
+        <h1>Modifier l'accès</h1>
+        <p class="text-muted text-sm">{{ user.identifiant }}</p>
     </div>
 
-    <div class="form-card" style="max-width:520px; margin:0 auto;">
+    <div class="form-card" style="max-width:560px; margin:0 auto;">
         {{ form_start(form) }}
-            {{ form_row(form.email) }}
-            {{ form_row(form.roles) }}
+            {% include 'user/_form_fields.html.twig' %}
 
             <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:0.75rem 1rem; margin:1rem 0; font-size:0.9rem; color:#0c4a6e;">
-                💡 Laisse les champs mot de passe <strong>vides</strong> pour conserver le mot de passe actuel.
+                🔑 Pour <strong>réinitialiser le mot de passe</strong>, saisis-en un nouveau ci-dessous. Laisse vide pour conserver l'actuel.
             </div>
 
             {{ form_row(form.plainPassword.first) }}
