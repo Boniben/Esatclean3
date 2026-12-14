@@ -76,10 +76,15 @@
             <h3>Interventions</h3>
         </div>
         <div class="card-body">
-            {% if action.suppInters|length > 0 %}
+            {% set fiches = [] %}
+            {% for sia in action.suppInterActions %}
+                {% set inter = sia.suppInter ? sia.suppInter.intervention : null %}
+                {% if inter and inter not in fiches %}{% set fiches = fiches|merge([inter]) %}{% endif %}
+            {% endfor %}
+            {% if fiches|length > 0 %}
                 <ul>
-                    {% for suppInter in action.suppInters %}
-                        <li>Intervention #{{ suppInter.intervention.id }}</li>
+                    {% for inter in fiches %}
+                        <li><a href="{{ path('app_intervention_show', {id: inter.id}) }}">Fiche n°{{ inter.id }}{% if inter.zonesClient %} : {{ inter.zonesClient.sitesClient.client.nom }} – {{ inter.zonesClient.nom }}{% endif %}</a></li>
                     {% endfor %}
                 </ul>
             {% else %}
@@ -93,6 +98,5 @@
         {% if is_granted('ROLE_ADMIN') %}
         <a href="{{ path('app_actions_edit', {'id': action.id}) }}" class="btn btn-primary">Modifier</a>
         {% endif %}
-        {{ include('actions/_delete_form.html.twig') }}
     </div>
 {% endblock %}

@@ -15,5 +15,12 @@
 
     <a href="{{ path('app_contenant_index') }}" class="btn btn-secondary">Retour a la liste</a>
 
-    {{ include('contenant/_delete_form.html.twig') }}
+    {% if is_granted('ROLE_ADMIN') %}
+    <form method="post" action="{{ path('app_contenant_toggle_actif', {'id': contenant.id}) }}" style="display:inline;">
+        <input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ contenant.id) }}">
+        <button type="submit" class="btn {% if contenant.actif %}btn-success{% else %}btn-danger{% endif %}" onclick="return confirm('Confirmer le changement d\'état ?');">
+            {% if contenant.actif %}✓ Actif{% else %}✗ Désactivé{% endif %}
+        </button>
+    </form>
+    {% endif %}
 {% endblock %}
