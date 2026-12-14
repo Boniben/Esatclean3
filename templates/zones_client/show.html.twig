@@ -86,15 +86,15 @@
     {# Bloc Supports — bouton d'ajout intégré dans la card #}
     <div class="card">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:0.75rem;">
-            <h3 style="margin:0;">Supports ({{ zones_client.supportsClient|length }})</h3>
+            <h3 style="margin:0;">Supports ({{ zones_client.supportsActifs|length }})</h3>
             {% if is_granted('ROLE_MONITEUR') %}
             <a href="{{ path('app_support_client_new', {'zone_id': zones_client.id}) }}" class="btn btn-success btn-sm">+ Ajouter un support</a>
             {% endif %}
         </div>
 
-        {% if zones_client.supportsClient|length > 0 %}
+        {% if zones_client.supportsActifs|length > 0 %}
             <div style="display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.5rem 0;">
-                {% for support in zones_client.supportsClient %}
+                {% for support in zones_client.supportsActifs %}
                     <div style="display: flex; flex-direction: column; align-items: center; gap: 0.4rem;" title="{{ support.typeSupport.nom }}">
                         {% if support.typeSupport.picto %}
                             <img src="{{ asset('PictoTypeSupportPNG/' ~ support.typeSupport.picto) }}"

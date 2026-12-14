@@ -32,16 +32,8 @@
                 {% if filteredInterventions|length > 0 %}
                     <div style="display: flex; flex-direction: column; gap: 0.4rem;">
                         {% for intervention in filteredInterventions %}
-                            {% set actionsKO = intervention.actionsDesactivees %}
                             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                {% if actionsKO|length > 0 %}
-                                    {% set tooltipKO = 'Action(s) désactivée(s) :' ~ "\n• " ~ actionsKO|map(a => a.label)|join("\n• ") %}
-                                    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#dc3545;border:1px solid #a01825;flex-shrink:0;cursor:help;"
-                                          title="{{ tooltipKO }}"></span>
-                                {% else %}
-                                    <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#28a745;border:1px solid #1c7a32;flex-shrink:0;cursor:help;"
-                                          title="Toutes les actions sont actives"></span>
-                                {% endif %}
+                                {{ include('intervention/_voyant.html.twig', {intervention: intervention}) }}
                                 <a href="{{ path('app_intervention_show', {'id': intervention.id}) }}"
                                    class="btn btn-primary btn-sm">
                                     📋 Fiche intervention — {{ intervention.dateCreation ? intervention.dateCreation|date('d/m/Y') : 'N°' ~ intervention.id }}

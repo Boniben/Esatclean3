@@ -9,6 +9,7 @@
     <table class="table">
         <thead>
             <tr>
+                <th title="Cohérence de la fiche">●</th>
                 <th>Id</th>
                 <th>NumVersion</th>
                 <th>DateCreation</th>
@@ -26,6 +27,7 @@
         <tbody>
         {% for intervention in interventions %}
             <tr>
+                <td>{{ include('intervention/_voyant.html.twig', {intervention: intervention}) }}</td>
                 <td>{{ intervention.id }}</td>
                 <td>{{ intervention.numVersion }}</td>
                 <td>{{ intervention.dateCreation ? intervention.dateCreation|date('Y-m-d') : '' }}</td>
@@ -51,7 +53,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="12">no records found</td>
+                <td colspan="13">no records found</td>
             </tr>
         {% endfor %}
         </tbody>

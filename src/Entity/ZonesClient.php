@@ -114,6 +114,16 @@ class ZonesClient
     }
 
     /**
+     * Supports encore présents dans la zone (hors supports archivés).
+     *
+     * @return SupportClient[]
+     */
+    public function getSupportsActifs(): array
+    {
+        return array_values($this->supportsClient->filter(fn (SupportClient $s) => $s->isActif())->toArray());
+    }
+
+    /**
      * @return Collection<int, Intervention>
      */
     public function getInterventions(): Collection

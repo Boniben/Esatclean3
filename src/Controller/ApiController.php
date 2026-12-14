@@ -111,6 +111,7 @@ class ApiController extends AbstractController
         $supports = $supportClientRepository->createQueryBuilder('s')
             ->join('s.typeSupport', 'ts')
             ->where('s.zonesClient = :zoneId')
+            ->andWhere('s.actif = true')
             ->setParameter('zoneId', $zoneId)
             ->orderBy('ts.nom', 'ASC')
             ->getQuery()
