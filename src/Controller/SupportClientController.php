@@ -46,7 +46,7 @@ final class SupportClientController extends AbstractController
                 $count = 0;
                 foreach ($typeSupportIds as $tsId) {
                     $typeSupport = $typeSupportRepo->find($tsId);
-                    if ($typeSupport) {
+                    if ($typeSupport && $typeSupport->isActif()) {
                         $supportClient = new SupportClient();
                         $supportClient->setZonesClient($postZone);
                         $supportClient->setTypeSupport($typeSupport);
@@ -77,7 +77,7 @@ final class SupportClientController extends AbstractController
             }
         }
 
-        $allTypeSupports = $entityManager->getRepository(\App\Entity\TypeSupport::class)->findBy([], ['nom' => 'ASC']);
+        $allTypeSupports = $entityManager->getRepository(\App\Entity\TypeSupport::class)->findAllActif();
 
         $availableTypeSupports = array_filter($allTypeSupports, fn($ts) => !in_array($ts->getId(), $assignedIds));
 

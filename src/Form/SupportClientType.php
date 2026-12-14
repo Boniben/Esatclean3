@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\SupportClient;
 use App\Entity\TypeSupport;
 use App\Entity\ZonesClient;
+use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -22,6 +23,14 @@ class SupportClientType extends AbstractType
                 'label' => 'Zone',
             ])
             ->add('typeSupport', EntityType::class, [
+                // Seuls les types actifs sont proposés (+ le type actuel d'un élément existant)
+                'query_builder' => function (EntityRepository $er) use ($options) {
+                    $current = ($options['data'] ?? null)?->getTypeSupport()?->getId();
+                    $qb = $er->createQueryBuilder('t')->orderBy('t.nom', 'ASC');
+                    return $current
+                        ? $qb->where('t.actif = true OR t.id = :current')->setParameter('current', $current)
+                        : $qb->where('t.actif = true');
+                },
                 'class' => TypeSupport::class,
                 'choice_label' => 'nom',
                 'label' => 'Type de support',

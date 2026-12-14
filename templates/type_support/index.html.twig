@@ -5,9 +5,12 @@
 {% block body %}
 	<div class="page-header">
 		<h1>Types de support</h1>
+		<div style="display:flex; gap:8px;">
+		<a href="{{ path('app_type_support_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;">Éléments désactivés</a>
 		{% if app.user and is_granted('ROLE_ADMIN') %}
 			<a href="{{ path('app_type_support_new') }}" class="btn btn-primary">+ Ajouter un type</a>
 		{% endif %}
+		</div>
 	</div>
 	<div class="table-wrapper">
 		<table>
