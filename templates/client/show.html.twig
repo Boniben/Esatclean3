@@ -281,6 +281,7 @@
                         {% endif %}
                         {% if is_granted('ROLE_ADMIN') %}
                             <a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Contrat</a>
+                            <a href="{{ path('app_sites_client_edit', {'id': site.id}) }}" class="btn btn-sm">✏️ Modifier le site</a>
                         {% endif %}
                     </div>
                 {% endif %}
