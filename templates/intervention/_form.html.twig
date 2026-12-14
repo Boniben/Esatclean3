@@ -67,9 +67,16 @@
             </div>
 
             <div class="form-bloc-row">
-                {{ form_label(form.redacteur) }}
-                {{ form_widget(form.redacteur) }}
-                {{ form_errors(form.redacteur) }}
+                <label>Rédacteur</label>
+                {% set monRedacteur = app.user and app.user.redacteur ? app.user.redacteur : null %}
+                <div style="padding:0.5rem 0;">
+                    {% if monRedacteur %}
+                        <strong>{{ monRedacteur.initial }}</strong>
+                        <span class="text-muted text-sm">(vous{% if form.vars.value.redacteur and form.vars.value.redacteur != monRedacteur %} ; dernier rédacteur : {{ form.vars.value.redacteur.initial }}{% endif %})</span>
+                    {% else %}
+                        <span style="color:var(--color-danger, #b91c1c);">⚠️ Aucun rédacteur n'est relié à votre compte : demandez à l'administrateur de l'ajouter.</span>
+                    {% endif %}
+                </div>
             </div>
 
             <div class="form-bloc-row">

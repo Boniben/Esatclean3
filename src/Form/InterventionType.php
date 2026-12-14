@@ -7,7 +7,6 @@ use App\Entity\SitesClient;
 use App\Entity\Contrat;
 use App\Entity\ElementSecurite;
 use App\Entity\Intervention;
-use App\Entity\Redacteur;
 use App\Entity\ZonesClient;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -178,12 +177,8 @@ class InterventionType extends AbstractType
                     return $qb->orderBy('z.nom', 'ASC');
                 },
             ])
-            ->add('redacteur', EntityType::class, [
-                'class' => Redacteur::class,
-                'choice_label' => 'initial',
-                'placeholder' => 'Sélectionnez un rédacteur',
-                'required' => false,
-            ])
+            // Le rédacteur n'est plus saisi : il est pris sur le compte connecté
+            // à chaque enregistrement (voir InterventionController::appliquerRedacteur).
             ->add('dateCreation', DateType::class, [
                 'widget' => 'single_text',
                 'html5' => true,
