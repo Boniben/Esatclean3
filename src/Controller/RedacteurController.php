@@ -20,7 +20,7 @@ final class RedacteurController extends AbstractController
     public function index(RedacteurRepository $redacteurRepository): Response
     {
         return $this->render('redacteur/index.html.twig', [
-            'redacteurs' => $redacteurRepository->findAll(),
+            'redacteurs' => $redacteurRepository->findBy([], ['initial' => 'ASC']),
         ]);
     }
 
@@ -33,8 +33,10 @@ final class RedacteurController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $redacteur->setInitial(mb_strtoupper(trim((string) $redacteur->getInitial())));
             $entityManager->persist($redacteur);
             $entityManager->flush();
+            $this->addFlash('success', sprintf('Rédacteur « %s » créé.', $redacteur->getInitial()));
 
             return $this->redirectToRoute('app_redacteur_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -61,7 +63,9 @@ final class RedacteurController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $redacteur->setInitial(mb_strtoupper(trim((string) $redacteur->getInitial())));
             $entityManager->flush();
+            $this->addFlash('success', sprintf('Rédacteur « %s » modifié.', $redacteur->getInitial()));
 
             return $this->redirectToRoute('app_redacteur_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -77,6 +81,18 @@ final class RedacteurController extends AbstractController
     public function delete(Request $request, Redacteur $redacteur, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$redacteur->getId(), $request->getPayload()->getString('_token'))) {
+            $nbFiches = $redacteur->getInterventions()->count();
+            if ($nbFiches > 0) {
+                // La base refuse la suppression (fiches signées par ce rédacteur)
+                $this->addFlash('warning', sprintf(
+                    'Impossible de supprimer « %s » : il a rédigé %d fiche(s). Pour qu\'il ne rédige plus, coupe plutôt l\'accès de son compte.',
+                    $redacteur->getInitial(),
+                    $nbFiches
+                ));
+
+                return $this->redirectToRoute('app_redacteur_show', ['id' => $redacteur->getId()], Response::HTTP_SEE_OTHER);
+            }
+            $this->addFlash('success', sprintf('Rédacteur « %s » supprimé.', $redacteur->getInitial()));
             $entityManager->remove($redacteur);
             $entityManager->flush();
         }

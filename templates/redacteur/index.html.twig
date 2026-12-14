@@ -1,39 +1,78 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
-﻿{% extends 'base.html.twig' %}
+{% extends 'base.html.twig' %}
 
-{% block title %}Redacteur index{% endblock %}
+{% block title %}Rédacteurs{% endblock %}
+
+{% set pill = 'display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.82rem; font-weight:600;' %}
 
 {% block body %}
-    <h1>Redacteur index</h1>
+    <div style="margin-bottom: 20px;">
+        <h1 style="text-align:center; margin:0 0 12px 0;">✍️ Rédacteurs</h1>
+        <p class="text-muted text-sm" style="text-align:center; margin:0 0 12px 0;">
+            Les initiales qui signent les fiches d'intervention. Un rédacteur se relie à un compte dans « Créateurs de fiches &amp; accès ».
+        </p>
+        {% if is_granted('ROLE_ADMIN') %}
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <a href="{{ path('app_user_index') }}" class="btn btn-secondary" style="font-size: 16px; padding: 10px 20px;">🔑 Gérer les accès</a>
+                <a href="{{ path('app_redacteur_new') }}" class="btn btn-success" style="font-size: 16px; padding: 10px 20px;">+ Ajouter un rédacteur</a>
+            </div>
+        {% endif %}
+    </div>
 
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
-                <th>Initial</th>
-                <th>actions</th>
+                <th>Initiales</th>
+                <th>Compte relié</th>
+                <th>Fiches rédigées</th>
+                <th style="width:200px;">Actions</th>
             </tr>
         </thead>
         <tbody>
         {% for redacteur in redacteurs %}
+            {% set compte = redacteur.user %}
+            {% set nbFiches = redacteur.interventions|length %}
             <tr>
-                <td>{{ redacteur.id }}</td>
-                <td>{{ redacteur.initial }}</td>
                 <td>
-
-                    {{ action_buttons('app_redacteur_show', 'app_redacteur_edit', redacteur.id) }}
-
+                    <span style="{{ pill }} background:#e0e7ff; color:#3730a3; border:1px solid #c7d2fe; font-size:0.95rem; font-weight:700;">✍️ {{ redacteur.initial }}</span>
+                </td>
+                <td>
+                    {% if compte %}
+                        <strong>{{ compte.identifiant }}</strong>
+                        {% if compte.admin %}
+                            <span style="{{ pill }} margin-left:6px; background:#fbd8d8; color:#b91c1c; border:1px solid #f5b8b8;">🔒 Administrateur</span>
+                        {% else %}
+                            <span style="{{ pill }} margin-left:6px; background:#dcfce7; color:#166534; border:1px solid #bbf7d0;">📝 Créateur de fiches</span>
+                        {% endif %}
+                        {% if not compte.actif %}
+                            <span style="{{ pill }} margin-left:6px; background:#f3f4f6; color:#6b7280; border:1px solid #e5e7eb;">○ Accès coupé</span>
+                        {% endif %}
+                    {% else %}
+                        <span style="{{ pill }} background:#fef3c7; color:#92400e; border:1px solid #fde68a;">Aucun compte</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if nbFiches > 0 %}
+                        <span style="{{ pill }} background:#dbeafe; color:#1e40af; border:1px solid #bfdbfe;">📋 {{ nbFiches }}</span>
+                    {% else %}
+                        <span class="text-muted text-sm" style="font-style:italic;">aucune</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ path('app_redacteur_show', {'id': redacteur.id}) }}" class="btn btn-sm btn-outline">Voir</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_redacteur_edit', {'id': redacteur.id}) }}" class="btn btn-sm btn-secondary">Modifier</a>
+                    {% endif %}
                 </td>
             </tr>
         {% else %}
             <tr>
-                <td colspan="3">no records found</td>
+                <td colspan="4" style="text-align:center; color:var(--color-text-secondary); font-style:italic;">Aucun rédacteur.</td>
             </tr>
         {% endfor %}
         </tbody>
     </table>
 
-    {% if is_granted('ROLE_ADMIN') %}
-    <a href="{{ path('app_redacteur_new') }}">Creer</a>
-    {% endif %}
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Retour au tableau de bord</a>
+    </div>
 {% endblock %}

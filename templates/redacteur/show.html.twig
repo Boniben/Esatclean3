@@ -1,28 +1,56 @@
-﻿{% extends 'base.html.twig' %}
+{% extends 'base.html.twig' %}
 
-{% block title %}Redacteur{% endblock %}
+{% block title %}Rédacteur {{ redacteur.initial }}{% endblock %}
+
+{% set pill = 'display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.82rem; font-weight:600;' %}
 
 {% block body %}
-    <h1>Redacteur</h1>
+    <div class="page-header">
+        <h1>✍️ Rédacteur {{ redacteur.initial }}</h1>
+    </div>
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ redacteur.id }}</td>
-            </tr>
-            <tr>
-                <th>Initial</th>
-                <td>{{ redacteur.initial }}</td>
-            </tr>
-        </tbody>
-    </table>
+    <div class="card">
+        <ul class="info-list">
+            <li>
+                <span class="info-label">Initiales :</span>
+                <span style="{{ pill }} background:#e0e7ff; color:#3730a3; border:1px solid #c7d2fe; font-weight:700;">{{ redacteur.initial }}</span>
+            </li>
+            <li>
+                <span class="info-label">Compte relié :</span>
+                {% if redacteur.user %}
+                    <span><strong>{{ redacteur.user.identifiant }}</strong> ({{ redacteur.user.roleLibelle }}{% if not redacteur.user.actif %}, accès coupé{% endif %})</span>
+                {% else %}
+                    <span style="{{ pill }} background:#fef3c7; color:#92400e; border:1px solid #fde68a;">Aucun compte</span>
+                {% endif %}
+            </li>
+            <li>
+                <span class="info-label">Fiches rédigées :</span>
+                <span>{{ redacteur.interventions|length }}</span>
+            </li>
+        </ul>
+    </div>
 
-    <a href="{{ path('app_redacteur_index') }}">Retour a la liste</a>
-
-    {% if is_granted('ROLE_ADMIN') %}
-    <a href="{{ path('app_redacteur_edit', {'id': redacteur.id}) }}">Modifier</a>
+    {% if redacteur.interventions|length > 0 %}
+        <div class="card" style="margin-top:1rem;">
+            <h3 style="margin-top:0;">📋 Dernières fiches rédigées</h3>
+            <ul style="margin:0; padding-left:1.1rem; line-height:1.8;">
+                {% for intervention in redacteur.interventions|reverse|slice(0, 10) %}
+                    <li>
+                        <a href="{{ path('app_intervention_show', {'id': intervention.id}) }}">
+                            {{ intervention.zonesClient ? intervention.zonesClient.nom : 'Fiche n°' ~ intervention.id }}
+                            {% if intervention.dateCreation %} — {{ intervention.dateCreation|date('d/m/Y') }}{% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
     {% endif %}
 
-    {{ include('redacteur/_delete_form.html.twig') }}
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_redacteur_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_redacteur_edit', {'id': redacteur.id}) }}" class="btn btn-primary">✏️ Modifier</a>
+        {% endif %}
+        {{ include('redacteur/_delete_form.html.twig') }}
+    </div>
 {% endblock %}

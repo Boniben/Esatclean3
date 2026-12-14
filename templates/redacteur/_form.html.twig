@@ -1,4 +1,9 @@
-﻿{{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn">{{ button_label|default('Enregistrer') }}</button>
-{{ form_end(form) }}
+<div class="form-card" style="max-width:480px; margin:0 auto;">
+    {{ form_start(form) }}
+        {{ form_row(form.initial) }}
+        <div class="btn-group" style="margin-top:1rem;">
+            <button type="submit" class="btn {{ button_class|default('btn-success') }}">{{ button_label|default('Créer le rédacteur') }}</button>
+            <a href="{{ path('app_redacteur_index') }}" class="btn btn-secondary">Annuler</a>
+        </div>
+    {{ form_end(form) }}
+</div>

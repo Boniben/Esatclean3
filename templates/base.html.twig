@@ -740,6 +740,11 @@
 			dialog.fiche-incoherences { position:fixed; inset:0; margin:auto; max-width:520px; width:calc(100% - 2rem); height:fit-content; border:none; border-radius:12px; padding:1.25rem 1.5rem; box-shadow:0 12px 40px rgba(0,0,0,.25); }
 			dialog.fiche-incoherences::backdrop { background:rgba(15,23,42,.45); }
 			.fiche-incoherences h3 { margin:0 0 .75rem; font-size:1.05rem; color:#b91c1c; }
+			.alert-flash { margin: 0 0 1rem; border-left: 4px solid; }
+			.alert-flash--success { background:#dcfce7; border-color:#16a34a; color:#14532d; }
+			.alert-flash--warning { background:#fef3c7; border-color:#d97706; color:#78350f; }
+			.alert-flash--danger, .alert-flash--error { background:#fee2e2; border-color:#dc2626; color:#7f1d1d; }
+			.alert-flash--info { background:#dbeafe; border-color:#2563eb; color:#1e3a8a; }
 			.fiche-incoherences ul { margin:0 0 1rem 1.1rem; padding:0; line-height:1.5; }
 		</style>
 	{% endblock %}
@@ -772,7 +777,14 @@
 		</header>
 
 		<main class="app-main">
-			<div class="container"> {% block body %}{% endblock %}
+			<div class="container">
+				{# Messages flash (succès, avertissements…) #}
+				{% for type, messages in app.flashes %}
+					{% for message in messages %}
+						<div class="alert alert-flash alert-flash--{{ type }}" role="status">{{ message }}</div>
+					{% endfor %}
+				{% endfor %}
+				{% block body %}{% endblock %}
 				</div>
 			</main>
 

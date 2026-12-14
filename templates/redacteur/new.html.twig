@@ -1,11 +1,15 @@
-﻿{% extends 'base.html.twig' %}
+{% extends 'base.html.twig' %}
 
-{% block title %}Creer Redacteur{% endblock %}
+{% block title %}Ajouter un rédacteur{% endblock %}
 
 {% block body %}
-    <h1>Creer Redacteur</h1>
+    <div class="page-header">
+        <h1>✍️ Ajouter un rédacteur</h1>
+    </div>
+
+    <p class="text-muted text-sm" style="text-align:center;">
+        Astuce : pour un créateur de fiches, crée plutôt son accès dans « Créateurs de fiches &amp; accès » : le rédacteur y est créé et relié en même temps.
+    </p>
 
     {{ include('redacteur/_form.html.twig') }}
-
-    <a href="{{ path('app_redacteur_index') }}">Retour a la liste</a>
 {% endblock %}
