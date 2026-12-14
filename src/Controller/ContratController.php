@@ -86,8 +86,12 @@ final class ContratController extends AbstractController
     {
         $clientId = $contrat->getSitesClient()->getClient()->getId();
         if ($this->isCsrfTokenValid('delete' . $contrat->getId(), $request->getPayload()->getString('_token'))) {
+            $numero   = $contrat->getNumero();
+            $nbFiches = $contrat->getInterventions()->count();
+            // Les fiches du contrat (et leurs supports, plages, vigilances) sont supprimées en cascade.
             $entityManager->remove($contrat);
             $entityManager->flush();
+            $this->addFlash('success', sprintf('Contrat « %s » supprimé%s.', $numero, $nbFiches ? sprintf(' avec ses %d fiche(s) d\'intervention', $nbFiches) : ''));
         }
         return $this->redirectToRoute('app_client_show', ['id' => $clientId], Response::HTTP_SEE_OTHER);
     }
