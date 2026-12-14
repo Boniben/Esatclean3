@@ -132,4 +132,17 @@ class Necessaire
 
         return $this;
     }
+
+    /**
+     * Nom du fichier picto dans public/PictoNecessairePNG :
+     * « CODE.png », ou « _CODE.png » pour un consommable.
+     */
+    public function getPictoFichier(): ?string
+    {
+        if (!$this->code) {
+            return null;
+        }
+        $consommable = $this->type_necessaire && mb_strtolower((string) $this->type_necessaire->getNom()) === 'consommable';
+        return ($consommable ? '_' : '') . $this->code . '.png';
+    }
 }
