@@ -1,0 +1,42 @@
+{# Rappel du voyant de cohérence sur la page de modification d'une fiche.
+   Paramètre : intervention #}
+{% set incoherences = intervention.incoherences %}
+{% set conseils = {
+    'sans_support':       "Ajoutez au moins un support de la zone avec ses actions.",
+    'support_archive':    "Il sera retiré automatiquement en cliquant sur « Mettre a jour ». Ajoutez si besoin le support qui le remplace et ses actions.",
+    'support_autre_zone': "Il sera retiré automatiquement en cliquant sur « Mettre a jour ». Ajoutez si besoin le bon support de la zone.",
+    'action_desactivee':  "Elle sera retirée automatiquement en cliquant sur « Mettre a jour ». Choisissez si besoin une action de remplacement sur les supports concernés.",
+    'contrat_autre_site': "Choisissez un contrat du même site que la zone (ou la bonne zone) dans le formulaire."
+} %}
+{% if incoherences is empty %}
+    <div class="rappel-coherence rappel-coherence--ok">
+        <span class="fiche-voyant fiche-voyant--ok"></span>
+        <strong>Fiche cohérente</strong> : le voyant est vert. Pensez simplement à vérifier les supports et les actions avant de mettre à jour.
+    </div>
+{% else %}
+    <div class="rappel-coherence rappel-coherence--ko">
+        <div class="rappel-coherence__titre">
+            <span class="fiche-voyant fiche-voyant--ko" style="cursor:default"></span>
+            <strong>Voyant rouge : {{ incoherences|length }} point(s) à vérifier avant de mettre à jour la fiche</strong>
+        </div>
+        <ol>
+            {% for inc in incoherences %}
+                <li>
+                    {{ inc.message }}
+                    {% if conseils[inc.type] is defined %}<br><span class="rappel-coherence__conseil">👉 {{ conseils[inc.type] }}</span>{% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+        <p class="rappel-coherence__pied">Une fois ces points traités, cliquez sur « Mettre a jour » : le voyant repasse au vert.</p>
+    </div>
+{% endif %}
+<style>
+    .rappel-coherence { border-radius:6px; padding:.9rem 1.2rem; margin-bottom:1.5rem; border:1px solid; }
+    .rappel-coherence--ok { background:#eaf7ee; border-color:#9fd8ae; color:#1c5e2c; display:flex; align-items:center; gap:.6rem; }
+    .rappel-coherence--ko { background:#fdecee; border-color:#f1a7b0; color:#7a1420; }
+    .rappel-coherence__titre { display:flex; align-items:center; gap:.6rem; margin-bottom:.5rem; }
+    .rappel-coherence ol { margin:.3rem 0 .5rem 1.5rem; padding:0; }
+    .rappel-coherence li { margin-bottom:.4rem; }
+    .rappel-coherence__conseil { color:#555; font-size:.92em; }
+    .rappel-coherence__pied { margin:0; font-size:.92em; font-style:italic; }
+</style>

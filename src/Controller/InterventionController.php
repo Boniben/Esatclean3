@@ -246,10 +246,8 @@ final class InterventionController extends AbstractController
                 $entityManager->remove($oldPlage);
             }
 
-            // Supprimer les anciens SuppInter
-            foreach ($intervention->getSuppInters()->toArray() as $oldSuppInter) {
-                $entityManager->remove($oldSuppInter);
-            }
+            // Les anciens SuppInter sont remplacés dans persistSuppInterData,
+            // seulement si le formulaire a bien envoyé les supports.
 
             // Recréer les plages depuis le formulaire
             $plageData = $request->request->all('plage') ?? [];
@@ -461,12 +459,33 @@ final class InterventionController extends AbstractController
             return;
         }
 
+        // Remplacer les anciens SuppInter (uniquement maintenant que les données sont valides :
+        // si le JavaScript n'a rien envoyé, la fiche garde ses supports).
+        foreach ($intervention->getSuppInters()->toArray() as $oldSuppInter) {
+            $intervention->removeSuppInter($oldSuppInter);
+            $em->remove($oldSuppInter);
+        }
+        $em->flush();
+
         // Map position → SuppInter entity
+        // Les supports archivés ou d'une autre zone et les actions désactivées
+        // sont retirés à l'enregistrement : la fiche redevient cohérente (voyant vert).
+        $zone = $intervention->getZonesClient();
+        $retires = [];
         $suppInterMap = [];
         foreach ($data['supports'] as $suppData) {
+            $support = $em->find(SupportClient::class, (int)$suppData['support_client_id']);
+            if (!$support) {
+                continue;
+            }
+            $horsZone = $zone && $support->getZonesClient() && $support->getZonesClient()->getId() !== $zone->getId();
+            if (!$support->isActif() || $horsZone) {
+                $retires[] = sprintf('support « %s »', $support->getTypeSupport()?->getNom());
+                continue;
+            }
             $suppInter = new SuppInter();
             $suppInter->setIntervention($intervention);
-            $suppInter->setSupportClient($em->getReference(SupportClient::class, (int)$suppData['support_client_id']));
+            $suppInter->setSupportClient($support);
             $suppInter->setOrdre((int)$suppData['order_position']);
             $em->persist($suppInter);
             $suppInterMap[(int)$suppData['order_position']] = $suppInter;
@@ -475,7 +494,14 @@ final class InterventionController extends AbstractController
 
         // Lier les actions aux SuppInter avec leur ordre et fréquence
         foreach ($data['actions'] ?? [] as $actionData) {
-            $action = $em->getReference(Actions::class, (int)$actionData['actions_id']);
+            $action = $em->find(Actions::class, (int)$actionData['actions_id']);
+            if (!$action) {
+                continue;
+            }
+            if ($action->isActif() === false) {
+                $retires[] = sprintf('action « %s »', $action->getLabel());
+                continue;
+            }
             $ordre = (int)($actionData['ordre'] ?? 0);
             $frequence = !empty($actionData['frequence']) ? $actionData['frequence'] : null;
             foreach ($actionData['supp_inter_positions'] as $position) {
@@ -485,6 +511,10 @@ final class InterventionController extends AbstractController
             }
         }
         $em->flush();
+
+        if ($retires) {
+            $this->addFlash('info', 'Fiche remise en cohérence : ' . implode(', ', array_unique($retires)) . ' retiré(s) de la fiche (plus présent(s) dans la zone ou désactivé(s)).');
+        }
     }
 
     private function persistElementSecuriteData(Request $request, Intervention $intervention, EntityManagerInterface $em): void
