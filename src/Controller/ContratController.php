@@ -5,7 +5,7 @@ namespace App\Controller;
 use App\Entity\Contrat;
 use App\Entity\SitesClient;
 use App\Form\ContratType;
-use App\Repository\ContratRepository;
+use App\Repository\ClientRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,10 +17,15 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ContratController extends AbstractController
 {
     #[Route(name: 'app_contrat_index', methods: ['GET'])]
-    public function index(ContratRepository $contratRepository): Response
+    public function index(Request $request, ClientRepository $clientRepository): Response
     {
+        $clients = $clientRepository->findBy([], ['nom' => 'ASC']);
+        $clientId = $request->query->getInt('client');
+        $client = $clientId ? $clientRepository->find($clientId) : null;
+
         return $this->render('contrat/index.html.twig', [
-            'contrats' => $contratRepository->findAll(),
+            'clients' => $clients,
+            'client'  => $client,
         ]);
     }
     #[IsGranted('ROLE_ADMIN')]

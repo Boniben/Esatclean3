@@ -1,47 +1,93 @@
 {% extends 'base.html.twig' %}
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
 
-{% block title %}Liste des contrats
-{% endblock %}
+{% block title %}Contrats{% endblock %}
+
+{% set pill = 'display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.82rem; font-weight:600;' %}
 
 {% block body %}
-	<div class="page-header">
-		<h1>Liste des contrats</h1>
-		{% if app.user and is_granted('ROLE_ADMIN') %}
-			<a href="{{ path('app_contrat_new') }}" class="btn btn-primary">+ Ajouter un contrat</a>
-		{% endif %}
-	</div>
+    <div style="margin-bottom: 20px;">
+        <h1 style="text-align:center; margin:0 0 12px 0;">📄 Contrats</h1>
+        <p class="text-muted text-sm" style="text-align:center; margin:0 0 16px 0;">Choisissez un client pour voir ses contrats, rangés par site.</p>
 
-	<div class="table-wrapper">
-		<table>
-			<thead>
-				<tr>
-					<th>#</th>
-					<th>Numéro</th>
-					<th>Site</th>
-					<th>Client</th>
-					<th>Actions</th>
-				</tr>
-			</thead>
-			<tbody>
-				{% for contrat in contrats %}
-					<tr>
-						<td>{{ contrat.id }}</td>
-						<td>
-							<a href="{{ path('app_contrat_show', {'id': contrat.id}) }}">{{ contrat.numero }}</a>
-						</td>
-						<td>{{ contrat.sitesClient.nom }}</td>
-						<td>{{ contrat.sitesClient.client.nom }}</td>
-						<td>
-						{{ action_buttons('app_contrat_show', 'app_contrat_edit', contrat.id, true) }}
-						</td>
-					</tr>
-				{% else %}
-					<tr>
-						<td colspan="5">Aucun contrat trouvé</td>
-					</tr>
-				{% endfor %}
-			</tbody>
-		</table>
-	</div>
+        <form method="get" action="{{ path('app_contrat_index') }}" style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+            <select name="client" onchange="this.form.submit()" style="width:100%; max-width:520px; font-size:16px; padding:10px 14px; border-radius:8px; border:1.5px solid #bdd3f0;">
+                <option value="">— Sélectionner un client —</option>
+                {% for c in clients %}
+                    <option value="{{ c.id }}" {{ client and client.id == c.id ? 'selected' }}>{{ c.nom }}</option>
+                {% endfor %}
+            </select>
+            <noscript><button class="btn btn-primary">Afficher</button></noscript>
+        </form>
+    </div>
+
+    {% if not client %}
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:1000px; margin:0 auto;">
+            {% for c in clients %}
+                {% set nb = 0 %}
+                {% for site in c.sitesClients %}{% set nb = nb + site.contrats|length %}{% endfor %}
+                <a href="{{ path('app_contrat_index', {client: c.id}) }}" style="{{ pill }} font-size:0.95rem; padding:0.5rem 1rem; background:#f0f6ff; color:#2563ab; border:1.5px solid #bdd3f0; text-decoration:none;">
+                    🏢 {{ c.nom }} <span style="background:#2563ab; color:#fff; border-radius:999px; padding:0 0.5rem; font-size:0.8rem;">{{ nb }}</span>
+                </a>
+            {% else %}
+                <p class="text-muted">Aucun client.</p>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+            <h2 style="margin:0;">🏢 {{ client.nom }}</h2>
+            <div style="display:flex; gap:8px;">
+                <a href="{{ path('app_client_show', {id: client.id}) }}" class="btn btn-secondary">👁️ Fiche client</a>
+                <a href="{{ path('app_contrat_index') }}" class="btn btn-secondary">↩ Tous les clients</a>
+            </div>
+        </div>
+
+        {% for site in client.sitesClients %}
+            <div style="background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 18px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                    <strong style="font-size:1.05rem;">📍 {{ site.nom }}</strong>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_contrat_new', {site_id: site.id}) }}" class="btn btn-success btn-sm">+ Contrat sur ce site</a>
+                    {% endif %}
+                </div>
+                {% if site.contrats is empty %}
+                    <p class="text-muted text-sm" style="margin:0; font-style:italic;">Aucun contrat sur ce site.</p>
+                {% else %}
+                    <table class="table" style="margin:0;">
+                        <thead>
+                            <tr>
+                                <th>Numéro</th>
+                                <th>Fiches d'intervention</th>
+                                <th style="width:220px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for contrat in site.contrats %}
+                            {% set nbFiches = contrat.interventions|length %}
+                            {% set nbRouges = contrat.interventions|filter(i => i.incoherences is not empty)|length %}
+                            <tr>
+                                <td><a href="{{ path('app_contrat_show', {id: contrat.id}) }}"><strong>{{ contrat.numero }}</strong></a></td>
+                                <td>
+                                    <span style="{{ pill }} background:#dbeafe; color:#1e40af; border:1px solid #bfdbfe;">📋 {{ nbFiches }}</span>
+                                    {% if nbRouges > 0 %}
+                                        <span style="{{ pill }} margin-left:4px; background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0;">🔴 {{ nbRouges }} à mettre à jour</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display:flex; gap:6px;">
+                                        <a href="{{ path('app_contrat_show', {id: contrat.id}) }}" class="btn btn-secondary btn-sm">👁️ Voir</a>
+                                        {% if is_granted('ROLE_ADMIN') %}
+                                            <a href="{{ path('app_contrat_edit', {id: contrat.id}) }}" class="btn btn-primary btn-sm">✏️ Modifier</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+        {% else %}
+            <p class="text-muted">Ce client n'a aucun site. Ajoutez d'abord un site depuis la fiche client.</p>
+        {% endfor %}
+    {% endif %}
 {% endblock %}
