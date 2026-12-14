@@ -4,7 +4,7 @@
 {% endblock %}
 {% block body %}
 	<div class="page-header">
-		<h1>{{ type_zone.nom }}</h1>
+		<h1>{{ type_zone.nom }}{% if not type_zone.actif %} <span style="font-size:0.9rem; background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0; border-radius:999px; padding:0.2rem 0.7rem; vertical-align:middle;">Désactivé{{ type_zone.dateDesactivation ? ' le ' ~ type_zone.dateDesactivation|date('d/m/Y') }}</span>{% endif %}</h1>
 	</div>
 	<div class="card">
 		<div style="display: flex; align-items: center; gap: 20px;">
@@ -27,14 +27,6 @@
 		{% if is_granted('ROLE_ADMIN') %}
 		<a href="{{ path('app_type_zone_edit', {'id': type_zone.id}) }}" class="btn btn-secondary">Modifier</a>
 		{% endif %}
-		{% if is_granted('ROLE_ADMIN') %}
-		<form method="post" action="{{ path('app_type_zone_toggle_actif', {'id': type_zone.id}) }}" style="display:inline;">
-			<input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ type_zone.id) }}">
-			<button type="submit" class="btn {% if type_zone.actif %}btn-success{% else %}btn-danger{% endif %}" onclick="return confirm('Confirmer le changement d\'état ?');">
-				{% if type_zone.actif %}✓ Actif{% else %}✗ Désactivé{% endif %}
-			</button>
-		</form>
-		{% endif %}
-		{{ include('type_zone/_delete_form.html.twig') }}
+		{{ include('type_zone/_deactivate_form.html.twig') }}
 	</div>
 {% endblock %}
