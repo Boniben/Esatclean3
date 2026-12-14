@@ -348,6 +348,10 @@
     white-space: nowrap;
     text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
 }
+.fi-fleche-num--zero {
+    color: #fff;
+    text-shadow: 0 0 2px #8c0000, 0 0 2px #8c0000;
+}
 
 /* Vigilances */
 .fi-vig-header {
@@ -1070,8 +1074,9 @@
                             {% endif %}
                         </div>
                         <div class="fi-fleche-wrap" style="flex-shrink:0;">
-                            <img src="{{ asset('PictoDiversPNG/PICTOFLECHECOURTE.png') }}" alt="0">
-                            <span class="fi-fleche-num">0</span>
+                            {# Flèche 0 en rouge : rappelle l'action « Sécuriser » (étape 0) #}
+                            <img src="{{ asset('PictoDiversPNG/PICTOFLECHECOURTE_ROUGE.png') }}" alt="0">
+                            <span class="fi-fleche-num fi-fleche-num--zero">0</span>
                         </div>
                     </div>
 
