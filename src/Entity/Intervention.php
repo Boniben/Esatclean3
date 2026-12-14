@@ -341,4 +341,56 @@ class Intervention
         return count($this->getActionsDesactivees()) > 0;
     }
 
+
+    /**
+     * Liste des incohérences de la fiche, affichées derrière le voyant rouge.
+     * Chaque entrée : ['type' => code, 'message' => texte lisible].
+     *
+     * @return array<int, array{type: string, message: string}>
+     */
+    public function getIncoherences(): array
+    {
+        $out  = [];
+        $zone = $this->zonesClient;
+
+        if ($this->suppInters->isEmpty()) {
+            $out[] = ['type' => 'sans_support', 'message' => 'La fiche ne contient aucun support.'];
+        }
+
+        foreach ($this->suppInters as $si) {
+            $support = $si->getSupportClient();
+            if (!$support) {
+                continue;
+            }
+            $nom = $support->getTypeSupport()?->getNom() ?? ('support #' . $support->getId());
+            if (!$support->isActif()) {
+                $out[] = ['type' => 'support_archive', 'message' => sprintf(
+                    'Le support « %s » a été retiré de la zone%s mais figure encore sur la fiche.',
+                    $nom,
+                    $support->getDateArchivage() ? ' le ' . $support->getDateArchivage()->format('d/m/Y') : ''
+                )];
+            } elseif ($zone && $support->getZonesClient() && $support->getZonesClient()->getId() !== $zone->getId()) {
+                $out[] = ['type' => 'support_autre_zone', 'message' => sprintf(
+                    'Le support « %s » appartient à la zone « %s », pas à celle de la fiche.',
+                    $nom,
+                    $support->getZonesClient()->getNom()
+                )];
+            }
+        }
+
+        foreach ($this->getActionsDesactivees() as $action) {
+            $out[] = ['type' => 'action_desactivee', 'message' => sprintf('L\'action « %s » a été désactivée.', $action->getLabel())];
+        }
+
+        if ($zone && $this->contrat && $zone->getSitesClient() && $this->contrat->getSitesClient()
+            && $zone->getSitesClient()->getId() !== $this->contrat->getSitesClient()->getId()) {
+            $out[] = ['type' => 'contrat_autre_site', 'message' => sprintf(
+                'Le contrat « %s » concerne un autre site que la zone « %s ».',
+                $this->contrat->getNumero(),
+                $zone->getNom()
+            )];
+        }
+
+        return $out;
+    }
 }

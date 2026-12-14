@@ -1,0 +1,26 @@
+{# Voyant de cohérence d'une fiche : vert si tout va bien, rouge cliquable sinon.
+   Paramètre : intervention #}
+{% set incoherences = intervention.incoherences %}
+{% if incoherences is empty %}
+    <span class="fiche-voyant fiche-voyant--ok" title="Fiche cohérente"></span>
+{% else %}
+    <button type="button" class="fiche-voyant fiche-voyant--ko"
+            title="{{ incoherences|length }} incohérence(s) : cliquer pour voir le détail"
+            aria-label="Voir les incohérences de la fiche"
+            onclick="document.getElementById('incoherences-{{ intervention.id }}').showModal()"></button>
+    <dialog id="incoherences-{{ intervention.id }}" class="fiche-incoherences">
+        <h3>⚠️ Fiche {{ intervention.dateCreation ? 'du ' ~ intervention.dateCreation|date('d/m/Y') : 'n°' ~ intervention.id }} : {{ incoherences|length }} incohérence(s)</h3>
+        <ul>
+            {% for inc in incoherences %}
+                <li>{{ inc.message }}</li>
+            {% endfor %}
+        </ul>
+        <div class="btn-group">
+            {% if is_granted('ROLE_MONITEUR') %}
+                <a href="{{ path('app_intervention_edit', {'id': intervention.id}) }}" class="btn btn-warning btn-sm">✏️ Corriger la fiche</a>
+            {% endif %}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Fermer</button>
+        </div>
+    </dialog>
+{% endif %}
+

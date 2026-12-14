@@ -28,6 +28,17 @@ class SupportClient
     #[ORM\OneToMany(targetEntity: SuppInter::class, mappedBy: 'supportClient')]
     private Collection $suppInters;
 
+    /**
+     * Un support « supprimé » de sa zone alors qu'il est utilisé dans des fiches
+     * est archivé (actif = false) pour que ces fiches gardent la trace
+     * et soient signalées comme incohérentes.
+     */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $actif = true;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTime $dateArchivage = null;
+
     public function __construct()
     {
         $this->suppInters = new ArrayCollection();
@@ -88,6 +99,30 @@ class SupportClient
                 $suppInter->setSupportClient(null);
             }
         }
+
+        return $this;
+    }
+
+    public function isActif(): bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function getDateArchivage(): ?\DateTime
+    {
+        return $this->dateArchivage;
+    }
+
+    public function setDateArchivage(?\DateTime $dateArchivage): static
+    {
+        $this->dateArchivage = $dateArchivage;
 
         return $this;
     }

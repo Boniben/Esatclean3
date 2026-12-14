@@ -40,12 +40,12 @@
     </div>
 
     {# Supports déjà assignés #}
-    {% if zone and zone.supportsClient|length > 0 %}
+    {% if zone and zone.supportsActifs|length > 0 %}
         <div class="card" style="margin-bottom: 1.25rem;">
             <h3 style="margin-bottom: 0.25rem;">Supports déjà assignés</h3>
             <p class="text-muted text-sm" style="margin-bottom: 0.75rem;">Cliquer sur un support pour le retirer</p>
             <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
-                {% for support in zone.supportsClient %}
+                {% for support in zone.supportsActifs %}
                     <form method="POST" action="{{ path('app_support_client_delete', {'id': support.id}) }}" style="margin:0;" data-turbo="false">
                         <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ support.id) }}">
                         <button type="submit" title="Retirer {{ support.typeSupport.nom }}" style="

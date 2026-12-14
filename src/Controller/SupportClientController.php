@@ -74,7 +74,7 @@ final class SupportClientController extends AbstractController
         // IDs déjà assignés à la zone
         $assignedIds = [];
         if ($zone) {
-            foreach ($zone->getSupportsClient() as $sc) {
+            foreach ($zone->getSupportsActifs() as $sc) {
                 $assignedIds[] = $sc->getTypeSupport()->getId();
             }
         }
@@ -124,7 +124,23 @@ final class SupportClientController extends AbstractController
         $zone = $supportClient->getZonesClient();
         $zoneId = $zone->getId();
         if ($this->isCsrfTokenValid('delete' . $supportClient->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($supportClient);
+            $nbFiches = $supportClient->getSuppInters()->count();
+            $nom = $supportClient->getTypeSupport()?->getNom();
+
+            if ($nbFiches > 0) {
+                // Utilisé dans des fiches : on archive pour garder la trace,
+                // les fiches concernées passent en rouge (Intervention::getIncoherences).
+                $supportClient->setActif(false);
+                $supportClient->setDateArchivage(new \DateTime());
+                $this->addFlash('warning', sprintf(
+                    'Support « %s » retiré de la zone. Il figure encore sur %d fiche(s) d\'intervention, signalée(s) par un voyant rouge.',
+                    $nom,
+                    $nbFiches
+                ));
+            } else {
+                $entityManager->remove($supportClient);
+                $this->addFlash('success', sprintf('Support « %s » supprimé de la zone.', $nom));
+            }
             $entityManager->flush();
         }
         return $this->redirectToRoute('app_support_client_new', ['zone_id' => $zoneId], Response::HTTP_SEE_OTHER);
