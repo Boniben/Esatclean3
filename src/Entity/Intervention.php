@@ -25,7 +25,7 @@ class Intervention
     /**
      * @var Collection<int, VigilanceIntervention>
      */
-    #[ORM\OneToMany(targetEntity: VigilanceIntervention::class, mappedBy: 'intervention')]
+    #[ORM\OneToMany(targetEntity: VigilanceIntervention::class, mappedBy: 'intervention', cascade: ['remove'])]
     private Collection $vigilanceInterventions;
 
     #[ORM\ManyToOne(inversedBy: 'interventions')]
@@ -59,13 +59,13 @@ class Intervention
     /**
      * @var Collection<int, Plage>
      */
-    #[ORM\OneToMany(targetEntity: Plage::class, mappedBy: 'intervention')]
+    #[ORM\OneToMany(targetEntity: Plage::class, mappedBy: 'intervention', cascade: ['remove'])]
     private Collection $plages;
 
     /**
      * @var Collection<int, SuppInter>
      */
-    #[ORM\OneToMany(targetEntity: SuppInter::class, mappedBy: 'intervention')]
+    #[ORM\OneToMany(targetEntity: SuppInter::class, mappedBy: 'intervention', cascade: ['remove'])]
     private Collection $suppInters;
 
     public function __construct()

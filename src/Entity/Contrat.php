@@ -25,7 +25,7 @@ class Contrat
     /**
      * @var Collection<int, Intervention>
      */
-    #[ORM\OneToMany(targetEntity: Intervention::class, mappedBy: 'contrat')]
+    #[ORM\OneToMany(targetEntity: Intervention::class, mappedBy: 'contrat', cascade: ['remove'])]
     private Collection $interventions;
 
     public function __construct()

@@ -1,5 +1,9 @@
 {% if is_granted('ROLE_ADMIN') %}
-<form method="post" action="{{ path('app_contrat_delete', {'id': contrat.id}) }}" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce contrat ?');">
+{% set nbFiches = contrat.interventions|length %}
+{% set messageSuppression = "⚠️ ATTENTION : la suppression est définitive.\n\nLe contrat « " ~ contrat.numero ~ " » sera supprimé"
+    ~ (nbFiches > 0 ? ", ainsi que TOUTES ses fiches d'intervention (" ~ nbFiches ~ " fiche" ~ (nbFiches > 1 ? "s" : "") ~ ")." : ".")
+    ~ "\n\nVoulez-vous vraiment continuer ?" %}
+<form method="post" action="{{ path('app_contrat_delete', {'id': contrat.id}) }}" onsubmit="return confirm('{{ messageSuppression|e('js') }}');">
 	<input type="hidden" name="_token" value="{{ csrf_token('delete' ~ contrat.id) }}">
 	<button class="btn btn-danger">Supprimer</button>
 </form>
