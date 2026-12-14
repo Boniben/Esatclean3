@@ -95,8 +95,24 @@
 
             <div class="form-bloc-row">
                 {{ form_label(form.nbTravailleur) }}
-                {{ form_widget(form.nbTravailleur) }}
+                <div class="nb-travailleur-cases">
+                    {% for choix in form.nbTravailleur %}
+                        <label class="nb-travailleur-case">
+                            {{ form_widget(choix) }}
+                            <span>{{ choix.vars.label }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
                 {{ form_errors(form.nbTravailleur) }}
+                <style>
+                    .nb-travailleur-cases { display:flex; gap:.5rem; flex-wrap:wrap; }
+                    .nb-travailleur-case { position:relative; margin:0; cursor:pointer; }
+                    .nb-travailleur-case input { position:absolute; opacity:0; width:0; height:0; }
+                    .nb-travailleur-case span { display:flex; align-items:center; justify-content:center; width:2.6rem; height:2.6rem; border:2px solid #ccc; border-radius:8px; background:#fff; font-weight:bold; font-size:1.1em; color:#555; transition:all .15s; }
+                    .nb-travailleur-case:hover span { border-color:#0d6efd; }
+                    .nb-travailleur-case input:checked + span { background:#0d6efd; border-color:#0d6efd; color:#fff; }
+                    .nb-travailleur-case input:focus-visible + span { outline:3px solid rgba(13,110,253,.35); }
+                </style>
             </div>
 
             <div class="form-bloc-row">
