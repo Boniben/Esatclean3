@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
@@ -28,5 +29,19 @@ class SecurityController extends AbstractController
     public function logout(): void
     {
         throw new \LogicException('This method can be blank - it will be intercepted by the logout key on your firewall.');
+    }
+
+    /**
+     * « Passer en administrateur » : déconnecte le compte actuel
+     * puis affiche la page de connexion.
+     */
+    #[Route(path: '/changer-de-compte', name: 'app_switch_account', methods: ['GET'])]
+    public function switchAccount(Security $security): Response
+    {
+        if ($this->getUser()) {
+            $security->logout(false);
+        }
+
+        return $this->redirectToRoute('app_login');
     }
 }
