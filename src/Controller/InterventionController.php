@@ -351,7 +351,7 @@ final class InterventionController extends AbstractController
         ]);
     }
 
-    #[IsGranted('ROLE_MONITEUR')]
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_intervention_delete', methods: ['POST'])]
     public function delete(Request $request, Intervention $intervention, EntityManagerInterface $entityManager): Response
     {
