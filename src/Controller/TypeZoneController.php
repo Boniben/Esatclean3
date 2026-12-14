@@ -20,7 +20,15 @@ final class TypeZoneController extends AbstractController
     public function index(TypeZoneRepository $typeZoneRepository): Response
     {
         return $this->render('type_zone/index.html.twig', [
-            'type_zones' => $typeZoneRepository->findAll(),
+            'type_zones' => $typeZoneRepository->findAllActif(),
+        ]);
+    }
+
+    #[Route('/inactif', name: 'app_type_zone_inactif', methods: ['GET'])]
+    public function indexInactif(TypeZoneRepository $typeZoneRepository): Response
+    {
+        return $this->render('type_zone/index_inactif.html.twig', [
+            'type_zones' => $typeZoneRepository->findAllInactif(),
         ]);
     }
 
@@ -103,5 +111,58 @@ final class TypeZoneController extends AbstractController
             $entityManager->flush();
         }
         return $this->redirectToRoute('app_type_zone_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/{id}/toggle-actif', name: 'app_type_zone_toggle_actif', methods: ['POST'])]
+    public function toggleActif(Request $request, TypeZone $typeZone, EntityManagerInterface $entityManager): Response
+    {
+        if ($this->isCsrfTokenValid('toggle_actif'.$typeZone->getId(), $request->getPayload()->getString('_token'))) {
+            if ($typeZone->isActif()) {
+                $typeZone->setActif(false);
+                $typeZone->setDateDesactivation(new \DateTime());
+                $nb = $typeZone->getZonesClients()->count();
+                $this->addFlash('success', $nb > 0
+                    ? sprintf('Type de zone désactivé. Il n\'est plus proposé pour les nouveaux ajouts ; les %d zones existant(s) qui l\'utilisent ne changent pas.', $nb)
+                    : 'Type de zone désactivé.');
+            } else {
+                $typeZone->setActif(true);
+                $typeZone->setDateDesactivation(null);
+                $this->addFlash('success', 'Type de zone réactivé.');
+            }
+            $entityManager->flush();
+        }
+
+        return $this->redirectToRoute('app_type_zone_show', ['id' => $typeZone->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/bulk/reactivate', name: 'app_type_zone_bulk_reactivate', methods: ['POST'])]
+    public function bulkReactivate(Request $request, TypeZoneRepository $typeZoneRepository, EntityManagerInterface $entityManager): Response
+    {
+        if (!$this->isCsrfTokenValid('bulk_reactivate_type_zone', $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'Jeton CSRF invalide.');
+            return $this->redirectToRoute('app_type_zone_inactif');
+        }
+
+        $ids = $request->getPayload()->all('ids');
+        $ids = array_filter(array_map('intval', is_array($ids) ? $ids : []));
+        if (empty($ids)) {
+            $this->addFlash('warning', 'Aucun type de zone sélectionné.');
+            return $this->redirectToRoute('app_type_zone_inactif');
+        }
+
+        $count = 0;
+        foreach ($typeZoneRepository->findBy(['id' => $ids]) as $t) {
+            if (!$t->isActif()) {
+                $t->setActif(true);
+                $t->setDateDesactivation(null);
+                $count++;
+            }
+        }
+        $entityManager->flush();
+
+        $this->addFlash('success', sprintf('%d type(s) de zone réactivé(s).', $count));
+        return $this->redirectToRoute('app_type_zone_inactif');
     }
 }

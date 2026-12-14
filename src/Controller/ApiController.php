@@ -33,7 +33,7 @@ class ApiController extends AbstractController
                     'description' => $tz->getDescription(),
                     'picto'       => $tz->getPicto() ?: ($tz->getId() . '.png'),
                 ],
-                $typeZoneRepository->findBy([], ['nom' => 'ASC'])
+                $typeZoneRepository->findAllActif()
             );
         } else {
             $results = $typeZoneRepository->searchByNomOrDescription($query);

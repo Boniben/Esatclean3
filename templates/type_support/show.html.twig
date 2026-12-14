@@ -28,6 +28,14 @@
 		{% if is_granted('ROLE_ADMIN') %}
 		<a href="{{ path('app_type_support_edit', {'id': type_support.id}) }}" class="btn btn-secondary">Modifier</a>
 		{% endif %}
+		{% if is_granted('ROLE_ADMIN') %}
+		<form method="post" action="{{ path('app_type_support_toggle_actif', {'id': type_support.id}) }}" style="display:inline;">
+			<input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ type_support.id) }}">
+			<button type="submit" class="btn {% if type_support.actif %}btn-success{% else %}btn-danger{% endif %}" onclick="return confirm('Confirmer le changement d\'état ?');">
+				{% if type_support.actif %}✓ Actif{% else %}✗ Désactivé{% endif %}
+			</button>
+		</form>
+		{% endif %}
 		{{ include('type_support/_delete_form.html.twig') }}
 	</div>
 {% endblock %}
