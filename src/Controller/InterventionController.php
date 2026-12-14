@@ -373,11 +373,14 @@ final class InterventionController extends AbstractController
     public function delete(Request $request, Intervention $intervention, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$intervention->getId(), $request->getPayload()->getString('_token'))) {
+            $zone = $intervention->getZonesClient();
+            $libelle = $zone ? sprintf('%s – %s', $zone->getSitesClient()?->getClient()?->getNom(), $zone->getNom()) : ('n°' . $intervention->getId());
             $entityManager->remove($intervention);
             $entityManager->flush();
+            $this->addFlash('success', sprintf('Fiche d\'intervention « %s » supprimée.', $libelle));
         }
 
-        return $this->redirectToRoute('app_intervention_index', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_dashboard', [], Response::HTTP_SEE_OTHER);
     }
 
     private function buildActionsJson(ActionsRepository $actionsRepository): string
