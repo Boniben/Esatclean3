@@ -135,7 +135,7 @@
 {# ── Hero ── #}
 <div class="admin-hero">
     <div>
-        <h1>Bonjour, Admin 👋</h1>
+        <h1>Bonjour, {{ app.user ? app.user.userIdentifier : 'Admin' }} 👋</h1>
         <p>Bienvenue sur le tableau de bord EasyCleanESAT.<br>Accès rapide à tous les modules de gestion.</p>
     </div>
     <div class="admin-hero-icon">🧹</div>
@@ -143,6 +143,22 @@
 
 {# ── Grille de catégories ── #}
 <div class="admin-grid">
+
+    {# Créateurs de fiches & accès #}
+    <div class="admin-cat cat-red">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">🔑</div>
+            <div>
+                <div class="admin-cat-title">Créateurs de fiches & accès</div>
+                <div class="admin-cat-desc">Ajouter, couper ou supprimer un accès, relier un rédacteur</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            <a href="{{ path('app_user_index') }}" class="admin-link">👥 Gérer les accès</a>
+            <a href="{{ path('app_user_new') }}" class="admin-link">➕ Ajouter un accès</a>
+            <a href="{{ path('app_redacteur_index') }}" class="admin-link">✍️ Rédacteurs</a>
+        </div>
+    </div>
 
     {# Clients & Contrats #}
     <div class="admin-cat cat-blue">
@@ -229,27 +245,12 @@
             <div class="admin-cat-icon">⚙️</div>
             <div>
                 <div class="admin-cat-title">Référentiels</div>
-                <div class="admin-cat-desc">Types de zones, supports, nécessaires et utilisateurs</div>
+                <div class="admin-cat-desc">Types de zones, supports et nécessaires</div>
             </div>
         </div>
         <div class="admin-cat-links">
             <a href="{{ path('app_type_zone_index') }}" class="admin-link">🗺️ Types de zone</a>
             <a href="{{ path('app_type_support_index') }}" class="admin-link">🪣 Types de support</a>
-        </div>
-    </div>
-
-    {# Gestion des utilisateurs #}
-    <div class="admin-cat cat-blue">
-        <div class="admin-cat-header">
-            <div class="admin-cat-icon">👥</div>
-            <div>
-                <div class="admin-cat-title">Utilisateurs</div>
-                <div class="admin-cat-desc">Créer, modifier et gérer les comptes et rôles</div>
-            </div>
-        </div>
-        <div class="admin-cat-links">
-            <a href="{{ path('app_user_index') }}" class="admin-link">👥 Liste des utilisateurs</a>
-            <a href="{{ path('app_user_new') }}" class="admin-link">➕ Créer un utilisateur</a>
         </div>
     </div>
 

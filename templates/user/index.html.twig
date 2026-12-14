@@ -1,49 +1,72 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Gestion des utilisateurs{% endblock %}
+{% block title %}Créateurs de fiches et accès{% endblock %}
+
+{% set pill = 'display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.82rem; font-weight:600;' %}
 
 {% block body %}
     <div style="margin-bottom: 20px;">
-        <h1 style="text-align:center; margin:0 0 12px 0;">Gestion des utilisateurs</h1>
+        <h1 style="text-align:center; margin:0 0 12px 0;">Créateurs de fiches et accès</h1>
+        <p class="text-muted text-sm" style="text-align:center; margin:0 0 12px 0;">
+            Consulter et imprimer les fiches ne demande pas de compte. Un accès sert à créer ou modifier des fiches, ou à administrer.
+        </p>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
-            <a href="{{ path('app_user_new') }}" class="btn btn-success" style="font-size: 16px; padding: 10px 20px;">+ Créer un utilisateur</a>
+            <a href="{{ path('app_user_new') }}" class="btn btn-success" style="font-size: 16px; padding: 10px 20px;">+ Ajouter un accès</a>
         </div>
     </div>
 
     <table class="table">
         <thead>
             <tr>
-                <th style="width:50px;">Id</th>
-                <th>Email</th>
+                <th>Identifiant</th>
+                <th>Rédacteur</th>
                 <th>Rôle</th>
-                <th style="width:200px;">Actions</th>
+                <th>Accès</th>
+                <th style="width:220px;">Actions</th>
             </tr>
         </thead>
         <tbody>
         {% for user in users %}
-            <tr>
-                <td>{{ user.id }}</td>
+            {% set moi = app.user and user.id == app.user.id %}
+            <tr{% if not user.actif %} style="opacity:0.6;"{% endif %}>
                 <td>
-                    {{ user.email }}
-                    {% if app.user and user.id == app.user.id %}
-                        <span style="margin-left:6px; padding:2px 8px; background:#dbeafe; color:#1e40af; border-radius:999px; font-size:0.75rem; font-weight:600;">vous</span>
+                    <strong>{{ user.identifiant }}</strong>
+                    {% if moi %}
+                        <span style="{{ pill }} margin-left:6px; background:#dbeafe; color:#1e40af;">vous</span>
                     {% endif %}
                 </td>
                 <td>
-                    {% if 'ROLE_ADMIN' in user.roles %}
-                        <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; background:#fbd8d8; color:#b91c1c; border:1px solid #f5b8b8; border-radius:999px; font-size:0.82rem; font-weight:700;">
-                            🔒 Administrateur
-                        </span>
+                    {% if user.redacteur %}
+                        <span style="{{ pill }} background:#f3f4f6; color:#111827; border:1px solid #e5e7eb;">✍️ {{ user.redacteur.initial }}</span>
                     {% else %}
-                        <span style="display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; background:#dcfce7; color:#166534; border:1px solid #bbf7d0; border-radius:999px; font-size:0.82rem; font-weight:600;">
-                            👤 Utilisateur
-                        </span>
+                        <span class="text-muted text-sm" style="font-style:italic;">aucun</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if user.admin %}
+                        <span style="{{ pill }} background:#fbd8d8; color:#b91c1c; border:1px solid #f5b8b8; font-weight:700;">🔒 Administrateur</span>
+                    {% else %}
+                        <span style="{{ pill }} background:#dcfce7; color:#166534; border:1px solid #bbf7d0;">📝 {{ user.roleLibelle }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if moi %}
+                        <span style="{{ pill }} background:#dcfce7; color:#166534;">● Actif</span>
+                    {% else %}
+                        <form method="post" action="{{ path('app_user_toggle_actif', {'id': user.id}) }}" style="display:inline;">
+                            <input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ user.id) }}">
+                            {% if user.actif %}
+                                <button type="submit" class="btn btn-sm btn-success" title="Cliquer pour couper l'accès">● Actif</button>
+                            {% else %}
+                                <button type="submit" class="btn btn-sm btn-secondary" title="Cliquer pour rétablir l'accès">○ Coupé</button>
+                            {% endif %}
+                        </form>
                     {% endif %}
                 </td>
                 <td>
                     <a href="{{ path('app_user_edit', {'id': user.id}) }}" class="btn btn-sm btn-secondary">Modifier</a>
-                    {% if app.user and user.id != app.user.id %}
-                        <form method="post" action="{{ path('app_user_delete', {'id': user.id}) }}" style="display:inline;" onsubmit="return confirm('Supprimer définitivement {{ user.email }} ?');">
+                    {% if not moi %}
+                        <form method="post" action="{{ path('app_user_delete', {'id': user.id}) }}" style="display:inline;" onsubmit="return confirm('Supprimer définitivement le compte {{ user.identifiant|e('js') }} ? Son rédacteur et ses fiches sont conservés. Pour juste bloquer la connexion, utilise plutôt l\'interrupteur Actif.');">
                             <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ user.id) }}">
                             <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
                         </form>
@@ -52,7 +75,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="4" style="text-align:center; color:var(--color-text-secondary); font-style:italic;">Aucun utilisateur.</td>
+                <td colspan="5" style="text-align:center; color:var(--color-text-secondary); font-style:italic;">Aucun accès.</td>
             </tr>
         {% endfor %}
         </tbody>

@@ -1,0 +1,17 @@
+<style>
+    .user-choix input[type=radio], .user-choix input[type=checkbox] { width:auto; margin:0 0.5rem 0 0; vertical-align:middle; }
+    .user-choix input[type=radio] + label, .user-choix input[type=checkbox] + label { display:inline; font-weight:500; }
+    .user-choix input[type=radio] + label::after { content:""; display:block; margin-bottom:0.4rem; }
+    .form-card .help-text { font-size:0.8rem; color:#6b7280; margin-top:0.2rem; }
+</style>
+{# Champs communs aux formulaires de création / modification d'un accès #}
+{{ form_row(form.identifiant) }}
+<div class="user-choix">{{ form_row(form.roles) }}</div>
+
+<fieldset style="border:1px solid var(--color-border, #e5e7eb); border-radius:8px; padding:0.75rem 1rem; margin:1rem 0;">
+    <legend style="font-weight:600; padding:0 0.4rem;">✍️ Rédacteur (initiales sur les fiches)</legend>
+    {{ form_row(form.redacteur) }}
+    {{ form_row(form.nouvellesInitiales) }}
+</fieldset>
+
+<div class="user-choix">{{ form_row(form.actif) }}</div>

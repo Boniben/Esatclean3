@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accès refusé{% endblock %}
+
+{% block body %}
+    <div class="form-card" style="max-width:520px; margin:2rem auto; text-align:center;">
+        <div style="font-size:2.5rem;">🔒</div>
+        <h1 style="font-size:1.3rem; margin:0.5rem 0 1rem;">Accès refusé</h1>
+        <p>Votre compte{% if app.user %} « {{ app.user.userIdentifier }} »{% endif %} n'a pas les droits nécessaires pour cette action.</p>
+        <p class="text-muted text-sm">Si vous pensez que c'est une erreur, contactez l'administrateur.</p>
+        <div class="btn-group" style="justify-content:center; margin-top:1rem;">
+            <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Retour à l'accueil</a>
+        </div>
+    </div>
+{% endblock %}
