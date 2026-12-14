@@ -46,7 +46,7 @@ final class UserController extends AbstractController
             $em->flush();
 
             $this->addFlash('success', sprintf('Accès « %s » créé.', $user->getIdentifiant()));
-            return $this->redirectToRoute('app_user_index');
+            return $this->redirectToRoute('app_dashboard');
         }
 
         return $this->render('user/new.html.twig', [
