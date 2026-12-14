@@ -21,7 +21,9 @@
                 <h2 style="margin:0;"><a href="{{ path('app_zones_client_show', {'id': zone.id}) }}" style="color:inherit;text-decoration:none;border-bottom:1px dashed transparent;transition:border-color .15s;" onmouseover="this.style.borderBottomColor='currentColor'" onmouseout="this.style.borderBottomColor='transparent'">{{ zone.nom }}</a></h2>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
                     <span class="badge badge-primary">{{ zone.typeZone ? zone.typeZone.nom : 'Sans type' }}</span>
+                    {% if is_granted('ROLE_MONITEUR') %}
                     <a href="{{ path('app_intervention_new', {'zones_client_id': zone.id, 'contrat_id': contrat.id}) }}" class="btn btn-success btn-sm">+ Intervention</a>
+                    {% endif %}
                 </div>
             </div>
 
@@ -44,10 +46,12 @@
                                    class="btn btn-primary btn-sm">
                                     📋 Fiche intervention — {{ intervention.dateCreation ? intervention.dateCreation|date('d/m/Y') : 'N°' ~ intervention.id }}
                                 </a>
+{% if is_granted('ROLE_MONITEUR') %}
                                 <a href="{{ path('app_intervention_edit', {'id': intervention.id}) }}"
                                    class="btn btn-warning btn-sm" title="Modifier l'intervention">
                                     ✏️ Modifier
                                 </a>
+                                {% endif %}
                             </div>
                         {% endfor %}
                     </div>

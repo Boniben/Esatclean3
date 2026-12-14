@@ -29,7 +29,9 @@
             </div>
         </div>
         <div class="btn-group">
+            {% if is_granted('ROLE_MONITEUR') %}
             <a href="{{ path('app_zones_client_edit', {'id': zones_client.id}) }}" class="btn btn-secondary">Modifier le nom de la zone</a>
+            {% endif %}
         </div>
     </div>
 
@@ -85,7 +87,9 @@
     <div class="card">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:0.75rem;">
             <h3 style="margin:0;">Supports ({{ zones_client.supportsClient|length }})</h3>
+            {% if is_granted('ROLE_MONITEUR') %}
             <a href="{{ path('app_support_client_new', {'zone_id': zones_client.id}) }}" class="btn btn-success btn-sm">+ Ajouter un support</a>
+            {% endif %}
         </div>
 
         {% if zones_client.supportsClient|length > 0 %}
@@ -110,9 +114,9 @@
 
     <div class="btn-group mt-3">
         <a href="{{ path('app_client_show', {'id': zones_client.sitesClient.client.id}) }}" class="btn btn-secondary">← Retour au client</a>
-        {% if app.user and is_granted('ROLE_ADMIN') %}
+        {% if is_granted('ROLE_ADMIN') %}
             {{ include('zones_client/_delete_form.html.twig') }}
-        {% else %}
+        {% elseif not app.user %}
             <a href="{{ path('app_login') }}" class="btn btn-danger">Supprimer</a>
         {% endif %}
     </div>

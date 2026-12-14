@@ -10,8 +10,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/moyen/dosage')]
+#[IsGranted('ROLE_MONITEUR')]
 final class MoyenDosageController extends AbstractController
 {
     #[Route(name: 'app_moyen_dosage_index', methods: ['GET'])]
@@ -30,6 +32,7 @@ final class MoyenDosageController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_moyen_dosage_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager): Response
     {
@@ -76,6 +79,7 @@ final class MoyenDosageController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_moyen_dosage_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, MoyenDosage $moyenDosage, EntityManagerInterface $entityManager): Response
     {
@@ -116,6 +120,7 @@ final class MoyenDosageController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_moyen_dosage_delete', methods: ['POST'])]
     public function delete(Request $request, MoyenDosage $moyenDosage, EntityManagerInterface $entityManager): Response
     {
@@ -127,6 +132,7 @@ final class MoyenDosageController extends AbstractController
         return $this->redirectToRoute('app_moyen_dosage_index', [], Response::HTTP_SEE_OTHER);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/toggle-actif', name: 'app_moyen_dosage_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, MoyenDosage $moyenDosage, EntityManagerInterface $entityManager): Response
     {
@@ -175,6 +181,7 @@ final class MoyenDosageController extends AbstractController
         return $this->redirectToRoute('app_moyen_dosage_show', ['id' => $moyenDosage->getId()], Response::HTTP_SEE_OTHER);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/bulk/reactivate', name: 'app_moyen_dosage_bulk_reactivate', methods: ['POST'])]
     public function bulkReactivate(Request $request, MoyenDosageRepository $moyenDosageRepository, EntityManagerInterface $entityManager): Response
     {

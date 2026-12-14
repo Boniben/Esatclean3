@@ -10,8 +10,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/temps/contact')]
+#[IsGranted('ROLE_MONITEUR')]
 final class TempsContactController extends AbstractController
 {
     #[Route(name: 'app_temps_contact_index', methods: ['GET'])]
@@ -22,6 +24,7 @@ final class TempsContactController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_temps_contact_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager): Response
     {
@@ -68,6 +71,7 @@ final class TempsContactController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_temps_contact_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, TempsContact $tempsContact, EntityManagerInterface $entityManager): Response
     {
@@ -108,6 +112,7 @@ final class TempsContactController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_temps_contact_delete', methods: ['POST'])]
     public function delete(Request $request, TempsContact $tempsContact, EntityManagerInterface $entityManager): Response
     {

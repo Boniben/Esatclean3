@@ -24,6 +24,7 @@ final class SupportClientController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_MONITEUR')]
     #[Route('/new/{zone_id}', name: 'app_support_client_new', methods: ['GET', 'POST'], defaults: ['zone_id' => null])]
     public function new(Request $request, EntityManagerInterface $entityManager, ?int $zone_id = null): Response
     {
@@ -96,6 +97,7 @@ final class SupportClientController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_MONITEUR')]
     #[Route('/{id}/edit', name: 'app_support_client_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, SupportClient $supportClient, EntityManagerInterface $entityManager): Response
     {
@@ -115,7 +117,7 @@ final class SupportClientController extends AbstractController
         ]);
     }
 
-    #[IsGranted('ROLE_ADMIN')]
+    #[IsGranted('ROLE_MONITEUR')]
     #[Route('/{id}', name: 'app_support_client_delete', methods: ['POST'])]
     public function delete(Request $request, SupportClient $supportClient, EntityManagerInterface $entityManager): Response
     {

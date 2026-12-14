@@ -11,6 +11,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/zones/client')]
 final class ZonesClientController extends AbstractController
@@ -23,6 +24,7 @@ final class ZonesClientController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_MONITEUR')]
     #[Route('/new/{site_id}', name: 'app_zones_client_new', methods: ['GET', 'POST'], defaults: ['site_id' => null])]
     public function new(Request $request, EntityManagerInterface $entityManager, ?int $site_id = null): Response
     {
@@ -60,6 +62,7 @@ final class ZonesClientController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_MONITEUR')]
     #[Route('/{id}/edit', name: 'app_zones_client_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, ZonesClient $zonesClient, EntityManagerInterface $entityManager): Response
     {
@@ -78,6 +81,7 @@ final class ZonesClientController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_zones_client_delete', methods: ['POST'])]
     public function delete(Request $request, ZonesClient $zonesClient, EntityManagerInterface $entityManager): Response
     {

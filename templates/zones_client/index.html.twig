@@ -7,7 +7,9 @@
 {% block body %}
 	<div class="page-header">
 		<h1>Liste des zones</h1>
+		{% if is_granted('ROLE_MONITEUR') %}
 		<a href="{{ path('app_zones_client_new') }}" class="btn btn-primary">+ Ajouter une zone</a>
+		{% endif %}
 	</div>
 
 	<div class="table-wrapper">
@@ -34,7 +36,7 @@
 						<td>{{ zone.sitesClient.client.nom }}</td>
 						<td>
 
-							{{ action_buttons('app_zones_client_show', 'app_zones_client_edit', zone.id) }}
+							{{ action_buttons('app_zones_client_show', 'app_zones_client_edit', zone.id, 'ROLE_MONITEUR') }}
 
 						</td>
 					</tr>

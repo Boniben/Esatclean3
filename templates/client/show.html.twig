@@ -260,8 +260,12 @@
 
     {% if app.user and is_granted('ROLE_ADMIN') %}
         <div class="btn-group" style="margin-bottom: 1.25rem; justify-content:center; display:flex;">
+            {% if is_granted('ROLE_ADMIN') %}
             <a href="{{ path('app_sites_client_new', {'client_id': client.id}) }}" class="btn btn-primary btn-sm">+ Ajouter un site</a>
+            {% endif %}
+            {% if is_granted('ROLE_ADMIN') %}
             <a href="{{ path('app_client_edit', {'id': client.id}) }}" class="btn btn-secondary btn-sm">Modifier le client</a>
+            {% endif %}
         </div>
     {% endif %}
 
@@ -270,10 +274,14 @@
         <div class="site-block">
             <div class="site-block__header">
                 <h2>{{ site.nom }}</h2>
-                {% if app.user and is_granted('ROLE_ADMIN') %}
+                {% if is_granted('ROLE_MONITEUR') %}
                     <div class="btn-group">
+                        {% if is_granted('ROLE_MONITEUR') %}
                         <a href="{{ path('app_zones_client_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Zone</a>
-                        <a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Contrat</a>
+                        {% endif %}
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Contrat</a>
+                        {% endif %}
                     </div>
                 {% endif %}
             </div>
@@ -305,9 +313,9 @@
                         {% endif %}
                     </div>
                     <div class="resource-card__footer">
-                        {% if app.user and is_granted('ROLE_ADMIN') %}
+                        {% if is_granted('ROLE_MONITEUR') %}
                             <a href="{{ path('app_zones_client_new', {'site_id': site.id}) }}" class="btn btn-success btn-sm">+ Zone</a>
-                        {% else %}
+                        {% elseif not app.user %}
                             <a href="{{ path('app_login') }}" class="btn btn-success btn-sm">+ Zone</a>
                         {% endif %}
                     </div>
@@ -334,9 +342,9 @@
                         {% endif %}
                     </div>
                     <div class="resource-card__footer">
-                        {% if app.user and is_granted('ROLE_ADMIN') %}
+                        {% if is_granted('ROLE_ADMIN') %}
                             <a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-primary btn-sm">+ Contrat</a>
-                        {% else %}
+                        {% elseif not app.user %}
                             <a href="{{ path('app_login') }}" class="btn btn-primary btn-sm">+ Contrat</a>
                         {% endif %}
                     </div>

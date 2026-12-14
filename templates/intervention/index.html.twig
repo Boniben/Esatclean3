@@ -45,7 +45,7 @@
                 </td>
                 <td>
 
-                    {{ action_buttons('app_intervention_show', 'app_intervention_edit', intervention.id) }}
+                    {{ action_buttons('app_intervention_show', 'app_intervention_edit', intervention.id, 'ROLE_MONITEUR') }}
 
                 </td>
             </tr>
@@ -57,5 +57,7 @@
         </tbody>
     </table>
 
+    {% if is_granted('ROLE_MONITEUR') %}
     <a href="{{ path('app_intervention_new') }}" class="btn btn-success">+ Ajouter une intervention</a>
+    {% endif %}
 {% endblock %}

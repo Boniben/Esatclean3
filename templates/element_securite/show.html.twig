@@ -6,7 +6,9 @@
     <div class="page-header">
         <h1>🦺 {{ element_securite.nom }}</h1>
         <div class="btn-group">
+            {% if is_granted('ROLE_ADMIN') %}
             <a href="{{ path('app_element_securite_edit', {'id': element_securite.id}) }}" class="btn btn-secondary">✏️ Modifier</a>
+            {% endif %}
             <a href="{{ path('app_element_securite_index') }}" class="btn btn-outline">← Retour à la liste</a>
         </div>
     </div>

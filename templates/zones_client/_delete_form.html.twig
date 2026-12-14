@@ -1,4 +1,6 @@
+{% if is_granted('ROLE_ADMIN') %}
 <form method="post" action="{{ path('app_zones_client_delete', {'id': zones_client.id}) }}" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette zone client ?');">
 	<input type="hidden" name="_token" value="{{ csrf_token('delete' ~ zones_client.id) }}">
 	<button class="btn btn-danger">Supprimer</button>
 </form>
+{% endif %}

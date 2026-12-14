@@ -3,12 +3,15 @@
      show_route  - nom de la route de consultation (ex: 'app_produit_show')
      edit_route  - nom de la route d'édition     (ex: 'app_produit_edit')
      id          - identifiant de l'entité        (ex: produit.id)
-     admin_only  - (optionnel, défaut false) : affiche Modifier uniquement aux ROLE_ADMIN
+     edit_role   - (optionnel) rôle requis pour voir « Modifier » :
+                   'ROLE_MONITEUR' (créateur de fiches) ou 'ROLE_ADMIN' (défaut).
+                   true est accepté comme synonyme de 'ROLE_ADMIN'.
 #}
-{% macro action_buttons(show_route, edit_route, id, admin_only = false) %}
+{% macro action_buttons(show_route, edit_route, id, edit_role = 'ROLE_ADMIN') %}
+    {% set role = edit_role is same as(true) or edit_role is same as(false) ? 'ROLE_ADMIN' : edit_role %}
     <div class="btn-group">
         <a href="{{ path(show_route, {'id': id}) }}" class="btn btn-outline btn-sm">Voir</a>
-        {% if not admin_only or (app.user and is_granted('ROLE_ADMIN')) %}
+        {% if is_granted(role) %}
             <a href="{{ path(edit_route, {'id': id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
         {% endif %}
     </div>

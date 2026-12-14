@@ -35,5 +35,7 @@
         </tbody>
     </table>
 
+    {% if is_granted('ROLE_ADMIN') %}
     <a href="{{ path('app_plage_new') }}">Creer</a>
+    {% endif %}
 {% endblock %}

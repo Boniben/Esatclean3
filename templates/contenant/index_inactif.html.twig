@@ -9,9 +9,11 @@
         <input type="hidden" name="_token" value="{{ csrf_token('bulk_reactivate_contenant') }}">
 
         <div class="mb-3" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            {% if is_granted('ROLE_ADMIN') %}
             <button type="submit" class="btn btn-success" id="bulk-reactivate-btn" disabled>
                 ✓ Réactiver la sélection (<span id="bulk-count">0</span>)
             </button>
+            {% endif %}
             <a href="{{ path('app_contenant_index') }}" class="btn btn-primary">← Retour aux contenants actifs</a>
             <span class="text-muted text-sm">Cochez les lignes à réactiver puis cliquez sur le bouton.</span>
         </div>
@@ -45,7 +47,9 @@
                     <td>{{ contenant.volumeEau }}</td>
                     <td>
                         <a href="{{ path('app_contenant_show', {'id': contenant.id}) }}">Afficher</a>
+                        {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('app_contenant_edit', {'id': contenant.id}) }}">Modifier</a>
+                        {% endif %}
                     </td>
                 </tr>
             {% else %}
@@ -63,6 +67,7 @@
         var rowChecks = document.querySelectorAll('.bulk-row-check');
         var btn       = document.getElementById('bulk-reactivate-btn');
         var counter   = document.getElementById('bulk-count');
+        if (!btn) return; // bouton réservé aux administrateurs
 
         function refresh() {
             var n = 0;
