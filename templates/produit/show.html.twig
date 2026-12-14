@@ -29,5 +29,7 @@
 
     <a href="{{ path('app_produit_index') }}">Retour à la liste</a>
 
+    {% if is_granted('ROLE_ADMIN') %}
     <a href="{{ path('app_produit_edit', {'id': produit.id}) }}">Modifier</a>
+    {% endif %}
 {% endblock %}

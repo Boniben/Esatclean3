@@ -24,7 +24,9 @@
 
     <a href="{{ path('app_plage_index') }}">Retour a la liste</a>
 
+    {% if is_granted('ROLE_ADMIN') %}
     <a href="{{ path('app_plage_edit', {'id': plage.id}) }}">Modifier</a>
+    {% endif %}
 
     {{ include('plage/_delete_form.html.twig') }}
 {% endblock %}

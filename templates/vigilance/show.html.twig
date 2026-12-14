@@ -31,6 +31,8 @@
 
     <div class="mt-3">
         <a href="{{ path('app_vigilance_index') }}" class="btn btn-secondary">Retour à la liste</a>
+        {% if is_granted('ROLE_ADMIN') %}
         <a href="{{ path('app_vigilance_edit', {'id': vigilance.id}) }}" class="btn btn-primary">Modifier</a>
+        {% endif %}
     </div>
 {% endblock %}

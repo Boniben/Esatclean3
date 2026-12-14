@@ -40,7 +40,9 @@
 
     <a href="{{ path('app_necessaire_index') }}">Retour a la liste</a>
 
+    {% if is_granted('ROLE_ADMIN') %}
     <a href="{{ path('app_necessaire_edit', {'id': necessaire.id}) }}">Modifier</a>
+    {% endif %}
 
     {{ include('necessaire/_delete_form.html.twig') }}
 {% endblock %}

@@ -9,9 +9,11 @@
         <input type="hidden" name="_token" value="{{ csrf_token('bulk_reactivate_actions') }}">
 
         <div class="mb-3" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            {% if is_granted('ROLE_ADMIN') %}
             <button type="submit" class="btn btn-success" id="bulk-reactivate-btn" disabled>
                 ✓ Réactiver la sélection (<span id="bulk-count">0</span>)
             </button>
+            {% endif %}
             <a href="{{ path('app_actions_index') }}" class="btn btn-primary">← Retour aux actions actives</a>
             <span class="text-muted text-sm">Cochez les lignes à réactiver puis cliquez sur le bouton.</span>
         </div>
@@ -49,7 +51,9 @@
                     <td>{{ action.meoProduit ? (action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : '0') : '-' }}</td>
                     <td>
                         <a href="{{ path('app_actions_show', {'id': action.id}) }}">Afficher</a>
+                        {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('app_actions_edit', {'id': action.id}) }}">Modifier</a>
+                        {% endif %}
                     </td>
                 </tr>
             {% else %}
@@ -67,6 +71,7 @@
         var rowChecks = document.querySelectorAll('.bulk-row-check');
         var btn       = document.getElementById('bulk-reactivate-btn');
         var counter   = document.getElementById('bulk-count');
+        if (!btn) return; // bouton réservé aux administrateurs
 
         function refresh() {
             var n = 0;

@@ -25,7 +25,9 @@
 	</div>
 	<div class="btn-group mt-3">
 		<a href="{{ path('app_type_support_index') }}" class="btn btn-secondary">Retour a la liste</a>
+		{% if is_granted('ROLE_ADMIN') %}
 		<a href="{{ path('app_type_support_edit', {'id': type_support.id}) }}" class="btn btn-secondary">Modifier</a>
+		{% endif %}
 		{{ include('type_support/_delete_form.html.twig') }}
 	</div>
 {% endblock %}

@@ -10,8 +10,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/redacteur')]
+#[IsGranted('ROLE_MONITEUR')]
 final class RedacteurController extends AbstractController
 {
     #[Route(name: 'app_redacteur_index', methods: ['GET'])]
@@ -22,6 +24,7 @@ final class RedacteurController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_redacteur_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager): Response
     {
@@ -50,6 +53,7 @@ final class RedacteurController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_redacteur_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Redacteur $redacteur, EntityManagerInterface $entityManager): Response
     {
@@ -68,6 +72,7 @@ final class RedacteurController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_redacteur_delete', methods: ['POST'])]
     public function delete(Request $request, Redacteur $redacteur, EntityManagerInterface $entityManager): Response
     {

@@ -482,30 +482,40 @@
         </p>
     </div>
 
-    {# 2 cartes d'action #}
+    {# 2 cartes d'action (selon visiteur / créateur de fiches) #}
     <div class="accueil-cards">
 
-        {# Carte — Liste des clients #}
+        {# Carte — Liste des clients (tout le monde) #}
         <a href="{{ path('app_client_index') }}" class="accueil-card">
             <div class="accueil-card__icon icon-clients">👥</div>
             <div class="accueil-card__title">Liste des clients</div>
-            <p class="accueil-card__desc">Consulter et gérer les clients, sites et interventions.</p>
+            <p class="accueil-card__desc">
+                {% if is_granted('ROLE_MONITEUR') %}
+                    Clients, sites et zones : créer une zone, gérer ses supports et rédiger les fiches.
+                {% else %}
+                    Consulter et imprimer les fiches d'intervention des clients.
+                {% endif %}
+            </p>
             <div class="accueil-card__arrow">→</div>
         </a>
 
-        {# Carte — Admin (login si non connecté, admin si connecté) #}
-        {% if app.user and is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_admin') }}" class="accueil-card accueil-card--admin">
-                <div class="accueil-card__icon icon-admin">⚙️</div>
-                <div class="accueil-card__title">Administration</div>
-                <p class="accueil-card__desc">Gérer les types, produits, nécessaires et paramètres.</p>
+        {% if is_granted('ROLE_MONITEUR') %}
+            {# Carte — Créateur de fiches connecté #}
+            <a href="{{ path('app_intervention_index') }}" class="accueil-card">
+                <div class="accueil-card__icon icon-clients">📋</div>
+                <div class="accueil-card__title">Fiches d'intervention</div>
+                <p class="accueil-card__desc">
+                    Connecté en tant que {{ app.user.userIdentifier }}{% if app.user.redacteur %} (rédacteur {{ app.user.redacteur.initial }}){% endif %}.
+                    Voir et modifier toutes les fiches.
+                </p>
                 <div class="accueil-card__arrow">→</div>
             </a>
         {% else %}
+            {# Carte — Connexion (créateurs de fiches et administrateur) #}
             <a href="{{ path('app_login') }}" class="accueil-card accueil-card--admin">
                 <div class="accueil-card__icon icon-admin">🔐</div>
-                <div class="accueil-card__title">Connexion administrateur</div>
-                <p class="accueil-card__desc">Accéder à l'espace d'administration et de configuration.</p>
+                <div class="accueil-card__title">Connexion</div>
+                <p class="accueil-card__desc">Pour les créateurs de fiches et l'administrateur : créer et modifier les fiches.</p>
                 <div class="accueil-card__arrow">→</div>
             </a>
         {% endif %}

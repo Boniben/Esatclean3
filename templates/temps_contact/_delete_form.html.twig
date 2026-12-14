@@ -1,4 +1,6 @@
+{% if is_granted('ROLE_ADMIN') %}
 ﻿<form method="post" action="{{ path('app_temps_contact_delete', {'id': temps_contact.id}) }}" onsubmit="return confirm('Are you sure you want to delete this item?');">
     <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ temps_contact.id) }}">
     <button class="btn">Supprimer</button>
 </form>
+{% endif %}

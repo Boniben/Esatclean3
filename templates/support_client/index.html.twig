@@ -20,7 +20,7 @@
 					<td>{{ support_client.id }}</td>
 					<td>
 
-					    {{ action_buttons('app_support_client_show', 'app_support_client_edit', support_client.id) }}
+					    {{ action_buttons('app_support_client_show', 'app_support_client_edit', support_client.id, 'ROLE_MONITEUR') }}
 
 					</td>
 				</tr>
@@ -32,5 +32,7 @@
 		</tbody>
 	</table>
 
+	{% if is_granted('ROLE_MONITEUR') %}
 	<a href="{{ path('app_support_client_new') }}">Créer</a>
+	{% endif %}
 {% endblock %}

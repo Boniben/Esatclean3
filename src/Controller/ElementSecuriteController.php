@@ -11,8 +11,10 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/element/securite')]
+#[IsGranted('ROLE_MONITEUR')]
 final class ElementSecuriteController extends AbstractController
 {
     #[Route(name: 'app_element_securite_index', methods: ['GET'])]
@@ -23,6 +25,7 @@ final class ElementSecuriteController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_element_securite_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $em): Response
     {
@@ -55,6 +58,7 @@ final class ElementSecuriteController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_element_securite_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, ElementSecurite $es, EntityManagerInterface $em): Response
     {
@@ -76,6 +80,7 @@ final class ElementSecuriteController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_element_securite_delete', methods: ['POST'])]
     public function delete(Request $request, ElementSecurite $es, EntityManagerInterface $em): Response
     {

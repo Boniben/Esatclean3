@@ -12,9 +12,11 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 
 #[Route('/api')]
+#[IsGranted('ROLE_MONITEUR')]
 class ApiController extends AbstractController
 {
     #[Route('/type-zone/search', name: 'api_type_zone_search', methods: ['GET'])]

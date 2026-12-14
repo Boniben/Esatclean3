@@ -16,6 +16,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 
 #[Route('/actions')]
+#[IsGranted('ROLE_MONITEUR')]
 final class ActionsController extends AbstractController
 {
     #[Route(name: 'app_actions_index', methods: ['GET'])]
@@ -34,8 +35,8 @@ final class ActionsController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_actions_new', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_ADMIN', message: 'You are not allowed to access the admin dashboard.')]
     public function new(Request $request, EntityManagerInterface $entityManager, TypeNecessaireRepository $typeNecessaireRepository, MeoProduitRepository $meoProduitRepository): Response
     {
         $action = new Actions();
@@ -97,8 +98,8 @@ final class ActionsController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_actions_edit', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_ADMIN', message: 'You are not allowed to access the admin dashboard.')]
     public function edit(Request $request, Actions $action, EntityManagerInterface $entityManager, TypeNecessaireRepository $typeNecessaireRepository, MeoProduitRepository $meoProduitRepository): Response
     {
         $form = $this->createForm(ActionsType::class, $action);
@@ -150,8 +151,8 @@ final class ActionsController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_actions_delete', methods: ['POST'])]
-    #[IsGranted('ROLE_ADMIN', message: 'You are not allowed to access the admin dashboard.')]
     public function delete(Request $request, Actions $action, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('delete'.$action->getId(), $request->getPayload()->getString('_token'))) {
@@ -162,8 +163,8 @@ final class ActionsController extends AbstractController
         return $this->redirectToRoute('app_actions_index', [], Response::HTTP_SEE_OTHER);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/toggle-actif', name: 'app_actions_toggle_actif', methods: ['POST'])]
-    #[IsGranted('ROLE_ADMIN', message: 'You are not allowed to access the admin dashboard.')]
     public function toggleActif(Request $request, Actions $action, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('toggle_actif'.$action->getId(), $request->getPayload()->getString('_token'))) {
@@ -176,8 +177,8 @@ final class ActionsController extends AbstractController
         return $this->redirectToRoute('app_actions_show', ['id' => $action->getId()], Response::HTTP_SEE_OTHER);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/bulk/reactivate', name: 'app_actions_bulk_reactivate', methods: ['POST'])]
-    #[IsGranted('ROLE_ADMIN', message: 'You are not allowed to access the admin dashboard.')]
     public function bulkReactivate(Request $request, ActionsRepository $actionsRepository, EntityManagerInterface $entityManager): Response
     {
         if (!$this->isCsrfTokenValid('bulk_reactivate_actions', $request->getPayload()->getString('_token'))) {

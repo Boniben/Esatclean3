@@ -7,7 +7,9 @@
     <h1>Vigilances désactivées</h1>
 
     <div class="mb-3">
+        {% if is_granted('ROLE_ADMIN') %}
         <a href="{{ path('app_vigilance_new') }}" class="btn btn-success btn-lg">+ Créer une nouvelle vigilance</a>
+        {% endif %}
         <a href="{{ path('app_vigilance_index') }}" class="btn btn-primary">Retour aux vigilances actives</a>
     </div>
 

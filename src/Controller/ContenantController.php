@@ -10,8 +10,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/contenant')]
+#[IsGranted('ROLE_MONITEUR')]
 final class ContenantController extends AbstractController
 {
     #[Route(name: 'app_contenant_index', methods: ['GET'])]
@@ -30,6 +32,7 @@ final class ContenantController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_contenant_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager): Response
     {
@@ -76,6 +79,7 @@ final class ContenantController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_contenant_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Contenant $contenant, EntityManagerInterface $entityManager): Response
     {
@@ -116,6 +120,7 @@ final class ContenantController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_contenant_delete', methods: ['POST'])]
     public function delete(Request $request, Contenant $contenant, EntityManagerInterface $entityManager): Response
     {
@@ -127,6 +132,7 @@ final class ContenantController extends AbstractController
         return $this->redirectToRoute('app_contenant_index', [], Response::HTTP_SEE_OTHER);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/toggle-actif', name: 'app_contenant_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, Contenant $contenant, EntityManagerInterface $entityManager): Response
     {
@@ -175,6 +181,7 @@ final class ContenantController extends AbstractController
         return $this->redirectToRoute('app_contenant_show', ['id' => $contenant->getId()], Response::HTTP_SEE_OTHER);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/bulk/reactivate', name: 'app_contenant_bulk_reactivate', methods: ['POST'])]
     public function bulkReactivate(Request $request, ContenantRepository $contenantRepository, EntityManagerInterface $entityManager): Response
     {

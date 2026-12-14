@@ -11,8 +11,10 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/meo/produit')]
+#[IsGranted('ROLE_MONITEUR')]
 final class MeoProduitController extends AbstractController
 {
     #[Route(name: 'app_meo_produit_index', methods: ['GET'])]
@@ -47,6 +49,7 @@ final class MeoProduitController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_meo_produit_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager): Response
     {
@@ -75,6 +78,7 @@ final class MeoProduitController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_meo_produit_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, MeoProduit $meoProduit, EntityManagerInterface $entityManager): Response
     {
@@ -93,6 +97,7 @@ final class MeoProduitController extends AbstractController
         ]);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_meo_produit_delete', methods: ['POST'])]
     public function delete(Request $request, MeoProduit $meoProduit, EntityManagerInterface $entityManager): Response
     {
@@ -104,6 +109,7 @@ final class MeoProduitController extends AbstractController
         return $this->redirectToRoute('app_meo_produit_index', [], Response::HTTP_SEE_OTHER);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/toggle-actif', name: 'app_meo_produit_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, MeoProduit $meoProduit, EntityManagerInterface $entityManager): Response
     {
@@ -144,6 +150,7 @@ final class MeoProduitController extends AbstractController
         return $this->redirectToRoute('app_meo_produit_show', ['id' => $meoProduit->getId()], Response::HTTP_SEE_OTHER);
     }
 
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/bulk/reactivate', name: 'app_meo_produit_bulk_reactivate', methods: ['POST'])]
     public function bulkReactivate(Request $request, MeoProduitRepository $meoProduitRepository, EntityManagerInterface $entityManager): Response
     {
