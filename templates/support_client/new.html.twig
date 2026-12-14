@@ -75,12 +75,22 @@
         <input type="hidden" name="zone_id" value="{{ zone ? zone.id : '' }}">
 
         {% if availableTypeSupports|length > 0 %}
-            <h3 style="margin-bottom: 1rem;">Cliquer pour ajouter</h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
+                <h3 style="margin:0;">Cliquer pour ajouter</h3>
+                <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
+                    <input type="search" id="support-search" placeholder="🔍 Rechercher un support (nom ou description)…" autocomplete="off"
+                           style="flex:1; padding:10px 14px; font-size:0.95rem; border:1.5px solid var(--color-border); border-radius:8px;">
+                    <span id="support-search-count" class="text-muted text-sm" style="white-space:nowrap;"></span>
+                </div>
+            </div>
+            <p id="support-search-empty" class="text-muted text-sm" style="display:none; margin:0 0 1rem 0;">Aucun support ne correspond à la recherche.</p>
+            <div id="support-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem;">
                 {% for ts in availableTypeSupports %}
                     <div class="support-tile"
                          data-id="{{ ts.id }}"
                          data-nom="{{ ts.nom }}"
+                         data-recherche="{{ (ts.nom ~ ' ' ~ (ts.description ?? ''))|lower }}"
+                         title="{{ ts.description ?? ts.nom }}"
                          style="
                             display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
                             padding: 0.75rem 0.5rem;
@@ -149,5 +159,31 @@
             if (!selected[tile.dataset.id]) tile.style.borderColor = 'var(--color-border)';
         });
     });
+
+    // Recherche instantanée dans le nom et la description (sans tenir compte des accents)
+    (function () {
+        const input = document.getElementById('support-search');
+        if (!input) return;
+        const tiles = Array.from(document.querySelectorAll('.support-tile'));
+        const count = document.getElementById('support-search-count');
+        const empty = document.getElementById('support-search-empty');
+        const norm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        tiles.forEach(t => t.dataset.rechercheNorm = norm(t.dataset.recherche));
+
+        function filtrer() {
+            const mots = norm(input.value).split(/\s+/).filter(Boolean);
+            let visibles = 0;
+            tiles.forEach(t => {
+                const ok = mots.every(m => t.dataset.rechercheNorm.includes(m)) || selected[t.dataset.id];
+                t.style.display = ok ? '' : 'none';
+                if (ok) visibles++;
+            });
+            count.textContent = mots.length ? visibles + ' / ' + tiles.length : '';
+            empty.style.display = (mots.length && visibles === 0) ? '' : 'none';
+        }
+        input.addEventListener('input', filtrer);
+        // Entrée dans la recherche ne doit pas enregistrer le formulaire
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+    })();
     </script>
 {% endblock %}
