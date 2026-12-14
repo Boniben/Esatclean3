@@ -500,13 +500,13 @@
         </a>
 
         {% if is_granted('ROLE_MONITEUR') %}
-            {# Carte — Créateur de fiches connecté #}
-            <a href="{{ path('app_intervention_index') }}" class="accueil-card">
-                <div class="accueil-card__icon icon-clients">📋</div>
-                <div class="accueil-card__title">Fiches d'intervention</div>
+            {# Carte — Passer en administrateur (déconnexion puis connexion admin) #}
+            <a href="{{ path('app_switch_account') }}" class="accueil-card accueil-card--admin">
+                <div class="accueil-card__icon icon-admin">🔐</div>
+                <div class="accueil-card__title">Passer en administrateur</div>
                 <p class="accueil-card__desc">
                     Connecté en tant que {{ app.user.userIdentifier }}{% if app.user.redacteur %} (rédacteur {{ app.user.redacteur.initial }}){% endif %}.
-                    Voir et modifier toutes les fiches.
+                    Se reconnecter avec un compte administrateur.
                 </p>
                 <div class="accueil-card__arrow">→</div>
             </a>
