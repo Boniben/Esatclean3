@@ -17,7 +17,7 @@
         </ul>
         <div class="btn-group">
             {% if is_granted('ROLE_MONITEUR') %}
-                <a href="{{ path('app_intervention_edit', {'id': intervention.id}) }}" class="btn btn-warning btn-sm">✏️ Corriger la fiche</a>
+                <a href="{{ path('app_intervention_edit', {'id': intervention.id}) }}" class="btn btn-danger btn-sm">✏️ Corriger la fiche</a>
             {% endif %}
             <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Fermer</button>
         </div>

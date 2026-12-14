@@ -187,7 +187,11 @@
             </div>
         </div>
         <div class="admin-cat-links">
-            <a href="{{ path('app_intervention_index') }}" class="admin-link">📋 Interventions</a>
+            {% if nbFichesACorriger|default(0) > 0 %}
+                <a href="{{ path('app_intervention_index') }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;">🔴 Fiches à mettre à jour ({{ nbFichesACorriger }})</a>
+            {% else %}
+                <a href="{{ path('app_intervention_index') }}" class="admin-link">🟢 Fiches à mettre à jour (0)</a>
+            {% endif %}
             <a href="{{ path('app_element_securite_index') }}" class="admin-link">🦺 Éléments de sécurité</a>
         </div>
     </div>
