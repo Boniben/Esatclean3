@@ -22,6 +22,18 @@ class SitesClientRepository extends ServiceEntityRepository
         return $this->findBy(['id' => array_column($result->fetchAllAssociative(), 'id')]);
     }
 
+    /** @return SitesClient[] sites actifs, triés par client puis par nom */
+    public function findAllActif(): array
+    {
+        return $this->createQueryBuilder('s')
+            ->join('s.client', 'cl')
+            ->andWhere('s.actif = true')
+            ->orderBy('cl.nom', 'ASC')
+            ->addOrderBy('s.nom', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
     /** @return SitesClient[] sites désactivés, les plus anciens d'abord */
     public function findAllInactif(): array
     {

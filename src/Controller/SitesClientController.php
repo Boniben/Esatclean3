@@ -96,7 +96,8 @@ final class SitesClientController extends AbstractController
     public function index(SitesClientRepository $sitesClientRepository): Response
     {
         return $this->render('sites_client/index.html.twig', [
-            'sites_clients' => $sitesClientRepository->findAll(),
+            'sites_clients' => $sitesClientRepository->findAllActif(),
+            'nbInactifs'    => $sitesClientRepository->count(['actif' => false]),
         ]);
     }
     #[IsGranted('ROLE_ADMIN')]

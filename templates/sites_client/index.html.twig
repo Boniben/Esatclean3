@@ -8,7 +8,10 @@
 	<div class="page-header">
 		<h1>Liste des sites</h1>
 		{% if app.user and is_granted('ROLE_ADMIN') %}
-			<a href="{{ path('app_sites_client_new') }}" class="btn btn-primary">+ Ajouter un site</a>
+			<div class="btn-group">
+				<a href="{{ path('app_sites_client_inactif') }}" class="btn btn-secondary">🗄️ Sites désactivés ({{ nbInactifs }})</a>
+				<a href="{{ path('app_sites_client_new') }}" class="btn btn-primary">+ Ajouter un site</a>
+			</div>
 		{% endif %}
 	</div>
 
@@ -27,9 +30,9 @@
 					<tr>
 						<td>{{ loop.index }}</td>
 						<td>
-							<a href="{{ path('app_sites_client_show', {'id': site.id}) }}">{{ site.nom }}</a>
+							{{ include('_partials/statut_actif.html.twig', {'element': site}) }} <a href="{{ path('app_sites_client_show', {'id': site.id}) }}">{{ site.nom }}</a>
 						</td>
-						<td>{{ site.client.nom }}</td>
+						<td><a href="{{ path('app_client_show', {'id': site.client.id}) }}">{{ site.client.nom }}</a></td>
 						<td>
 						{{ action_buttons('app_sites_client_show', 'app_sites_client_edit', site.id, true) }}
 						</td>
