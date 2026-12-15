@@ -1,44 +1,90 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
-﻿{% extends 'base.html.twig' %}
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
+{% extends 'base.html.twig' %}
 
 {% block title %}Vigilances désactivées{% endblock %}
 
 {% block body %}
-    <h1>Vigilances désactivées</h1>
+	<div class="page-header">
+		<h1>Vigilances désactivées</h1>
+	</div>
 
-    <div class="mb-3">
-        {% if is_granted('ROLE_ADMIN') %}
-        <a href="{{ path('app_vigilance_new') }}" class="btn btn-success btn-lg">+ Créer une nouvelle vigilance</a>
-        {% endif %}
-        <a href="{{ path('app_vigilance_index') }}" class="btn btn-primary">Retour aux vigilances actives</a>
-    </div>
+	<form method="post" action="{{ path('app_vigilance_bulk_reactivate') }}" id="bulk-reactivate-form">
+		<input type="hidden" name="_token" value="{{ csrf_token('bulk_reactivate_vigilance') }}">
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th style="width: 50px;">Id</th>
-                <th style="width: 100px;">Picto</th>
-                <th>Definition</th>
-                <th>actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for vigilance in vigilances %}
-            <tr>
-                <td>{{ vigilance.id }}</td>
-                <td><img style="width: 60px; height:auto;" src="../PictoVigilancePNG/{{vigilance.id}}.png"></td>
-                <td>{{ vigilance.definition }}</td>
-                <td>
+		<div class="mb-3" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+			{% if is_granted('ROLE_ADMIN') %}
+			<button type="submit" class="btn btn-success" id="bulk-reactivate-btn" disabled>
+				✓ Réactiver la sélection (<span id="bulk-count">0</span>)
+			</button>
+			{% endif %}
+			<a href="{{ path('app_vigilance_index') }}" class="btn btn-primary">← Retour aux vigilances actives</a>
+			<span class="text-muted text-sm">Cochez les lignes à réactiver puis cliquez sur le bouton.</span>
+		</div>
 
-                    {{ action_buttons('app_vigilance_show', 'app_vigilance_edit', vigilance.id) }}
+		<div class="table-wrapper">
+		<table>
+			<thead>
+				<tr>
+					<th style="width:40px; text-align:center;">
+						<input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
+					</th>
+					<th>Désactivé le</th>
+					<th>Picto</th>
+					<th>Définition</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+			{% for t in vigilances %}
+				<tr>
+					<td style="text-align:center;">
+						<input type="checkbox" name="ids[]" value="{{ t.id }}" class="bulk-row-check">
+					</td>
+					<td>{{ t.dateDesactivation ? t.dateDesactivation|date('d/m/Y') : '—' }}</td>
+					<td><img src="{{ asset('PictoVigilancePNG/' ~ (t.picto ?: t.id ~ '.png')) }}" alt="" style="max-height: 40px;" onerror="this.style.display='none'"></td>
+					<td>{{ t.definition }}</td>
+					<td>
+						<div class="btn-group">
+							<a href="{{ path('app_vigilance_show', {'id': t.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
+							{% if is_granted('ROLE_ADMIN') %}
+							<a href="{{ path('app_vigilance_edit', {'id': t.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
+							{% endif %}
+							{{ suppr.bouton(t, 'app_vigilance_delete', t.definition) }}
+						</div>
+					</td>
+				</tr>
+			{% else %}
+				<tr>
+					<td colspan="5">Aucune vigilance désactivée</td>
+				</tr>
+			{% endfor %}
+			</tbody>
+		</table>
+		</div>
+	</form>
 
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="4">Aucune vigilance désactivée</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+	<script>
+	(function() {
+		var selectAll = document.getElementById('bulk-select-all');
+		var rowChecks = document.querySelectorAll('.bulk-row-check');
+		var btn       = document.getElementById('bulk-reactivate-btn');
+		var counter   = document.getElementById('bulk-count');
+		if (!btn) return; // bouton réservé aux administrateurs
+
+		function refresh() {
+			var n = 0;
+			rowChecks.forEach(function(c) { if (c.checked) n++; });
+			counter.textContent = n;
+			btn.disabled = (n === 0);
+		}
+		if (selectAll) {
+			selectAll.addEventListener('change', function() {
+				rowChecks.forEach(function(c) { c.checked = selectAll.checked; });
+				refresh();
+			});
+		}
+		rowChecks.forEach(function(c) { c.addEventListener('change', refresh); });
+		refresh();
+	})();
+	</script>
 {% endblock %}

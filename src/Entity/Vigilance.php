@@ -30,6 +30,9 @@ class Vigilance
     #[ORM\Column]
     private ?bool $actif = true;
 
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $dateDesactivation = null;
+
     public function __construct()
     {
         $this->vigilanceInterventions = new ArrayCollection();
@@ -104,5 +107,28 @@ class Vigilance
         $this->actif = $actif;
 
         return $this;
+    }
+
+    public function getDateDesactivation(): ?\DateTimeInterface
+    {
+        return $this->dateDesactivation;
+    }
+
+    public function setDateDesactivation(?\DateTimeInterface $dateDesactivation): static
+    {
+        $this->dateDesactivation = $dateDesactivation;
+
+        return $this;
+    }
+
+    /** Nombre de données qui utilisent encore cet élément (bloque la suppression définitive). */
+    public function getNbUtilisations(): int
+    {
+        return $this->vigilanceInterventions->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "fiche(s) d'intervention";
     }
 }
