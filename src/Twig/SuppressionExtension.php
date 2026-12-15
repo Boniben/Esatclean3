@@ -4,6 +4,7 @@ namespace App\Twig;
 
 use App\Entity\Client;
 use App\Entity\Contrat;
+use App\Entity\SitesClient;
 use App\Service\SuppressionReferentiel;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -36,6 +37,10 @@ class SuppressionExtension extends AbstractExtension
 
             return sprintf('Seront supprimés avec lui : %d site(s), %d zone(s) et leurs supports, %d contrat(s) et %d fiche(s) d\'intervention.',
                 $element->getSitesClients()->count(), $nbZones, count($element->getContrats()), count($element->getInterventions()));
+        }
+        if ($element instanceof SitesClient) {
+            return sprintf('Seront supprimés avec lui : %d zone(s) et leurs supports, %d contrat(s) et %d fiche(s) d\'intervention.',
+                $element->getZonesClients()->count(), $element->getContrats()->count(), count($element->getInterventions()));
         }
         if ($element instanceof Contrat) {
             return sprintf('Ses %d fiche(s) d\'intervention seront supprimées avec lui.', $element->getInterventions()->count());

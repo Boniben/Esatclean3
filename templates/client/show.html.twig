@@ -65,6 +65,9 @@
         align-items: center;
         justify-content: space-between;
     }
+    .site-block--inactif .site-block__header {
+        background: linear-gradient(90deg, #868e96 0%, #6c757d 100%);
+    }
     .site-block__header h2 {
         color: #fff;
         margin: 0;
@@ -279,18 +282,22 @@
 
     {# ---- Sites ---- #}
     {% for site in client.sitesClients %}
-        <div class="site-block">
+        <div class="site-block{{ site.actif ? '' : ' site-block--inactif' }}">
             <div class="site-block__header">
-                <h2>{{ site.nom }}</h2>
-                {% if is_granted('ROLE_MONITEUR') %}
+                <h2>{{ include('_partials/statut_actif.html.twig', {'element': site}) }} {{ site.nom }}{% if not site.actif %} <span style="font-size:.8rem; font-weight:400; opacity:.85;">— désactivé{{ site.dateDesactivation ? ' le ' ~ site.dateDesactivation|date('d/m/Y') }}</span>{% endif %}</h2>
+                {% if is_granted('ROLE_MONITEUR') and site.actif %}
                     <div class="btn-group">
                         {% if is_granted('ROLE_MONITEUR') %}
                         <a href="{{ path('app_zones_client_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Zone</a>
                         {% endif %}
                         {% if is_granted('ROLE_ADMIN') %}
-                            {% if client.actif %}<a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Contrat</a>{% endif %}
+                            <a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Contrat</a>
                             <a href="{{ path('app_sites_client_edit', {'id': site.id}) }}" class="btn btn-sm">✏️ Modifier le site</a>
                         {% endif %}
+                    </div>
+                {% elseif is_granted('ROLE_ADMIN') %}
+                    <div class="btn-group">
+                        <a href="{{ path('app_sites_client_edit', {'id': site.id}) }}" class="btn btn-sm">✏️ Modifier le site</a>
                     </div>
                 {% endif %}
             </div>
@@ -322,7 +329,7 @@
                         {% endif %}
                     </div>
                     <div class="resource-card__footer">
-                        {% if is_granted('ROLE_MONITEUR') %}
+                        {% if is_granted('ROLE_MONITEUR') and site.actif %}
                             <a href="{{ path('app_zones_client_new', {'site_id': site.id}) }}" class="btn btn-success btn-sm">+ Zone</a>
                         {% elseif not app.user %}
                             <a href="{{ path('app_login') }}" class="btn btn-success btn-sm">+ Zone</a>
@@ -353,7 +360,7 @@
                         {% endif %}
                     </div>
                     <div class="resource-card__footer">
-                        {% if is_granted('ROLE_ADMIN') and client.actif %}
+                        {% if is_granted('ROLE_ADMIN') and site.actif %}
                             <a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-primary btn-sm">+ Contrat</a>
                         {% elseif not app.user %}
                             <a href="{{ path('app_login') }}" class="btn btn-primary btn-sm">+ Contrat</a>

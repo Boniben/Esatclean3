@@ -88,6 +88,7 @@
         {% if app.user and is_granted('ROLE_ADMIN') %}
             <div class="btn-group">
                 <a href="{{ path('app_client_inactif') }}" class="btn btn-secondary">🗄️ Clients désactivés ({{ nbInactifs }})</a>
+                <a href="{{ path('app_sites_client_inactif') }}" class="btn btn-secondary">🗄️ Sites désactivés ({{ nbSitesInactifs }})</a>
                 <a href="{{ path('app_client_new') }}" class="btn btn-primary">+ Ajouter un client</a>
             </div>
         {% else %}

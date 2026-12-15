@@ -33,6 +33,12 @@ class SitesClient
     #[ORM\OneToMany(targetEntity: ZonesClient::class, mappedBy: 'sitesClient')]
     private Collection $zonesClients;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    private ?bool $actif = true;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $dateDesactivation = null;
+
     public function __construct()
     {
         $this->contrats = new ArrayCollection();
@@ -126,5 +132,105 @@ class SitesClient
         }
 
         return $this;
+    }
+
+    public function isActif(): ?bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function getDateDesactivation(): ?\DateTimeInterface
+    {
+        return $this->dateDesactivation;
+    }
+
+    public function setDateDesactivation(?\DateTimeInterface $dateDesactivation): static
+    {
+        $this->dateDesactivation = $dateDesactivation;
+
+        return $this;
+    }
+
+    /** Vrai si le client du site est désactivé : le site ne peut pas être réactivé seul. */
+    public function isClientDesactive(): bool
+    {
+        return $this->client !== null && !$this->client->isActif();
+    }
+
+    /** @return Intervention[] toutes les fiches du site (par contrat et par zone, sans doublon) */
+    public function getInterventions(): array
+    {
+        $fiches = [];
+        foreach ($this->contrats as $c) {
+            foreach ($c->getInterventions() as $f) {
+                $fiches[spl_object_id($f)] = $f;
+            }
+        }
+        foreach ($this->zonesClients as $z) {
+            foreach ($z->getInterventions() as $f) {
+                $fiches[spl_object_id($f)] = $f;
+            }
+        }
+
+        return array_values($fiches);
+    }
+
+    /** Zones + contrats (supprimés avec le site, ainsi que les fiches). */
+    public function getNbUtilisations(): int
+    {
+        return $this->zonesClients->count() + $this->contrats->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return 'zone(s) / contrat(s)';
+    }
+
+    /**
+     * Désactive le site et ses contrats actifs, à la date donnée.
+     * Retourne le nombre de contrats désactivés.
+     */
+    public function desactiver(\DateTimeInterface $date): int
+    {
+        $this->actif = false;
+        $this->dateDesactivation = $date;
+        $nb = 0;
+        foreach ($this->contrats as $c) {
+            if ($c->isActif()) {
+                $c->setActif(false);
+                $c->setDateDesactivation($date);
+                $nb++;
+            }
+        }
+
+        return $nb;
+    }
+
+    /**
+     * Réactive le site et les contrats désactivés en même temps que lui (même date).
+     * Retourne le nombre de contrats réactivés.
+     */
+    public function reactiver(): int
+    {
+        $date = $this->dateDesactivation?->format('Y-m-d H:i:s');
+        $nb = 0;
+        foreach ($this->contrats as $c) {
+            if (!$c->isActif() && $date !== null && $c->getDateDesactivation()?->format('Y-m-d H:i:s') === $date) {
+                $c->setActif(true);
+                $c->setDateDesactivation(null);
+                $nb++;
+            }
+        }
+        $this->actif = true;
+        $this->dateDesactivation = null;
+
+        return $nb;
     }
 }

@@ -1,0 +1,89 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
+{% extends 'base.html.twig' %}
+
+{% block title %}Sites désactivés{% endblock %}
+
+{% block body %}
+	<div class="page-header">
+		<h1>Sites désactivés</h1>
+	</div>
+
+	<form method="post" action="{{ path('app_sites_client_bulk_reactivate') }}" id="bulk-reactivate-form">
+		<input type="hidden" name="_token" value="{{ csrf_token('bulk_reactivate_sites_client') }}">
+
+		<div class="mb-3" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+			<button type="submit" class="btn btn-success" id="bulk-reactivate-btn" disabled>
+				✓ Réactiver la sélection (<span id="bulk-count">0</span>)
+			</button>
+			<a href="{{ path('app_client_index') }}" class="btn btn-primary">← Retour aux clients</a>
+			<span class="text-muted text-sm">Cochez les lignes à réactiver puis cliquez sur le bouton. Les contrats désactivés en même temps que le site sont réactivés avec lui. Un site dont le client est désactivé se réactive avec le client.</span>
+		</div>
+
+		<div class="table-wrapper">
+		<table>
+			<thead>
+				<tr>
+					<th style="width:40px; text-align:center;">
+						<input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
+					</th>
+					<th>Désactivé le</th>
+					<th>Client / Site</th>
+					<th>Zones</th>
+					<th>Contrats</th>
+					<th>Fiches archivées</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+			{% for c in sites %}
+				<tr>
+					<td style="text-align:center;">
+						<input type="checkbox" name="ids[]" value="{{ c.id }}" class="bulk-row-check">
+					</td>
+					<td>{{ c.dateDesactivation ? c.dateDesactivation|date('d/m/Y') : '—' }}</td>
+					<td>{{ include('_partials/statut_actif.html.twig', {'element': c}) }} <strong>{{ c.nom }}</strong><br><span class="text-muted text-sm">{{ c.client ? c.client.nom }}{% if c.clientDesactive %} (client désactivé){% endif %}</span></td>
+					<td>{{ c.zonesClients|length }}</td>
+					<td>{{ c.contrats|length }}</td>
+					<td>{{ c.interventions|length }}</td>
+					<td>
+						<div class="btn-group">
+							<a href="{{ path('app_sites_client_show', {'id': c.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
+							<a href="{{ path('app_sites_client_edit', {'id': c.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
+							{{ suppr.bouton(c, 'app_sites_client_delete', c.nom) }}
+						</div>
+					</td>
+				</tr>
+			{% else %}
+				<tr>
+					<td colspan="7">Aucun site désactivé</td>
+				</tr>
+			{% endfor %}
+			</tbody>
+		</table>
+		</div>
+	</form>
+
+	<script>
+	(function() {
+		var selectAll = document.getElementById('bulk-select-all');
+		var rowChecks = document.querySelectorAll('.bulk-row-check');
+		var btn       = document.getElementById('bulk-reactivate-btn');
+		var counter   = document.getElementById('bulk-count');
+		if (!btn) return;
+		function refresh() {
+			var n = 0;
+			rowChecks.forEach(function(c) { if (c.checked) n++; });
+			counter.textContent = n;
+			btn.disabled = (n === 0);
+		}
+		if (selectAll) {
+			selectAll.addEventListener('change', function() {
+				rowChecks.forEach(function(c) { c.checked = selectAll.checked; });
+				refresh();
+			});
+		}
+		rowChecks.forEach(function(c) { c.addEventListener('change', refresh); });
+		refresh();
+	})();
+	</script>
+{% endblock %}

@@ -11,6 +11,7 @@ use App\Entity\MeoProduit;
 use App\Entity\MoyenDosage;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\SitesClient;
 use App\Entity\TypeSupport;
 use App\Entity\TypeZone;
 use App\Entity\Vigilance;
@@ -30,7 +31,8 @@ class ImpactDesactivation
      *   nbZones: int,
      *   nbSupports: int,
      *   archive: bool,
-     *   contrats: Contrat[]
+     *   contrats: Contrat[],
+     *   sites: SitesClient[]
      * }
      */
     public function calculer(object $element): array
@@ -80,8 +82,12 @@ class ImpactDesactivation
             }
         }
         $contrats = [];
-        if ($element instanceof Client) {
-            foreach ($element->getContrats() as $c) {
+        $sites = $element instanceof Client
+            ? array_values(array_filter($element->getSitesClients()->toArray(), fn (SitesClient $s) => $s->isActif()))
+            : [];
+        if ($element instanceof Client || $element instanceof SitesClient) {
+            $liste = $element instanceof Client ? $element->getContrats() : $element->getContrats()->toArray();
+            foreach ($liste as $c) {
                 if ($c->isActif()) {
                     $contrats[] = $c;
                     foreach ($c->getInterventions() as $f) {
@@ -105,9 +111,10 @@ class ImpactDesactivation
             'nbZones'    => $element instanceof TypeZone ? $element->getZonesClients()->count() : 0,
             'nbSupports' => $element instanceof TypeSupport ? $element->getSupportClients()->count() : 0,
             // Contrat : ses fiches ne passent pas au rouge, elles sont archivées avec lui
-            'archive'    => $element instanceof Contrat || $element instanceof Client,
-            // Client : ses contrats actifs, désactivés avec lui
+            'archive'    => $element instanceof Contrat || $element instanceof Client || $element instanceof SitesClient,
+            // Client / site : ses contrats actifs, désactivés avec lui
             'contrats'   => $contrats,
+            'sites'      => $sites,
         ];
     }
 

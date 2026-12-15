@@ -92,8 +92,8 @@
         {% for site in client.sitesClients %}
             <div style="background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 18px; margin-bottom:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-                    <strong style="font-size:1.05rem;">📍 {{ site.nom }}</strong>
-                    {% if is_granted('ROLE_ADMIN') and client.actif %}
+                    <strong style="font-size:1.05rem;">📍 {{ site.nom }} {{ include('_partials/statut_actif.html.twig', {'element': site}) }}{% if not site.actif %} <span class="text-muted text-sm" style="font-weight:400;">site désactivé</span>{% endif %}</strong>
+                    {% if is_granted('ROLE_ADMIN') and site.actif %}
                         <a href="{{ path('app_contrat_new', {site_id: site.id}) }}" class="btn btn-success btn-sm">+ Contrat sur ce site</a>
                     {% endif %}
                 </div>

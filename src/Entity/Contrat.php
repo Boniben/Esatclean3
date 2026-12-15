@@ -122,12 +122,14 @@ class Contrat
         return $this;
     }
 
-    /** Vrai si le client du contrat est désactivé : le contrat ne peut pas être réactivé seul. */
-    public function isClientDesactive(): bool
+    /** Vrai si le site ou le client du contrat est désactivé : le contrat ne peut pas être réactivé seul. */
+    public function isParentDesactive(): bool
     {
-        $client = $this->sitesClient?->getClient();
+        if ($this->sitesClient === null) {
+            return false;
+        }
 
-        return $client !== null && !$client->isActif();
+        return !$this->sitesClient->isActif() || $this->sitesClient->isClientDesactive();
     }
 
     /** Nombre de fiches rattachées (supprimées avec le contrat). */
