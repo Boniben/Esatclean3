@@ -42,6 +42,7 @@ export default class extends Controller {
     selectedSupports = [];   // [{supportClientId, orderPosition, nom}]
     addedActions = [];       // [{actionsId, label, tache, necessaires, meo, suppInterPositions, orderPosition}]
     activeFilters = [];      // codes de nécessaires actifs (ex: ['t.3', 'SUP.1'])
+    searchWords = [];        // mots validés (Rechercher / Entrée), cumulés : ['désinfecter', 'microfibre']
     dragSrcId = null;
     isDragging = false;
     dragActionSrcPos = null;
@@ -93,6 +94,7 @@ export default class extends Controller {
         this.addedActions = [];
         this.allSupports = [];
         this.activeFilters = [];
+        this.searchWords = [];
         this.serialize();
         this.renderFilterSelects();
 
@@ -345,9 +347,25 @@ export default class extends Controller {
         return this._itemsOf(action).map(i => i.code);
     }
 
+    /** Mots recherchés : les mots validés + ce qui est en cours de frappe. */
     _searchTerms() {
         const q = this.hasActionSearchTarget ? this._norm(this.actionSearchTarget.value) : '';
-        return q ? q.split(/\s+/).filter(Boolean) : [];
+        return [...this.searchWords, q].map(w => this._norm(w)).join(' ').split(/\s+/).filter(Boolean);
+    }
+
+    /** Valide le mot tapé : il devient une étiquette et la barre se vide pour affiner. */
+    _lockSearchWord() {
+        if (!this.hasActionSearchTarget) return;
+        const word = this.actionSearchTarget.value.trim();
+        if (word && !this.searchWords.some(w => this._norm(w) === this._norm(word))) {
+            this.searchWords.push(word);
+        }
+        this.actionSearchTarget.value = '';
+    }
+
+    _removeSearchWord(word) {
+        this.searchWords = this.searchWords.filter(w => w !== word);
+        this._refreshSearch();
     }
 
     /** Vrai si chaque mot recherché est présent quelque part dans l'action. */
@@ -427,6 +445,7 @@ export default class extends Controller {
 
     clearFilters() {
         this.activeFilters = [];
+        this.searchWords = [];
         if (this.hasActionSearchTarget) this.actionSearchTarget.value = '';
         this._refreshSearch();
     }
@@ -439,13 +458,22 @@ export default class extends Controller {
         const groups = this._buildNecessaireGroups();
 
         // Rappel des filtres actifs
-        if (this.activeFilters.length > 0) {
+        if (this.activeFilters.length > 0 || this.searchWords.length > 0) {
             const bar = document.createElement('div');
             bar.className = 'filter-active-bar';
             const title = document.createElement('span');
             title.className = 'filter-active-title';
             title.textContent = 'Filtres :';
             bar.appendChild(title);
+            this.searchWords.forEach(word => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'filter-active-chip filter-active-chip--search';
+                chip.title = 'Retirer ce mot';
+                chip.textContent = 'Recherche : ' + word + '  ✕';
+                chip.addEventListener('click', () => this._removeSearchWord(word));
+                bar.appendChild(chip);
+            });
             this.activeFilters.forEach(code => {
                 const prefix = this._prefix(code);
                 const chip = document.createElement('button');
@@ -545,7 +573,9 @@ export default class extends Controller {
     }
 
     onActionSearch() {
+        this._lockSearchWord();
         this._refreshSearch();
+        if (this.hasActionSearchTarget) this.actionSearchTarget.focus();
     }
 
     onActionSearchInput() {
@@ -555,7 +585,7 @@ export default class extends Controller {
     onActionSearchKeydown(event) {
         if (event.key === 'Enter') {
             event.preventDefault();
-            this._refreshSearch();
+            this.onActionSearch();
         } else if (event.key === 'Escape') {
             this.hideDropdown();
         }
