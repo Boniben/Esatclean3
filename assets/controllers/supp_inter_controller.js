@@ -305,8 +305,8 @@ export default class extends Controller {
     // Les listes de filtres ne montrent que les choix encore possibles, avec
     // le nombre d'actions, et les cartes s'affichent dès qu'un filtre est choisi.
 
-    static GROUP_ORDER = ['T', 'SUP', 'P', 'MAT', 'REU', 'ACC', 'CON'];
-    static GROUP_LABELS = { T: 'Tâche', SUP: 'Support', P: 'Produit', MAT: 'Matériel', REU: 'Réutilisable', ACC: 'Accessoire', CON: 'Consommable' };
+    static GROUP_ORDER = ['T', 'SUP', 'P', 'CNT', 'MAT', 'REU', 'ACC', 'CON'];
+    static GROUP_LABELS = { T: 'Tâche', SUP: 'Support', P: 'Produit', CNT: 'Contenant', MAT: 'Matériel', REU: 'Réutilisable', ACC: 'Accessoire', CON: 'Consommable' };
     static DROPDOWN_LIMIT = 40;
 
     _norm(str) {
@@ -324,13 +324,22 @@ export default class extends Controller {
         return { code: m.produit_code, nom: m.produit_nom || m.produit_code, type_nom: 'produit' };
     }
 
-    /** Tous les éléments filtrables d'une action : tâche + nécessaires + produit. */
+    /** Contenant de mise en œuvre de l'action (code interne CNT.<id>). */
+    _contenantOf(action) {
+        const m = action.meo;
+        if (!m || !m.contenant_id) return null;
+        return { code: 'CNT.' + m.contenant_id, nom: m.contenant_nom || ('Contenant ' + m.contenant_id), type_nom: 'contenant' };
+    }
+
+    /** Tous les éléments filtrables d'une action : tâche + nécessaires + produit + contenant. */
     _itemsOf(action) {
         const items = [];
         if (action.tache) items.push({ code: action.tache.code, nom: action.tache.nom, type_nom: 'tâche' });
         (action.necessaires || []).forEach(n => items.push(n));
         const p = this._produitOf(action);
         if (p) items.push(p);
+        const c = this._contenantOf(action);
+        if (c) items.push(c);
         return items;
     }
 

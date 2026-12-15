@@ -419,11 +419,22 @@ final class InterventionController extends AbstractController
 
         $meo = null;
         if ($mp = $action->getMeoProduit()) {
+            // Libellé du contenant de mise en œuvre, ex. « sceau 8 L »
+            $contenant = $mp->getContenant();
+            $contenantNom = null;
+            if ($contenant) {
+                $contenantNom = trim((string) $contenant->getNom());
+                if ($contenant->getVolumeEau() !== null) {
+                    $contenantNom .= ' ' . $contenant->getVolumeEau() . ' ' . $contenant->getUniteVolume()?->getNom();
+                }
+                $contenantNom = trim($contenantNom);
+            }
             $meo = [
                 'produit_code'      => $mp->getProduit()?->getCode(),
                 'produit_nom'       => $mp->getProduit()?->getNom(),
                 'produit_couleur'   => $mp->getProduit()?->getCouleur(),
                 'contenant_id'      => $mp->getContenant()?->getId(),
+                'contenant_nom'     => $contenantNom,
                 'volume_eau'        => $mp->getContenant()?->getVolumeEau(),
                 'moyen_dosage_id'   => $mp->getMoyenDosage()?->getId(),
                 'moyen_dosage_code' => $mp->getMoyenDosage()?->getCode(),
