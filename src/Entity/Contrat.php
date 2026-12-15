@@ -28,6 +28,12 @@ class Contrat
     #[ORM\OneToMany(targetEntity: Intervention::class, mappedBy: 'contrat', cascade: ['remove'])]
     private Collection $interventions;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    private ?bool $actif = true;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $dateDesactivation = null;
+
     public function __construct()
     {
         $this->interventions = new ArrayCollection();
@@ -90,5 +96,40 @@ class Contrat
         }
 
         return $this;
+    }
+
+    public function isActif(): ?bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function getDateDesactivation(): ?\DateTimeInterface
+    {
+        return $this->dateDesactivation;
+    }
+
+    public function setDateDesactivation(?\DateTimeInterface $dateDesactivation): static
+    {
+        $this->dateDesactivation = $dateDesactivation;
+
+        return $this;
+    }
+
+    /** Nombre de fiches rattachées (supprimées avec le contrat). */
+    public function getNbUtilisations(): int
+    {
+        return $this->interventions->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "fiche(s) d'intervention";
     }
 }

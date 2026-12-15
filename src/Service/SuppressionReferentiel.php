@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Actions;
 use App\Entity\Contenant;
+use App\Entity\Contrat;
 use App\Entity\Intervention;
 use App\Entity\MeoProduit;
 use App\Entity\MoyenDosage;
@@ -34,7 +35,7 @@ class SuppressionReferentiel
     {
         return $element instanceof Actions || $element instanceof MeoProduit || $element instanceof Necessaire
             || $element instanceof Produit || $element instanceof Contenant || $element instanceof MoyenDosage
-            || $element instanceof Vigilance;
+            || $element instanceof Vigilance || $element instanceof Contrat;
     }
 
     /**

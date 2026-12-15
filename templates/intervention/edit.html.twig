@@ -24,6 +24,9 @@
         </div>
     </div>
 
+    {% if intervention.contratDesactive %}
+    <div class="bandeau-archive">🗄️ <strong>Contrat désactivé</strong> : cette fiche est archivée avec le contrat « {{ intervention.contrat.numero }} ». Elle reste modifiable si besoin.</div>
+    {% endif %}
     {{ include('intervention/_rappel_coherence.html.twig', {'intervention': intervention}) }}
 
     <style>

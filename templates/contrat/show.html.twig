@@ -5,15 +5,23 @@
 {% block body %}
     <div class="page-header">
         <div>
-            <h1>Contrat {{ contrat.numero }}</h1>
+            <h1>Contrat {{ contrat.numero }} {{ include('contrat/_statut.html.twig') }}</h1>
             <p class="text-muted text-sm">{{ contrat.sitesClient.client.nom }} — {{ contrat.sitesClient.nom }}</p>
         </div>
         <div class="btn-group">
             {% if app.user and is_granted('ROLE_ADMIN') %}
                 <a href="{{ path('app_contrat_edit', {'id': contrat.id}) }}" class="btn btn-secondary">Modifier</a>
             {% endif %}
+            {{ include('_partials/bouton_desactivation.html.twig', {'element': contrat, 'type': 'contrat', 'prefixe': 'app_contrat'}) }}
         </div>
     </div>
+
+    {% if not contrat.actif %}
+        <div class="bandeau-archive">
+            🗄️ <strong>Contrat désactivé</strong>{{ contrat.dateDesactivation ? ' le ' ~ contrat.dateDesactivation|date('d/m/Y') }} :
+            ses fiches sont archivées (consultables et imprimables) et on ne peut plus en créer.
+        </div>
+    {% endif %}
 
     {% for zone in contrat.sitesClient.zonesClients %}
         <div class="card" style="margin-bottom: 1rem;">
@@ -21,7 +29,7 @@
                 <h2 style="margin:0;"><a href="{{ path('app_zones_client_show', {'id': zone.id}) }}" style="color:inherit;text-decoration:none;border-bottom:1px dashed transparent;transition:border-color .15s;" onmouseover="this.style.borderBottomColor='currentColor'" onmouseout="this.style.borderBottomColor='transparent'">{{ zone.nom }}</a></h2>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
                     <span class="badge badge-primary">{{ zone.typeZone ? zone.typeZone.nom : 'Sans type' }}</span>
-                    {% if is_granted('ROLE_MONITEUR') %}
+                    {% if is_granted('ROLE_MONITEUR') and contrat.actif %}
                     <a href="{{ path('app_intervention_new', {'zones_client_id': zone.id, 'contrat_id': contrat.id}) }}" class="btn btn-success btn-sm">+ Intervention</a>
                     {% endif %}
                 </div>
@@ -62,8 +70,5 @@
 
     <div class="btn-group mt-3">
         <a href="{{ path('app_client_show', {'id': contrat.sitesClient.client.id}) }}" class="btn btn-secondary">← Retour au client</a>
-        {% if app.user and is_granted('ROLE_ADMIN') %}
-            {{ include('contrat/_delete_form.html.twig') }}
-        {% endif %}
     </div>
 {% endblock %}

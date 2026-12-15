@@ -7,31 +7,79 @@
 {% block body %}
     <div style="margin-bottom: 20px;">
         <h1 style="text-align:center; margin:0 0 12px 0;">📄 Contrats</h1>
-        <p class="text-muted text-sm" style="text-align:center; margin:0 0 16px 0;">Choisissez un client pour voir ses contrats, rangés par site.</p>
-
-        <form method="get" action="{{ path('app_contrat_index') }}" style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
-            <select name="client" onchange="this.form.submit()" style="width:100%; max-width:520px; font-size:16px; padding:10px 14px; border-radius:8px; border:1.5px solid #bdd3f0;">
-                <option value="">— Sélectionner un client —</option>
-                {% for c in clients %}
-                    <option value="{{ c.id }}" {{ client and client.id == c.id ? 'selected' }}>{{ c.nom }}</option>
-                {% endfor %}
-            </select>
-            <noscript><button class="btn btn-primary">Afficher</button></noscript>
-        </form>
+        {% if is_granted('ROLE_ADMIN') %}
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <a href="{{ path('app_contrat_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;">Contrats désactivés</a>
+        </div>
+        {% endif %}
     </div>
 
     {% if not client %}
-        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:1000px; margin:0 auto;">
+        <p class="text-muted text-sm" style="margin:0 0 10px 0;">Cliquez sur un client pour voir et modifier ses contrats.</p>
+        <input type="search" id="client-filtre" placeholder="🔍 Filtrer les clients…" style="width:100%; max-width:420px; margin-bottom:12px; padding:10px 14px; border-radius:8px; border:1.5px solid #bdd3f0;">
+        <table class="table" id="clients-contrats">
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Sites</th>
+                    <th>Contrats</th>
+                    <th>Fiches à mettre à jour</th>
+                    <th style="width:170px;"></th>
+                </tr>
+            </thead>
+            <tbody>
             {% for c in clients %}
-                {% set nb = 0 %}
-                {% for site in c.sitesClients %}{% set nb = nb + site.contrats|length %}{% endfor %}
-                <a href="{{ path('app_contrat_index', {client: c.id}) }}" style="{{ pill }} font-size:0.95rem; padding:0.5rem 1rem; background:#f0f6ff; color:#2563ab; border:1.5px solid #bdd3f0; text-decoration:none;">
-                    🏢 {{ c.nom }} <span style="background:#2563ab; color:#fff; border-radius:999px; padding:0 0.5rem; font-size:0.8rem;">{{ nb }}</span>
-                </a>
+                {% set nbActifs = 0 %}{% set nbInactifs = 0 %}{% set nbRouges = 0 %}
+                {% for site in c.sitesClients %}
+                    {% for contrat in site.contrats %}
+                        {% if contrat.actif %}
+                            {% set nbActifs = nbActifs + 1 %}
+                            {% set nbRouges = nbRouges + contrat.interventions|filter(i => i.incoherences is not empty)|length %}
+                        {% else %}
+                            {% set nbInactifs = nbInactifs + 1 %}
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+                <tr class="ligne-client" data-nom="{{ c.nom|lower }}" style="cursor:pointer;" onclick="window.location='{{ path('app_contrat_index', {client: c.id}) }}'">
+                    <td><strong>🏢 {{ c.nom }}</strong></td>
+                    <td>{{ c.sitesClients|length }}</td>
+                    <td>
+                        {% if nbActifs > 0 %}
+                            <span style="{{ pill }} background:#dcfce7; color:#166534; border:1px solid #bbf7d0;"><span class="contrat-statut contrat-statut--actif"></span> {{ nbActifs }} actif{{ nbActifs > 1 ? 's' }}</span>
+                        {% elseif nbInactifs == 0 %}
+                            <span class="text-muted text-sm">Aucun contrat</span>
+                        {% endif %}
+                        {% if nbInactifs > 0 %}
+                            <span style="{{ pill }} margin-left:4px; background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0;"><span class="contrat-statut contrat-statut--inactif"></span> {{ nbInactifs }} désactivé{{ nbInactifs > 1 ? 's' }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if nbRouges > 0 %}
+                            <span style="{{ pill }} background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0;">🔴 {{ nbRouges }}</span>
+                        {% else %}
+                            <span class="text-muted text-sm">—</span>
+                        {% endif %}
+                    </td>
+                    <td><a href="{{ path('app_contrat_index', {client: c.id}) }}" class="btn btn-primary btn-sm">📄 Voir les contrats</a></td>
+                </tr>
             {% else %}
-                <p class="text-muted">Aucun client.</p>
+                <tr><td colspan="5">Aucun client.</td></tr>
             {% endfor %}
-        </div>
+            </tbody>
+        </table>
+        <script>
+        (function () {
+            var champ = document.getElementById('client-filtre');
+            if (!champ) return;
+            var norm = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+            champ.addEventListener('input', function () {
+                var q = norm(champ.value.trim());
+                document.querySelectorAll('#clients-contrats .ligne-client').forEach(function (tr) {
+                    tr.style.display = norm(tr.dataset.nom).indexOf(q) === -1 ? 'none' : '';
+                });
+            });
+        })();
+        </script>
     {% else %}
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
             <h2 style="margin:0;">🏢 {{ client.nom }}</h2>
@@ -55,6 +103,7 @@
                     <table class="table" style="margin:0;">
                         <thead>
                             <tr>
+                                <th style="width:30px;"></th>
                                 <th>Numéro</th>
                                 <th>Fiches d'intervention</th>
                                 <th style="width:220px;">Actions</th>
@@ -64,11 +113,13 @@
                         {% for contrat in site.contrats %}
                             {% set nbFiches = contrat.interventions|length %}
                             {% set nbRouges = contrat.interventions|filter(i => i.incoherences is not empty)|length %}
-                            <tr>
-                                <td><a href="{{ path('app_contrat_show', {id: contrat.id}) }}"><strong>{{ contrat.numero }}</strong></a></td>
+                            <tr{% if not contrat.actif %} style="opacity:.7;"{% endif %}>
+                                <td>{{ include('contrat/_statut.html.twig') }}</td>
+                                <td><a href="{{ path('app_contrat_show', {id: contrat.id}) }}"><strong>{{ contrat.numero }}</strong></a>
+                                    {% if not contrat.actif %}<br><span class="text-muted text-sm">Désactivé{{ contrat.dateDesactivation ? ' le ' ~ contrat.dateDesactivation|date('d/m/Y') }}</span>{% endif %}</td>
                                 <td>
                                     <span style="{{ pill }} background:#dbeafe; color:#1e40af; border:1px solid #bfdbfe;">📋 {{ nbFiches }}</span>
-                                    {% if nbRouges > 0 %}
+                                    {% if nbRouges > 0 and contrat.actif %}
                                         <span style="{{ pill }} margin-left:4px; background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0;">🔴 {{ nbRouges }} à mettre à jour</span>
                                     {% endif %}
                                 </td>

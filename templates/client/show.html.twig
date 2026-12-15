@@ -331,10 +331,12 @@
                         {% if contrats|length > 0 %}
                             <ul>
                                 {% for contrat in contrats %}
-                                    <li>
-                                        <a href="{{ path('app_contrat_show', {'id': contrat.id}) }}" class="contrat-link2">
+                                    <li style="display:flex; align-items:center; gap:.45rem;">
+                                        {{ include('contrat/_statut.html.twig') }}
+                                        <a href="{{ path('app_contrat_show', {'id': contrat.id}) }}" class="contrat-link2"{% if not contrat.actif %} style="opacity:.75;"{% endif %}>
                                             📄 {{ contrat.numero }}
                                         </a>
+                                        {% if not contrat.actif %}<span class="text-muted text-sm">désactivé{{ contrat.dateDesactivation ? ' le ' ~ contrat.dateDesactivation|date('d/m/Y') }}</span>{% endif %}
                                     </li>
                                 {% endfor %}
                             </ul>

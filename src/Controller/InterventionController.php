@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Actions;
 use App\Entity\ElementSecurite;
+use App\Entity\Contrat;
 use App\Entity\Intervention;
 use App\Entity\User;
 use App\Entity\JourDeLaSemaine;
@@ -42,7 +43,8 @@ final class InterventionController extends AbstractController
             return $cle($a) <=> $cle($b);
         });
 
-        $aCorriger = array_values(array_filter($toutes, fn(Intervention $i) => $i->getIncoherences() !== []));
+        // Les fiches d'un contrat désactivé sont archivées : rien à mettre à jour
+        $aCorriger = array_values(array_filter($toutes, fn(Intervention $i) => !$i->isContratDesactive() && $i->getIncoherences() !== []));
         $afficherTout = $request->query->getBoolean('tout');
 
         return $this->render('intervention/index.html.twig', [
@@ -75,6 +77,13 @@ final class InterventionController extends AbstractController
         $sitesClientId = $request->query->get('sites_client_id');
         $contratId = $request->query->get('contrat_id');
         $zonesClientId = $request->query->get('zones_client_id');
+
+        // Pas de nouvelle fiche sur un contrat désactivé
+        if ($contratId && ($c = $entityManager->getRepository(Contrat::class)->find($contratId)) && !$c->isActif()) {
+            $this->addFlash('warning', sprintf('Le contrat « %s » est désactivé : réactivez-le pour créer une fiche.', $c->getNumero()));
+
+            return $this->redirectToRoute('app_contrat_show', ['id' => $c->getId()]);
+        }
 
         // Création du formulaire avec les paramètres
         $form = $this->createForm(InterventionType::class, $intervention, [

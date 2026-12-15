@@ -351,6 +351,12 @@ class Intervention
     }
 
 
+    /** Vrai si la fiche appartient à un contrat désactivé (fiche archivée avec lui). */
+    public function isContratDesactive(): bool
+    {
+        return $this->contrat !== null && !$this->contrat->isActif();
+    }
+
     /** @return string[] */
     public function getElementsSupprimes(): array
     {

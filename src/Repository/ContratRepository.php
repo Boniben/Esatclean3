@@ -21,4 +21,17 @@ class ContratRepository extends ServiceEntityRepository
 
         return $this->findBy(['id' => array_column($result->fetchAllAssociative(), 'id')]);
     }
+
+    /** @return Contrat[] contrats désactivés, les plus anciens d'abord */
+    public function findAllInactif(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->join('c.sitesClient', 's')
+            ->join('s.client', 'cl')
+            ->andWhere('c.actif = false')
+            ->orderBy('c.dateDesactivation', 'ASC')
+            ->addOrderBy('cl.nom', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

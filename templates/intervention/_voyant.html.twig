@@ -1,7 +1,9 @@
 {# Voyant de cohérence d'une fiche : vert si tout va bien, rouge cliquable sinon.
    Paramètre : intervention #}
 {% set incoherences = intervention.incoherences %}
-{% if incoherences is empty %}
+{% if intervention.contratDesactive %}
+    <span class="fiche-voyant fiche-voyant--archive" title="Contrat désactivé : fiche archivée"></span>
+{% elseif incoherences is empty %}
     <span class="fiche-voyant fiche-voyant--ok" title="Fiche cohérente"></span>
 {% else %}
     <button type="button" class="fiche-voyant fiche-voyant--ko"

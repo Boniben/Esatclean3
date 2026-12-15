@@ -2,6 +2,7 @@
 
 namespace App\Twig;
 
+use App\Entity\Contrat;
 use App\Service\SuppressionReferentiel;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -26,6 +27,9 @@ class SuppressionExtension extends AbstractExtension
 
     public function bilan(object $element): string
     {
+        if ($element instanceof Contrat) {
+            return sprintf('Ses %d fiche(s) d\'intervention seront supprimées avec lui.', $element->getInterventions()->count());
+        }
         $b = $this->suppression->bilan($element);
         $parts = [];
         if ($b['meo'] > 0) {
