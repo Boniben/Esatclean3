@@ -265,6 +265,8 @@ final class InterventionController extends AbstractController
             $intervention->setDateModificaion(new \DateTime());
             $intervention->setNumVersion(($intervention->getNumVersion() ?? 1) + 1);
             $this->appliquerRedacteur($intervention);
+            // La fiche est revue : on efface la mention des éléments supprimés par l'admin
+            $intervention->viderElementsSupprimes();
 
             // Éléments de sécurité traités après le flush, via persistElementSecuriteData
 
@@ -584,7 +586,11 @@ final class InterventionController extends AbstractController
         if (!is_array($data)) return;
 
         foreach ($data as $item) {
-            $vigilance = $em->getReference(Vigilance::class, (int)$item['id']);
+            $vigilance = $em->getRepository(Vigilance::class)->find((int) ($item['id'] ?? 0));
+            // Vigilance supprimée ou désactivée : retirée de la fiche (le voyant repasse au vert)
+            if (!$vigilance || !$vigilance->isActif()) {
+                continue;
+            }
             $vi = new VigilanceIntervention();
             $vi->setVigilance($vigilance);
             $vi->setIntervention($intervention);

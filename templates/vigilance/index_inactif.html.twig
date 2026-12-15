@@ -49,7 +49,7 @@
 							{% if is_granted('ROLE_ADMIN') %}
 							<a href="{{ path('app_vigilance_edit', {'id': t.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
 							{% endif %}
-							{{ suppr.bouton(t, 'app_vigilance_delete', t.definition) }}
+							{{ suppr.bouton(t, 'app_vigilance_delete', t.definition, true) }}
 						</div>
 					</td>
 				</tr>

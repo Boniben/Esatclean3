@@ -2,27 +2,30 @@
   Bouton « Supprimer » des pages « éléments désactivés » (admin seulement).
   - gris : désactivé depuis moins d'un an (suppression possible après confirmation) ;
   - rouge : désactivé depuis plus d'un an, on peut faire le ménage ;
-  - gris + 🔒 : encore utilisé ailleurs, suppression impossible.
+  - gris + 🔒 : encore utilisé ailleurs, suppression impossible (sauf si retirable :
+    l'élément est alors retiré des fiches, qui passent au rouge).
   Le bouton est placé DANS le formulaire de réactivation groupée : il utilise formaction
   et envoie son propre jeton (_token_suppr), donc pas de formulaire imbriqué.
 #}
-{% macro bouton(element, route, nom) %}
+{% macro bouton(element, route, nom, retirable = false) %}
 {% if is_granted('ROLE_ADMIN') %}
     {% set nb = element.nbUtilisations %}
     {% set plusUnAn = element.dateDesactivation is not null and element.dateDesactivation < date('-1 year') %}
-    {% if nb > 0 %}
+    {% if nb > 0 and not retirable %}
         <button type="button" class="btn btn-sm btn-suppr-gris" disabled
                 title="Encore utilisé par {{ nb }} {{ element.libelleUtilisations }} : suppression impossible">🔒 Supprimer</button>
         <span class="text-muted text-sm">utilisé par {{ nb }} {{ element.libelleUtilisations }}</span>
     {% else %}
         {% set message = 'Supprimer définitivement « ' ~ nom ~ ' » ?'
             ~ (plusUnAn ? '' : "\n\nAttention : cet élément est désactivé depuis moins d'un an.")
+            ~ (nb > 0 ? "\n\nIl est encore utilisé par " ~ nb ~ " " ~ element.libelleUtilisations ~ " : il en sera retiré et ces fiches passeront au rouge." : '')
             ~ "\n\nCette action est irréversible." %}
         <button type="submit" formaction="{{ path(route, {'id': element.id}) }}" formnovalidate
                 name="_token_suppr" value="{{ csrf_token('delete' ~ element.id) }}"
                 class="btn btn-sm {{ plusUnAn ? 'btn-danger' : 'btn-suppr-gris' }}"
                 title="{{ plusUnAn ? 'Désactivé depuis plus d\'un an' : 'Désactivé depuis moins d\'un an' }}"
                 onclick="return confirm('{{ message|e('js') }}');">🗑️ Supprimer</button>
+        {% if nb > 0 %}<span class="text-muted text-sm">utilisé par {{ nb }} {{ element.libelleUtilisations }}</span>{% endif %}
     {% endif %}
 {% endif %}
 {% endmacro %}
