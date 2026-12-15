@@ -3,9 +3,9 @@
 {% block title %}Modifier Produit{% endblock %}
 
 {% block body %}
-    <h1>Modifier Produit {{ include('produit/_deactivate_form.html.twig') }}</h1>
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un produit', 'element': produit, 'type': 'produit', 'prefixe': 'app_produit'}) }}
 
     {{ include('produit/_form.html.twig', {'button_label': 'Modifier'}) }}
 
-    <a href="{{ path('app_produit_index') }}">Retour Ã  la liste</a>
+    <a href="{{ path('app_produit_index') }}">Retour à la liste</a>
 {% endblock %}

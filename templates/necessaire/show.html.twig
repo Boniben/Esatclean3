@@ -3,7 +3,7 @@
 {% block title %}Necessaire{% endblock %}
 
 {% block body %}
-    <h1>Necessaire {{ include('necessaire/_deactivate_form.html.twig') }}</h1>
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Nécessaire « ' ~ necessaire.nom ~ ' »', 'element': necessaire, 'type': 'necessaire', 'prefixe': 'app_necessaire'}) }}
 
     <table class="table">
         <tbody>

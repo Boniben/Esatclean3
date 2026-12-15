@@ -3,9 +3,7 @@
 	{{ type_support.nom }}
 {% endblock %}
 {% block body %}
-	<div class="page-header">
-		<h1>{{ type_support.nom }}{% if not type_support.actif %} <span style="font-size:0.9rem; background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0; border-radius:999px; padding:0.2rem 0.7rem; vertical-align:middle;">Désactivé{{ type_support.dateDesactivation ? ' le ' ~ type_support.dateDesactivation|date('d/m/Y') }}</span>{% endif %}</h1>
-	</div>
+	{{ include('_partials/entete_desactivable.html.twig', {'titre': 'Type de support « ' ~ type_support.nom ~ ' »', 'element': type_support, 'type': 'type_support', 'prefixe': 'app_type_support'}) }}
 	<div class="card">
 		<div style="display: flex; align-items: center; gap: 20px;">
 			{% if type_support.picto %}
@@ -28,6 +26,5 @@
 		{% if is_granted('ROLE_ADMIN') %}
 		<a href="{{ path('app_type_support_edit', {'id': type_support.id}) }}" class="btn btn-secondary">Modifier</a>
 		{% endif %}
-		{{ include('type_support/_deactivate_form.html.twig') }}
 	</div>
 {% endblock %}

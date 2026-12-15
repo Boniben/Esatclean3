@@ -3,7 +3,7 @@
 {% block title %}MeoProduit{% endblock %}
 
 {% block body %}
-    <h1>MeoProduit {{ include('meo_produit/_deactivate_form.html.twig') }}</h1>
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Mise en œuvre produit n°' ~ meo_produit.id ~ '', 'element': meo_produit, 'type': 'meo_produit', 'prefixe': 'app_meo_produit'}) }}
 
     {% set product_color = '#ffffff' %}
     {% if meo_produit.produit and meo_produit.produit.couleur %}

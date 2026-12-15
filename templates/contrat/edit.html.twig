@@ -4,10 +4,7 @@
 {% endblock %}
 
 {% block body %}
-	<div class="page-header">
-		<h1>Modifier un contrat {{ include('contrat/_statut.html.twig') }}</h1>
-		{{ include('_partials/bouton_desactivation.html.twig', {'element': contrat, 'type': 'contrat', 'prefixe': 'app_contrat'}) }}
-	</div>
+	{{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier le contrat ' ~ contrat.numero, 'sous_titre': contrat.sitesClient.client.nom ~ ' — ' ~ contrat.sitesClient.nom, 'element': contrat, 'type': 'contrat', 'prefixe': 'app_contrat'}) }}
 
 	{{ include('contrat/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
 

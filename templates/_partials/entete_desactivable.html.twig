@@ -1,0 +1,15 @@
+{#
+  En-tête commun des pages Voir / Modifier d'une donnée désactivable (modèle : contrat/edit).
+  Paramètres : titre, element, type et prefixe (voir bouton_desactivation), sous_titre (optionnel).
+  Titre + pastille verte/rouge à gauche, bouton Désactiver / Réactiver à droite.
+#}
+<div class="page-header">
+    <div>
+        <h1>{{ titre }} {{ include('_partials/statut_actif.html.twig', {'element': element}) }}</h1>
+        {% if sous_titre is defined and sous_titre %}<p class="text-muted text-sm" style="margin:0;">{{ sous_titre }}</p>{% endif %}
+        {% if not element.actif %}
+            <p class="text-sm" style="margin:.2rem 0 0; color:#b91c1c;">Désactivé{{ element.dateDesactivation ? ' le ' ~ element.dateDesactivation|date('d/m/Y') }} : visible dans la liste des éléments désactivés.</p>
+        {% endif %}
+    </div>
+    {{ include('_partials/bouton_desactivation.html.twig', {'element': element, 'type': type, 'prefixe': prefixe}) }}
+</div>
