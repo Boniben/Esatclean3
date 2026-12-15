@@ -5,21 +5,28 @@
 {% block body %}
 	<div class="page-header">
 		<div>
-			<h1>{{ sites_client.nom }}</h1>
-			<p class="text-muted text-sm">{{ sites_client.client.nom }}</p>
+			<h1>{{ sites_client.nom }} {{ include('_partials/statut_actif.html.twig', {'element': sites_client}) }}</h1>
+			<p class="text-muted text-sm" style="margin:0;">{{ sites_client.client.nom }}</p>
+			{% if not sites_client.actif %}
+				<p class="text-sm" style="margin:.2rem 0 0; color:#b91c1c;">Désactivé{{ sites_client.dateDesactivation ? ' le ' ~ sites_client.dateDesactivation|date('d/m/Y') }} : visible dans la liste des sites désactivés.</p>
+			{% endif %}
 		</div>
 		<div class="btn-group">
-			{% if is_granted('ROLE_MONITEUR') %}
+			{% if is_granted('ROLE_MONITEUR') and sites_client.actif %}
 			<a href="{{ path('app_intervention_new', {'sites_client_id': sites_client.id}) }}" class="btn btn-success">+ Nouvelle intervention</a>
 			{% endif %}
 			{% if is_granted('ROLE_ADMIN') %}
 			<a href="{{ path('app_sites_client_edit', {'id': sites_client.id}) }}" class="btn btn-secondary">Modifier</a>
 			{% endif %}
+			{{ include('_partials/bouton_desactivation.html.twig', {'element': sites_client, 'type': 'sites_client', 'prefixe': 'app_sites_client'}) }}
 		</div>
 	</div>
 
+	{% if not sites_client.actif %}
+		<div class="bandeau-archive">🗄️ Site désactivé : ses contrats sont désactivés et ses fiches d'intervention archivées.</div>
+	{% endif %}
+
 	<div class="btn-group mt-3">
-		<a href="{{ path('app_sites_client_index') }}" class="btn btn-secondary">← Retour à la liste</a>
-		{{ include('sites_client/_delete_form.html.twig') }}
+		<a href="{{ path('app_client_show', {'id': sites_client.client.id}) }}" class="btn btn-secondary">← Retour au client</a>
 	</div>
 {% endblock %}

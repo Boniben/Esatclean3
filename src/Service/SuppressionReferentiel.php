@@ -11,6 +11,7 @@ use App\Entity\MeoProduit;
 use App\Entity\MoyenDosage;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\SitesClient;
 use App\Entity\Vigilance;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -36,7 +37,7 @@ class SuppressionReferentiel
     {
         return $element instanceof Actions || $element instanceof MeoProduit || $element instanceof Necessaire
             || $element instanceof Produit || $element instanceof Contenant || $element instanceof MoyenDosage
-            || $element instanceof Vigilance || $element instanceof Contrat || $element instanceof Client;
+            || $element instanceof Vigilance || $element instanceof Contrat || $element instanceof Client || $element instanceof SitesClient;
     }
 
     /**

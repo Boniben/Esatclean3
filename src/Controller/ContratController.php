@@ -48,8 +48,8 @@ final class ContratController extends AbstractController
         $form = $this->createForm(ContratType::class, $contrat);
         $form->handleRequest($request);
 
-        if ($contrat->isClientDesactive()) {
-            $this->addFlash('danger', 'Ce client est désactivé : réactivez-le avant de lui ajouter un contrat.');
+        if ($contrat->isParentDesactive()) {
+            $this->addFlash('danger', 'Ce site ou son client est désactivé : réactivez-le avant d\'ajouter un contrat.');
 
             return $this->redirectToRoute('app_client_show', ['id' => $contrat->getSitesClient()->getClient()->getId()], Response::HTTP_SEE_OTHER);
         }
@@ -115,9 +115,9 @@ final class ContratController extends AbstractController
                 $nb = $contrat->getInterventions()->count();
                 $this->addFlash('success', sprintf('Contrat « %s » désactivé%s.', $contrat->getNumero(),
                     $nb > 0 ? sprintf(' : ses %d fiche(s) d\'intervention sont archivées avec lui', $nb) : ''));
-            } elseif ($contrat->isClientDesactive()) {
-                $this->addFlash('danger', sprintf('Le client « %s » est désactivé : réactivez d\'abord le client.',
-                    $contrat->getSitesClient()->getClient()->getNom()));
+            } elseif ($contrat->isParentDesactive()) {
+                $this->addFlash('danger', sprintf('Le site « %s » ou son client est désactivé : réactivez-le d\'abord.',
+                    $contrat->getSitesClient()->getNom()));
             } else {
                 $contrat->setActif(true);
                 $contrat->setDateDesactivation(null);
@@ -151,7 +151,7 @@ final class ContratController extends AbstractController
             if ($c->isActif()) {
                 continue;
             }
-            if ($c->isClientDesactive()) {
+            if ($c->isParentDesactive()) {
                 $bloques++;
                 continue;
             }
@@ -163,7 +163,7 @@ final class ContratController extends AbstractController
 
         $this->addFlash('success', sprintf('%d contrat(s) réactivé(s).', $count));
         if ($bloques > 0) {
-            $this->addFlash('warning', sprintf('%d contrat(s) non réactivé(s) : leur client est désactivé (réactivez d\'abord le client).', $bloques));
+            $this->addFlash('warning', sprintf('%d contrat(s) non réactivé(s) : leur site ou leur client est désactivé (réactivez-le d\'abord).', $bloques));
         }
         return $this->redirectToRoute('app_contrat_inactif');
     }

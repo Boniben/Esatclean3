@@ -59,6 +59,7 @@ class ApiController extends AbstractController
     {
         $sites = $sitesClientRepository->createQueryBuilder('s')
             ->where('s.client = :clientId')
+            ->andWhere('s.actif = true')
             ->setParameter('clientId', $clientId)
             ->orderBy('s.nom', 'ASC')
             ->getQuery()
