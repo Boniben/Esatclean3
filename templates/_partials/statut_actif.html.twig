@@ -1,0 +1,6 @@
+{# Pastille d'état : verte si actif, rouge si désactivé. Paramètre : element (isActif, getDateDesactivation) #}
+{% if element.actif %}
+    <span class="contrat-statut contrat-statut--actif" title="Actif"></span>
+{% else %}
+    <span class="contrat-statut contrat-statut--inactif" title="Désactivé{{ element.dateDesactivation ? ' le ' ~ element.dateDesactivation|date('d/m/Y') }}"></span>
+{% endif %}
