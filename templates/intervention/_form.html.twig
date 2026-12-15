@@ -240,10 +240,6 @@
                 </div>
             </div>
 
-            {# Liste des éléments sélectionnés #}
-            <div id="es-list" style="display:none; margin-top:8px;">
-                <div id="es-rows" style="display:flex; flex-wrap:wrap; gap:10px; padding:8px 0;"></div>
-            </div>
         </div>
     </div>
 
@@ -1331,47 +1327,10 @@ function esRemove(id) {
 }
 
 function esRender() {
-    var rows = document.getElementById('es-rows');
-    var list = document.getElementById('es-list');
     var counter = document.getElementById('es-counter');
-    var countEl = document.getElementById('es-count');
-    rows.innerHTML = '';
+    document.getElementById('es-count').textContent = _esSelected.length;
+    counter.style.display = _esSelected.length ? '' : 'none';
     esSyncGrid();
-
-    if (_esSelected.length === 0) {
-        list.style.display = 'none';
-        counter.style.display = 'none';
-        esSerialize();
-        return;
-    }
-
-    list.style.display = '';
-    counter.style.display = '';
-    countEl.textContent = _esSelected.length;
-    _esSelected.forEach(function(e) {
-        var item = document.createElement('div');
-        item.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid #ddd;border-radius:6px;background:#f9f9f9;min-width:70px;max-width:80px;text-align:center;position:relative;';
-
-        var img = document.createElement('img');
-        img.src = _esPictoBase + e.picto;
-        img.style.cssText = 'max-height:48px;max-width:48px;object-fit:contain;';
-        img.onerror = function() { img.style.display = 'none'; };
-        item.appendChild(img);
-
-        var label = document.createElement('span');
-        label.textContent = e.nom;
-        label.style.cssText = 'font-size:8px;font-weight:600;color:#333;line-height:1.2;word-break:break-word;';
-        item.appendChild(label);
-
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = '✕';
-        btn.style.cssText = 'position:absolute;top:2px;right:2px;background:none;border:none;cursor:pointer;font-size:10px;color:#999;padding:0;line-height:1;';
-        btn.addEventListener('click', function() { esRemove(e.id); });
-        item.appendChild(btn);
-
-        rows.appendChild(item);
-    });
     esSerialize();
 }
 
