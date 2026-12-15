@@ -3,7 +3,7 @@
 {% block title %}Modifier Vigilance{% endblock %}
 
 {% block body %}
-    <h1>Modifier Vigilance</h1>
+    <h1>Modifier Vigilance {{ include('vigilance/_deactivate_form.html.twig') }}</h1>
 
     {{ include('vigilance/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
 
