@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Produit;
 use App\Form\ProduitType;
 use App\Repository\ProduitRepository;
@@ -16,6 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ProduitController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_produit_index', methods: ['GET'])]
     public function index(ProduitRepository $produitRepository): Response
     {
@@ -85,12 +88,7 @@ final class ProduitController extends AbstractController
     #[Route('/{id}', name: 'app_produit_delete', methods: ['POST'])]
     public function delete(Request $request, Produit $produit, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$produit->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($produit);
-            $entityManager->flush();
-        }
-
-        return $this->redirectToRoute('app_produit_index', [], Response::HTTP_SEE_OTHER);
+        return $this->supprimerDesactive($request, $entityManager, $produit, 'app_produit_inactif', (string) $produit->getNom());
     }
 
     #[IsGranted('ROLE_ADMIN')]

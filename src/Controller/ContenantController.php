@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Contenant;
 use App\Form\ContenantType;
 use App\Repository\ContenantRepository;
@@ -16,6 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ContenantController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_contenant_index', methods: ['GET'])]
     public function index(ContenantRepository $contenantRepository): Response
     {
@@ -124,12 +127,7 @@ final class ContenantController extends AbstractController
     #[Route('/{id}', name: 'app_contenant_delete', methods: ['POST'])]
     public function delete(Request $request, Contenant $contenant, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$contenant->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($contenant);
-            $entityManager->flush();
-        }
-
-        return $this->redirectToRoute('app_contenant_index', [], Response::HTTP_SEE_OTHER);
+        return $this->supprimerDesactive($request, $entityManager, $contenant, 'app_contenant_inactif', (string) $contenant->getNom());
     }
 
     #[IsGranted('ROLE_ADMIN')]

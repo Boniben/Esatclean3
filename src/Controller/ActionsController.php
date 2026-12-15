@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Actions;
 use App\Form\ActionsType;
 use App\Repository\ActionsRepository;
@@ -19,6 +20,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ActionsController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_actions_index', methods: ['GET'])]
     public function index(ActionsRepository $actionsRepository): Response
     {
@@ -155,12 +158,7 @@ final class ActionsController extends AbstractController
     #[Route('/{id}', name: 'app_actions_delete', methods: ['POST'])]
     public function delete(Request $request, Actions $action, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$action->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($action);
-            $entityManager->flush();
-        }
-
-        return $this->redirectToRoute('app_actions_index', [], Response::HTTP_SEE_OTHER);
+        return $this->supprimerDesactive($request, $entityManager, $action, 'app_actions_inactif', $action->getLabel());
     }
 
     #[IsGranted('ROLE_ADMIN')]

@@ -128,4 +128,15 @@ class TypeSupport
         $this->dateDesactivation = $dateDesactivation;
         return $this;
     }
+
+    /** Nombre de données qui utilisent encore cet élément (bloque la suppression définitive). */
+    public function getNbUtilisations(): int
+    {
+        return $this->supportClients->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "support(s) client";
+    }
 }

@@ -1,3 +1,4 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Actions désactivées{% endblock %}
@@ -40,7 +41,7 @@
                         <input type="checkbox" name="ids[]" value="{{ action.id }}" class="bulk-row-check">
                     </td>
                     <td>{{ action.id }}</td>
-                    <td>{{ action.dateDesactivation ? action.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+                    <td>{{ action.dateDesactivation ? action.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                         {% for necessaire in action.necessaire %}
                             {{ necessaire.code }}{% if not loop.last %}, {% endif %}
@@ -54,6 +55,7 @@
                         {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('app_actions_edit', {'id': action.id}) }}">Modifier</a>
                         {% endif %}
+                        {{ suppr.bouton(action, 'app_actions_delete', action.label) }}
                     </td>
                 </tr>
             {% else %}

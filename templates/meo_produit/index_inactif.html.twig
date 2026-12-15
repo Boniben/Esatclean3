@@ -1,3 +1,4 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
 {% block title %}MeoProduit index{% endblock %}
@@ -59,7 +60,7 @@
                         <input type="checkbox" name="ids[]" value="{{ meo_produit.id }}" class="bulk-row-check">
                     </td>
                     <td>{{ meo_produit.id }}</td>
-                    <td>{{ meo_produit.dateDesactivation ? meo_produit.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+                    <td>{{ meo_produit.dateDesactivation ? meo_produit.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                     {{
                         (meo_produit.produit ? meo_produit.produit.code : '')
@@ -78,6 +79,7 @@
                         {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('app_meo_produit_edit', {'id': meo_produit.id}) }}">Modifier</a>
                         {% endif %}
+                        {{ suppr.bouton(meo_produit, 'app_meo_produit_delete', 'Mise en œuvre n°' ~ meo_produit.id) }}
                     </td>
                 </tr>
             {% else %}

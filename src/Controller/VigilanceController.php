@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Vigilance;
 use App\Form\VigilanceType;
 use App\Repository\VigilanceRepository;
@@ -16,6 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class VigilanceController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_vigilance_index', methods: ['GET'])]
     public function index(VigilanceRepository $vigilanceRepository): Response
     {
@@ -126,13 +129,48 @@ final class VigilanceController extends AbstractController
     {
         if ($this->isCsrfTokenValid('toggle_actif'.$vigilance->getId(), $request->getPayload()->getString('_token'))) {
             $vigilance->setActif(!$vigilance->isActif());
-            
-            // if needed, cascade disabling related vigilance_interventions could be added here
-            
+            $vigilance->setDateDesactivation($vigilance->isActif() ? null : new \DateTime());
             $entityManager->flush();
             $this->addFlash('success', 'Le statut a été mis à jour.');
         }
 
         return $this->redirectToRoute('app_vigilance_show', ['id' => $vigilance->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/{id}', name: 'app_vigilance_delete', methods: ['POST'])]
+    public function delete(Request $request, Vigilance $vigilance, EntityManagerInterface $entityManager): Response
+    {
+        return $this->supprimerDesactive($request, $entityManager, $vigilance, 'app_vigilance_inactif', (string) $vigilance->getDefinition());
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/bulk/reactivate', name: 'app_vigilance_bulk_reactivate', methods: ['POST'])]
+    public function bulkReactivate(Request $request, VigilanceRepository $vigilanceRepository, EntityManagerInterface $entityManager): Response
+    {
+        if (!$this->isCsrfTokenValid('bulk_reactivate_vigilance', $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'Jeton CSRF invalide.');
+            return $this->redirectToRoute('app_vigilance_inactif');
+        }
+
+        $ids = $request->getPayload()->all('ids');
+        $ids = array_filter(array_map('intval', is_array($ids) ? $ids : []));
+        if (empty($ids)) {
+            $this->addFlash('warning', 'Aucune vigilance sélectionnée.');
+            return $this->redirectToRoute('app_vigilance_inactif');
+        }
+
+        $count = 0;
+        foreach ($vigilanceRepository->findBy(['id' => $ids]) as $v) {
+            if (!$v->isActif()) {
+                $v->setActif(true);
+                $v->setDateDesactivation(null);
+                $count++;
+            }
+        }
+        $entityManager->flush();
+
+        $this->addFlash('success', sprintf('%d vigilance(s) réactivée(s).', $count));
+        return $this->redirectToRoute('app_vigilance_inactif');
     }
 }

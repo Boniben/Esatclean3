@@ -1,3 +1,4 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Contenants désactivés{% endblock %}
@@ -39,7 +40,7 @@
                         <input type="checkbox" name="ids[]" value="{{ contenant.id }}" class="bulk-row-check">
                     </td>
                     <td>{{ contenant.id }}</td>
-                    <td>{{ contenant.dateDesactivation ? contenant.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+                    <td>{{ contenant.dateDesactivation ? contenant.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                         <img src="{{ asset('PictoContenantPNG/' ~ contenant.id ~ '.png') }}" alt="Pictogramme {{ contenant.nom }}" style="max-height: 40px;">
                     </td>
@@ -50,6 +51,7 @@
                         {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('app_contenant_edit', {'id': contenant.id}) }}">Modifier</a>
                         {% endif %}
+                        {{ suppr.bouton(contenant, 'app_contenant_delete', contenant.nom) }}
                     </td>
                 </tr>
             {% else %}

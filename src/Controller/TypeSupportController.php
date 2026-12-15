@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\TypeSupport;
 use App\Form\TypeSupportType;
 use App\Repository\TypeSupportRepository;
@@ -16,6 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class TypeSupportController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_type_support_index', methods: ['GET'])]
     public function index(TypeSupportRepository $typeSupportRepository): Response
     {
@@ -105,11 +108,7 @@ final class TypeSupportController extends AbstractController
     #[Route('/{id}', name: 'app_type_support_delete', methods: ['POST'])]
     public function delete(Request $request, TypeSupport $typeSupport, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete' . $typeSupport->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($typeSupport);
-            $entityManager->flush();
-        }
-        return $this->redirectToRoute('app_type_support_index', [], Response::HTTP_SEE_OTHER);
+        return $this->supprimerDesactive($request, $entityManager, $typeSupport, 'app_type_support_inactif', (string) $typeSupport->getNom());
     }
 
     #[IsGranted('ROLE_ADMIN')]

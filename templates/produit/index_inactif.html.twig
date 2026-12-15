@@ -1,3 +1,4 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Produit index{% endblock %}
@@ -39,7 +40,7 @@
                         <input type="checkbox" name="ids[]" value="{{ produit.id }}" class="bulk-row-check">
                     </td>
                     <td>{{ produit.id }}</td>
-                    <td>{{ produit.dateDesactivation ? produit.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+                    <td>{{ produit.dateDesactivation ? produit.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>{{ produit.code }}</td>
                     <td>{{ produit.nom }}</td>
                     <td>{{ produit.couleur }}</td>
@@ -48,6 +49,7 @@
                         {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('app_produit_edit', {'id': produit.id}) }}">Modifier</a>
                         {% endif %}
+                        {{ suppr.bouton(produit, 'app_produit_delete', produit.nom) }}
                     </td>
                 </tr>
             {% else %}

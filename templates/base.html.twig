@@ -752,6 +752,10 @@
 			.header-user--moniteur .header-user__role { background:#dcfce7; color:#166534; }
 			.header-user--visiteur { padding:0.2rem 0.3rem; }
 			.header-user--visiteur .header-user__role { background:#e5e7eb; color:#374151; }
+			/* ── Bouton Supprimer des pages « éléments désactivés » ── */
+			.btn-suppr-gris { background:#e5e7eb; color:#4b5563; border:1px solid #d1d5db; }
+			.btn-suppr-gris:hover:not(:disabled) { background:#d1d5db; color:#1f2937; }
+			.btn-suppr-gris:disabled { opacity:.6; cursor:not-allowed; }
 			.fiche-incoherences ul { margin:0 0 1rem 1.1rem; padding:0; line-height:1.5; }
 		</style>
 	{% endblock %}

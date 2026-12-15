@@ -1,3 +1,4 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Types de support désactivés{% endblock %}
@@ -40,7 +41,7 @@
 					<td style="text-align:center;">
 						<input type="checkbox" name="ids[]" value="{{ t.id }}" class="bulk-row-check">
 					</td>
-					<td>{{ t.dateDesactivation ? t.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+					<td>{{ t.dateDesactivation ? t.dateDesactivation|date('d/m/Y') : '—' }}</td>
 					<td>{% if t.picto %}<img src="{{ asset('PictoTypeSupportPNG/' ~ t.picto) }}" alt="{{ t.nom }}" style="max-height: 40px;">{% else %}-{% endif %}</td>
 					<td>{{ t.nom }}</td>
 					<td>{{ t.description ?? '' }}</td>
@@ -50,6 +51,7 @@
 							{% if is_granted('ROLE_ADMIN') %}
 							<a href="{{ path('app_type_support_edit', {'id': t.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
 							{% endif %}
+							{{ suppr.bouton(t, 'app_type_support_delete', t.nom) }}
 						</div>
 					</td>
 				</tr>
