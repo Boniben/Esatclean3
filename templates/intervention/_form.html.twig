@@ -191,17 +191,17 @@
                 <div class="action-search-row">
                     <input type="text"
                            data-supp-inter-target="actionSearch"
-                           data-action="keydown->supp-inter#onActionSearchKeydown"
-                           placeholder="Rechercher une action..."
+                           data-action="input->supp-inter#onActionSearchInput keydown->supp-inter#onActionSearchKeydown"
+                           placeholder="Rechercher une tâche, un produit, un matériel, un support..."
                            class="action-search-input"
                            autocomplete="off">
                     <button type="button"
                             class="btn btn-primary action-search-btn"
                             data-action="click->supp-inter#onActionSearch">Rechercher</button>
                 </div>
+                <div data-supp-inter-target="filterChips" class="action-filter-chips"></div>
                 <div data-supp-inter-target="actionDropdown" class="action-dropdown" style="display:none"></div>
             </div>
-            <div data-supp-inter-target="filterChips" class="action-filter-chips"></div>
             <div data-supp-inter-target="actionsList" class="actions-list"></div>
         </div>
     </div>
@@ -772,6 +772,122 @@
 }
 .filter-list-item.active:hover {
     background: #2d4a70;
+}
+/* Recherche élargie : compteurs, filtres actifs, indice de correspondance */
+.filter-selects-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+}
+.filter-select-group .filter-list {
+    max-width: none;
+    max-height: 150px;
+}
+.filter-select-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.filter-select-count {
+    font-weight: 600;
+    font-size: 0.68rem;
+    color: #3d5a80;
+    background: #dce4ed;
+    border-radius: 8px;
+    padding: 0 6px;
+    letter-spacing: 0;
+}
+.filter-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+.filter-list-nom {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.filter-list-count {
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    color: #6b7280;
+}
+.filter-list-item.active .filter-list-count { color: #dce4ed; }
+.filter-list-empty {
+    padding: 6px 8px;
+    font-size: 0.78rem;
+    color: #999;
+    font-style: italic;
+}
+.filter-active-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.filter-active-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #555;
+}
+.filter-active-chip {
+    border: none;
+    border-radius: 12px;
+    background: #3d5a80;
+    color: #fff;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+.filter-active-chip:hover { background: #2d4a70; }
+.filter-reset-btn {
+    border: 1px solid #adb5bd;
+    border-radius: 12px;
+    background: #fff;
+    color: #555;
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    cursor: pointer;
+}
+.action-search-wrapper { max-width: none; }
+.action-search-row { max-width: 640px; }
+/* Les cartes s'affichent sous les filtres, dans le flux (plus en surimpression) */
+.action-dropdown {
+    position: relative;
+    top: auto;
+    width: auto;
+    max-width: none;
+    max-height: 440px;
+    border-top: 1px solid #ccc;
+    border-radius: 4px;
+    margin-bottom: 0.8rem;
+}
+.action-filter-chips {
+    margin-top: 0.6rem;
+}
+.action-dropdown-grid { padding-top: 8px; }
+.action-dropdown-head {
+    padding: 10px 40px 0 10px;
+    min-height: 24px;
+    font-size: 0.78rem;
+    color: #555;
+}
+.action-dropdown-picto-item {
+    display: flex;
+    flex-direction: column;
+    width: 146px;
+}
+.action-dropdown-match {
+    font-size: 0.68rem;
+    color: #3d5a80;
+    background: #dce4ed;
+    padding: 2px 4px;
+    margin-top: 2px;
+    border-radius: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* ── Champs vides : teinte pastel orange ──────────────────────────────────── */

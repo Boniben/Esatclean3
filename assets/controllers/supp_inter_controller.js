@@ -7,8 +7,8 @@ import { Controller } from '@hotwired/stimulus';
  * - Chargement AJAX des supports selon la zone sélectionnée
  * - Toggle sélection des supports (style tile-card)
  * - Drag-and-drop natif HTML5 pour réordonner les supports sélectionnés
- * - Barre de recherche pour ajouter des actions (tri starts-with en premier)
- * - Filtres par code de nécessaire (t.X, SUP.X, MAT.X, REU.X, ACC.X, CON.X)
+ * - Barre de recherche pour ajouter des actions : cherche dans la tâche, les nécessaires et le produit
+ * - Filtres par code (T, SUP, P = produit, MAT, REU, ACC, CON) qui ne montrent que les choix possibles
  * - Checkboxes pour associer chaque action aux supports sélectionnés
  * - Sérialisation JSON dans un champ hidden pour soumission au serveur
  */
@@ -295,55 +295,140 @@ export default class extends Controller {
         this.dragSrcId = null;
     }
 
-    // ─── Filtres par code de nécessaire ────────────────────────────────────────
+    // ─── Recherche + filtres (préselection) ────────────────────────────────────
+    //
+    // La barre cherche dans TOUT le contenu d'une action : tâche, support,
+    // matériel, réutilisable, accessoire, consommable et produit (nom + code).
+    // Plusieurs mots = tous doivent être trouvés (ex. « laver vitre »).
+    // Les listes de filtres ne montrent que les choix encore possibles, avec
+    // le nombre d'actions, et les cartes s'affichent dès qu'un filtre est choisi.
+
+    static GROUP_ORDER = ['T', 'SUP', 'P', 'MAT', 'REU', 'ACC', 'CON'];
+    static GROUP_LABELS = { T: 'Tâche', SUP: 'Support', P: 'Produit', MAT: 'Matériel', REU: 'Réutilisable', ACC: 'Accessoire', CON: 'Consommable' };
+    static DROPDOWN_LIMIT = 40;
+
+    _norm(str) {
+        return String(str || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    }
+
+    _prefix(code) {
+        return String(code).split('.')[0].toUpperCase();
+    }
+
+    /** Produit réel de l'action (hors « Pas de produit »), au format nécessaire. */
+    _produitOf(action) {
+        const m = action.meo;
+        if (!m || !m.produit_code || m.produit_code === 'P.00') return null;
+        return { code: m.produit_code, nom: m.produit_nom || m.produit_code, type_nom: 'produit' };
+    }
+
+    /** Tous les éléments filtrables d'une action : tâche + nécessaires + produit. */
+    _itemsOf(action) {
+        const items = [];
+        if (action.tache) items.push({ code: action.tache.code, nom: action.tache.nom, type_nom: 'tâche' });
+        (action.necessaires || []).forEach(n => items.push(n));
+        const p = this._produitOf(action);
+        if (p) items.push(p);
+        return items;
+    }
+
+    /** Nom lisible d'un code (tâche, nécessaire ou produit). */
+    _nomOf(code) {
+        for (const a of this.actionsValue) {
+            const found = this._itemsOf(a).find(i => i.code === code);
+            if (found) return found.nom || code;
+        }
+        return code;
+    }
+
+    _codesOf(action) {
+        return this._itemsOf(action).map(i => i.code);
+    }
+
+    _searchTerms() {
+        const q = this.hasActionSearchTarget ? this._norm(this.actionSearchTarget.value) : '';
+        return q ? q.split(/\s+/).filter(Boolean) : [];
+    }
+
+    /** Vrai si chaque mot recherché est présent quelque part dans l'action. */
+    _matchesSearch(action, terms) {
+        if (terms.length === 0) return true;
+        const hay = this._itemsOf(action).map(i => this._norm(i.nom) + ' ' + this._norm(i.code)).join(' | ');
+        return terms.every(t => hay.includes(t));
+    }
+
+    /** Vrai si l'action respecte les filtres actifs (en ignorant éventuellement un groupe). */
+    _matchesFilters(action, ignorePrefix = null) {
+        const codes = this._codesOf(action);
+        return this.activeFilters.every(fc => this._prefix(fc) === ignorePrefix || codes.includes(fc));
+    }
+
+    /** Actions pas encore ajoutées à la fiche. */
+    _availableActions() {
+        return this.actionsValue.filter(a => !this.addedActions.some(added => added.actionsId === a.id));
+    }
+
+    /** Actions qui correspondent à la recherche ET aux filtres. */
+    _getFilteredPool() {
+        const terms = this._searchTerms();
+        return this._availableActions().filter(a => this._matchesFilters(a) && this._matchesSearch(a, terms));
+    }
 
     /**
-     * Extrait tous les codes de nécessaires uniques depuis toutes les actions,
-     * groupés par prefix de code (t, SUP, MAT, REU, ACC, CON…).
-     * @returns {{ [prefix: string]: { label: string, items: Array<{code, nom}> } }}
+     * Groupes de filtres avec, pour chaque choix, le nombre d'actions encore
+     * possibles compte tenu de la recherche et des AUTRES filtres.
      */
     _buildNecessaireGroups() {
+        const terms = this._searchTerms();
+        const base = this._availableActions().filter(a => this._matchesSearch(a, terms));
         const groups = {};
 
-        this.actionsValue.forEach(action => {
-            // Tâche (typeId 4, stockée séparément)
-            if (action.tache) {
-                const code = action.tache.code;
-                const prefix = code.split('.')[0].toUpperCase();
-                if (!groups[prefix]) groups[prefix] = { label: 'Tâche', items: [] };
-                if (!groups[prefix].items.some(i => i.code === code)) {
-                    groups[prefix].items.push({ code, nom: action.tache.nom });
+        base.forEach(action => {
+            this._itemsOf(action).forEach(item => {
+                const prefix = this._prefix(item.code);
+                if (!groups[prefix]) {
+                    const fallback = item.type_nom ? item.type_nom.charAt(0).toUpperCase() + item.type_nom.slice(1) : prefix;
+                    groups[prefix] = { label: this.constructor.GROUP_LABELS[prefix] || fallback, counts: {} };
                 }
-            }
-            // Autres nécessaires
-            (action.necessaires || []).forEach(nec => {
-                const code = nec.code;
-                const prefix = code.split('.')[0].toUpperCase();
-                const label = nec.type_nom
-                    ? nec.type_nom.charAt(0).toUpperCase() + nec.type_nom.slice(1)
-                    : prefix;
-                if (!groups[prefix]) groups[prefix] = { label, items: [] };
-                if (!groups[prefix].items.some(i => i.code === code)) {
-                    groups[prefix].items.push({ code, nom: nec.nom || code });
-                }
+                if (!this._matchesFilters(action, prefix)) return;
+                const g = groups[prefix].counts;
+                if (!g[item.code]) g[item.code] = { code: item.code, nom: item.nom || item.code, count: 0 };
+                g[item.code].count++;
             });
         });
 
-        // Trier les items dans chaque groupe par numéro
-        Object.values(groups).forEach(group => {
-            group.items.sort((a, b) => {
-                const numA = parseInt(a.code.split('.')[1]) || 0;
-                const numB = parseInt(b.code.split('.')[1]) || 0;
-                return numA - numB;
-            });
+        // Un filtre actif reste toujours visible dans sa liste, même à 0
+        this.activeFilters.forEach(code => {
+            const g = groups[this._prefix(code)];
+            if (g && !g.counts[code]) g.counts[code] = { code, nom: this._nomOf(code), count: 0 };
         });
 
-        // Trier les groupes : T en premier, puis alphabétique
-        const orderedPrefixes = ['T', 'SUP', 'MAT', 'REU', 'ACC', 'CON'];
         const sorted = {};
-        orderedPrefixes.forEach(p => { if (groups[p]) sorted[p] = groups[p]; });
-        Object.entries(groups).forEach(([p, g]) => { if (!sorted[p]) sorted[p] = g; });
+        const order = this.constructor.GROUP_ORDER;
+        [...order, ...Object.keys(groups).filter(p => !order.includes(p))].forEach(p => {
+            if (!groups[p]) return;
+            const items = Object.values(groups[p].counts);
+            // Choix actif en premier, « pas de … » en dernier, puis ordre alphabétique
+            const rank = i => (this.activeFilters.includes(i.code) ? 0 : (/^pas d/i.test(i.nom) ? 2 : 1));
+            items.sort((a, b) => rank(a) - rank(b) || a.nom.localeCompare(b.nom, 'fr'));
+            sorted[p] = { label: groups[p].label, items };
+        });
         return sorted;
+    }
+
+    _toggleFilter(code) {
+        const prefix = this._prefix(code);
+        const wasActive = this.activeFilters.includes(code);
+        // Un seul choix par groupe
+        this.activeFilters = this.activeFilters.filter(c => this._prefix(c) !== prefix);
+        if (!wasActive) this.activeFilters.push(code);
+        this._refreshSearch();
+    }
+
+    clearFilters() {
+        this.activeFilters = [];
+        if (this.hasActionSearchTarget) this.actionSearchTarget.value = '';
+        this._refreshSearch();
     }
 
     renderFilterSelects() {
@@ -352,53 +437,73 @@ export default class extends Controller {
         container.innerHTML = '';
 
         const groups = this._buildNecessaireGroups();
-        if (Object.keys(groups).length === 0) return;
+
+        // Rappel des filtres actifs
+        if (this.activeFilters.length > 0) {
+            const bar = document.createElement('div');
+            bar.className = 'filter-active-bar';
+            const title = document.createElement('span');
+            title.className = 'filter-active-title';
+            title.textContent = 'Filtres :';
+            bar.appendChild(title);
+            this.activeFilters.forEach(code => {
+                const prefix = this._prefix(code);
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'filter-active-chip';
+                chip.title = 'Retirer ce filtre';
+                chip.textContent = (this.constructor.GROUP_LABELS[prefix] || prefix) + ' : ' + this._nomOf(code) + '  ✕';
+                chip.addEventListener('click', () => this._toggleFilter(code));
+                bar.appendChild(chip);
+            });
+            const reset = document.createElement('button');
+            reset.type = 'button';
+            reset.className = 'filter-reset-btn';
+            reset.textContent = 'Tout effacer';
+            reset.addEventListener('click', () => this.clearFilters());
+            bar.appendChild(reset);
+            container.appendChild(bar);
+        }
 
         const row = document.createElement('div');
         row.className = 'filter-selects-row';
 
         Object.entries(groups).forEach(([prefix, group]) => {
-            if (group.items.length === 0) return;
-
             const groupDiv = document.createElement('div');
             groupDiv.className = 'filter-select-group';
 
             const label = document.createElement('div');
             label.className = 'filter-select-label';
             label.textContent = group.label;
+            const nb = document.createElement('span');
+            nb.className = 'filter-select-count';
+            nb.textContent = group.items.length;
+            label.appendChild(nb);
             groupDiv.appendChild(label);
 
             const list = document.createElement('div');
             list.className = 'filter-list';
 
+            if (group.items.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'filter-list-empty';
+                empty.textContent = 'Aucun choix';
+                list.appendChild(empty);
+            }
+
             group.items.forEach(item => {
                 const itemEl = document.createElement('div');
                 itemEl.className = 'filter-list-item' + (this.activeFilters.includes(item.code) ? ' active' : '');
-                itemEl.textContent = item.nom;
                 itemEl.dataset.code = item.code;
-
-                itemEl.addEventListener('click', () => {
-                    const prefix = item.code.split('.')[0].toUpperCase();
-                    const wasActive = this.activeFilters.includes(item.code);
-
-                    // Un seul choix par groupe : on vide d'abord tous les codes du même préfixe
-                    this.activeFilters = this.activeFilters.filter(c => c.split('.')[0].toUpperCase() !== prefix);
-
-                    // Si l'item n'était pas actif, on le sélectionne
-                    if (!wasActive) {
-                        this.activeFilters.push(item.code);
-                    }
-
-                    // Re-rendre pour mettre à jour l'état visuel du groupe
-                    this.renderFilterSelects();
-
-                    // Mettre à jour le dropdown s'il est visible
-                    if (this.hasActionDropdownTarget && this.actionDropdownTarget.style.display !== 'none') {
-                        const query = this.hasActionSearchTarget ? this.actionSearchTarget.value.toLowerCase().trim() : '';
-                        this._applySearch(query);
-                    }
-                });
-
+                itemEl.title = item.nom;
+                const nom = document.createElement('span');
+                nom.className = 'filter-list-nom';
+                nom.textContent = item.nom;
+                const count = document.createElement('span');
+                count.className = 'filter-list-count';
+                count.textContent = item.count;
+                itemEl.append(nom, count);
+                itemEl.addEventListener('click', () => this._toggleFilter(item.code));
                 list.appendChild(itemEl);
             });
 
@@ -409,78 +514,79 @@ export default class extends Controller {
         container.appendChild(row);
     }
 
-    // ─── Pool filtré par chips actifs ──────────────────────────────────────────
-
-    /**
-     * Retourne les actions non encore ajoutées, filtrées par activeFilters.
-     * Logique : OR au sein d'un même prefix, AND entre prefixes différents.
-     */
-    _getFilteredPool() {
-        let pool = this.actionsValue.filter(a =>
-            !this.addedActions.some(added => added.actionsId === a.id)
-        );
-
-        if (this.activeFilters.length > 0) {
-            // Grouper les filtres actifs par prefix
-            const byPrefix = {};
-            this.activeFilters.forEach(code => {
-                const prefix = code.split('.')[0].toUpperCase();
-                if (!byPrefix[prefix]) byPrefix[prefix] = [];
-                byPrefix[prefix].push(code);
-            });
-
-            pool = pool.filter(a => {
-                // Codes disponibles dans l'action (tâche + nécessaires)
-                const codes = (a.necessaires || []).map(n => n.code);
-                if (a.tache) codes.push(a.tache.code);
-
-                // Pour chaque groupe de prefix : au moins un code du groupe doit matcher
-                return Object.values(byPrefix).every(groupCodes =>
-                    groupCodes.some(fc => codes.includes(fc))
-                );
-            });
-        }
-
-        return pool;
-    }
-
     // ─── Recherche d'actions ────────────────────────────────────────────────────
 
-    _applySearch(query) {
-        let filtered = this._getFilteredPool();
-
-        if (query) {
-            filtered = filtered.filter(a => a.label.toLowerCase().includes(query));
-            // Trier : starts-with en premier, puis alphabétique
-            filtered.sort((a, b) => {
-                const aS = a.label.toLowerCase().startsWith(query);
-                const bS = b.label.toLowerCase().startsWith(query);
-                if (aS && !bS) return -1;
-                if (!aS && bS) return 1;
-                return a.label.localeCompare(b.label, 'fr');
-            });
+    /** Met à jour filtres + cartes après une saisie ou un clic sur un filtre. */
+    _refreshSearch() {
+        this.renderFilterSelects();
+        if (this._searchTerms().length > 0 || this.activeFilters.length > 0) {
+            this._applySearch();
         } else {
-            filtered.sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+            this.hideDropdown();
         }
+    }
 
-        this.showDropdown(filtered);
+    _applySearch() {
+        const terms = this._searchTerms();
+        const filtered = this._getFilteredPool();
+        const q = terms.join(' ');
+
+        // Tâche qui commence par la recherche, puis tâche qui la contient, puis le reste
+        const score = a => {
+            const t = this._norm(a.tache ? a.tache.nom : a.label);
+            if (!q) return 2;
+            if (t.startsWith(q)) return 0;
+            if (terms.every(w => t.includes(w))) return 1;
+            return 2;
+        };
+        filtered.sort((a, b) => score(a) - score(b) || a.label.localeCompare(b.label, 'fr'));
+
+        this.showDropdown(filtered, terms);
     }
 
     onActionSearch() {
-        const query = this.hasActionSearchTarget ? this.actionSearchTarget.value.toLowerCase().trim() : '';
-        this._applySearch(query);
+        this._refreshSearch();
+    }
+
+    onActionSearchInput() {
+        this._refreshSearch();
     }
 
     onActionSearchKeydown(event) {
         if (event.key === 'Enter') {
             event.preventDefault();
-            this.onActionSearch();
+            this._refreshSearch();
+        } else if (event.key === 'Escape') {
+            this.hideDropdown();
         }
     }
 
-    showDropdown(actions) {
+    /** Où la recherche a été trouvée, quand ce n'est pas dans le nom de la tâche. */
+    _matchHint(action, terms) {
+        if (terms.length === 0) return '';
+        const tache = this._norm(action.tache ? action.tache.nom : action.label);
+        if (terms.every(t => tache.includes(t))) return '';
+        const hits = this._itemsOf(action)
+            .filter(i => i.type_nom !== 'tâche' && terms.some(t => (this._norm(i.nom) + ' ' + this._norm(i.code)).includes(t)));
+        if (hits.length === 0) return '';
+        const h = hits[0];
+        const lab = this.constructor.GROUP_LABELS[this._prefix(h.code)] || h.type_nom;
+        return lab + ' : ' + h.nom;
+    }
+
+    showDropdown(actions, terms = []) {
         const dropdown = this.actionDropdownTarget;
         dropdown.innerHTML = '';
+
+        const head = document.createElement('div');
+        head.className = 'action-dropdown-head';
+        const limit = this.constructor.DROPDOWN_LIMIT;
+        head.textContent = actions.length === 0
+            ? 'Aucune action trouvée'
+            : actions.length + (actions.length > 1 ? ' actions trouvées' : ' action trouvée')
+              + (actions.length > limit ? ' — ' + limit + ' affichées, affinez avec un filtre' : '')
+              + ' · cliquez une carte pour l\'ajouter';
+        dropdown.appendChild(head);
 
         // Bouton de fermeture (croix rouge en haut à droite)
         const closeBtn = document.createElement('button');
@@ -491,20 +597,22 @@ export default class extends Controller {
         closeBtn.addEventListener('click', () => this.hideDropdown());
         dropdown.appendChild(closeBtn);
 
-        if (actions.length === 0) {
-            const empty = document.createElement('div');
-            empty.className = 'action-dropdown-empty';
-            empty.textContent = 'Aucune action trouvée';
-            dropdown.appendChild(empty);
-        } else {
+        if (actions.length > 0) {
             const grid = document.createElement('div');
             grid.className = 'action-dropdown-grid';
 
-            actions.slice(0, 16).forEach(action => {
+            actions.slice(0, limit).forEach(action => {
                 const item = document.createElement('div');
                 item.className = 'action-dropdown-picto-item';
-                item.title = action.label;
+                item.title = this._itemsOf(action).filter(i => !/^pas d/i.test(i.nom)).map(i => i.nom).join(' · ');
                 item.appendChild(this._buildPictoCard(action));
+                const hint = this._matchHint(action, terms);
+                if (hint) {
+                    const h = document.createElement('div');
+                    h.className = 'action-dropdown-match';
+                    h.textContent = hint;
+                    item.appendChild(h);
+                }
                 item.addEventListener('click', () => {
                     this.addAction(action);
                 });
@@ -536,13 +644,10 @@ export default class extends Controller {
             orderPosition: newPos,
             frequence: '',
         });
-        // Vider la recherche et fermer le dropdown
-        if (this.hasActionSearchTarget) this.actionSearchTarget.value = '';
-        this.hideDropdown();
-        // Réinitialiser les filtres après sélection d'une action
-        this.activeFilters = [];
-        this.renderFilterSelects();
+        // On garde la recherche et les filtres : la carte ajoutée disparaît de la
+        // liste, et on peut enchaîner avec les autres actions de la préselection.
         this.renderActionsList();
+        this._refreshSearch();
         this.serialize();
     }
 
@@ -553,6 +658,12 @@ export default class extends Controller {
         this.addedActions.forEach((a, i) => { a.orderPosition = i + 1; });
         this.renderActionsList();
         this.serialize();
+        // L'action retirée redevient disponible dans la recherche
+        if (this.hasActionDropdownTarget && this.actionDropdownTarget.style.display !== 'none') {
+            this._refreshSearch();
+        } else {
+            this.renderFilterSelects();
+        }
     }
 
     toggleActionSupport(actionsId, position) {
