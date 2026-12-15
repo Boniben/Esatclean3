@@ -48,6 +48,12 @@ final class ContratController extends AbstractController
         $form = $this->createForm(ContratType::class, $contrat);
         $form->handleRequest($request);
 
+        if ($contrat->isClientDesactive()) {
+            $this->addFlash('danger', 'Ce client est désactivé : réactivez-le avant de lui ajouter un contrat.');
+
+            return $this->redirectToRoute('app_client_show', ['id' => $contrat->getSitesClient()->getClient()->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($contrat);
             $entityManager->flush();
@@ -109,6 +115,9 @@ final class ContratController extends AbstractController
                 $nb = $contrat->getInterventions()->count();
                 $this->addFlash('success', sprintf('Contrat « %s » désactivé%s.', $contrat->getNumero(),
                     $nb > 0 ? sprintf(' : ses %d fiche(s) d\'intervention sont archivées avec lui', $nb) : ''));
+            } elseif ($contrat->isClientDesactive()) {
+                $this->addFlash('danger', sprintf('Le client « %s » est désactivé : réactivez d\'abord le client.',
+                    $contrat->getSitesClient()->getClient()->getNom()));
             } else {
                 $contrat->setActif(true);
                 $contrat->setDateDesactivation(null);
@@ -137,16 +146,25 @@ final class ContratController extends AbstractController
         }
 
         $count = 0;
+        $bloques = 0;
         foreach ($contratRepository->findBy(['id' => $ids]) as $c) {
-            if (!$c->isActif()) {
-                $c->setActif(true);
-                $c->setDateDesactivation(null);
-                $count++;
+            if ($c->isActif()) {
+                continue;
             }
+            if ($c->isClientDesactive()) {
+                $bloques++;
+                continue;
+            }
+            $c->setActif(true);
+            $c->setDateDesactivation(null);
+            $count++;
         }
         $entityManager->flush();
 
         $this->addFlash('success', sprintf('%d contrat(s) réactivé(s).', $count));
+        if ($bloques > 0) {
+            $this->addFlash('warning', sprintf('%d contrat(s) non réactivé(s) : leur client est désactivé (réactivez d\'abord le client).', $bloques));
+        }
         return $this->redirectToRoute('app_contrat_inactif');
     }
 

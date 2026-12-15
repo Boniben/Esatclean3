@@ -27,6 +27,12 @@ class Client
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $picto = null;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    private ?bool $actif = true;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $dateDesactivation = null;
+
     public function __construct()
     {
         $this->sitesClients = new ArrayCollection();
@@ -89,5 +95,73 @@ class Client
         $this->picto = $picto;
 
         return $this;
+    }
+
+    public function isActif(): ?bool
+    {
+        return $this->actif;
+    }
+
+    public function setActif(bool $actif): static
+    {
+        $this->actif = $actif;
+
+        return $this;
+    }
+
+    public function getDateDesactivation(): ?\DateTimeInterface
+    {
+        return $this->dateDesactivation;
+    }
+
+    public function setDateDesactivation(?\DateTimeInterface $dateDesactivation): static
+    {
+        $this->dateDesactivation = $dateDesactivation;
+
+        return $this;
+    }
+
+    /** @return Contrat[] tous les contrats du client, tous sites confondus */
+    public function getContrats(): array
+    {
+        $contrats = [];
+        foreach ($this->sitesClients as $site) {
+            foreach ($site->getContrats() as $c) {
+                $contrats[] = $c;
+            }
+        }
+
+        return $contrats;
+    }
+
+    /** @return Intervention[] toutes les fiches du client (par contrat et par zone, sans doublon) */
+    public function getInterventions(): array
+    {
+        $fiches = [];
+        foreach ($this->sitesClients as $site) {
+            foreach ($site->getContrats() as $c) {
+                foreach ($c->getInterventions() as $f) {
+                    $fiches[spl_object_id($f)] = $f;
+                }
+            }
+            foreach ($site->getZonesClients() as $z) {
+                foreach ($z->getInterventions() as $f) {
+                    $fiches[spl_object_id($f)] = $f;
+                }
+            }
+        }
+
+        return array_values($fiches);
+    }
+
+    /** Nombre de sites (supprimés avec le client, ainsi que leurs zones, contrats et fiches). */
+    public function getNbUtilisations(): int
+    {
+        return $this->sitesClients->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return 'site(s)';
     }
 }

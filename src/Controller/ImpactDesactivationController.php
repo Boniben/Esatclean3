@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Actions;
+use App\Entity\Client;
 use App\Entity\Contenant;
 use App\Entity\Contrat;
 use App\Entity\MeoProduit;
@@ -39,6 +40,7 @@ final class ImpactDesactivationController extends AbstractController
         'type_support' => [TypeSupport::class, 'app_type_support', 'le type de support'],
         'vigilance'    => [Vigilance::class, 'app_vigilance', 'la vigilance'],
         'contrat'      => [Contrat::class, 'app_contrat', 'le contrat'],
+        'client'       => [Client::class, 'app_client', 'le client'],
     ];
 
     #[Route('/impact-desactivation/{type}/{id}', name: 'app_impact_desactivation', methods: ['GET'], requirements: ['id' => '\d+'])]

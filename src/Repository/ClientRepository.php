@@ -21,4 +21,16 @@ class ClientRepository extends ServiceEntityRepository
 
         return $this->findBy(['id' => array_column($result->fetchAllAssociative(), 'id')]);
     }
+
+    /** @return Client[] */
+    public function findAllActif(): array
+    {
+        return $this->findBy(['actif' => true], ['nom' => 'ASC']);
+    }
+
+    /** @return Client[] clients désactivés, les plus anciens d'abord */
+    public function findAllInactif(): array
+    {
+        return $this->findBy(['actif' => false], ['dateDesactivation' => 'ASC', 'nom' => 'ASC']);
+    }
 }
