@@ -1,10 +1,1 @@
-{% if is_granted('ROLE_ADMIN') %}
-<form method="post" action="{{ path('app_type_support_toggle_actif', {'id': type_support.id}) }}" style="display:inline;">
-    <input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ type_support.id) }}">
-    {% if type_support.actif %}
-        <button type="submit" class="btn btn-danger" onclick="return confirm('Désactiver ce type ? Il ne sera plus proposé pour les nouveaux ajouts (réactivable depuis « Éléments désactivés »).');">🗄️ Désactiver</button>
-    {% else %}
-        <button type="submit" class="btn btn-success" onclick="return confirm('Réactiver ce type ?');">↺ Réactiver</button>
-    {% endif %}
-</form>
-{% endif %}
+{{ include('_partials/bouton_desactivation.html.twig', {'element': type_support, 'type': 'type_support', 'prefixe': 'app_type_support'}) }}

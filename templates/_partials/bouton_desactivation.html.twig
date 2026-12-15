@@ -1,0 +1,17 @@
+{#
+  Bouton Désactiver / Réactiver commun à toutes les données de référence (admin seulement).
+  Paramètres : element, type (clé de la page d'impact : actions, produit, meo_produit, contenant,
+  moyen_dosage, necessaire, type_zone, type_support, vigilance), prefixe (ex. app_produit).
+  - Désactiver : ouvre la page « Impact de la désactivation », qui demande la validation.
+  - Réactiver : immédiat.
+#}
+{% if is_granted('ROLE_ADMIN') %}
+    {% if element.actif %}
+        <a href="{{ path('app_impact_desactivation', {'type': type, 'id': element.id}) }}" class="btn btn-danger">🗄️ Désactiver</a>
+    {% else %}
+        <form method="post" action="{{ path(prefixe ~ '_toggle_actif', {'id': element.id}) }}" style="display:inline;">
+            <input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ element.id) }}">
+            <button type="submit" class="btn btn-success" onclick="return confirm('Réactiver cet élément ?');">↺ Réactiver</button>
+        </form>
+    {% endif %}
+{% endif %}

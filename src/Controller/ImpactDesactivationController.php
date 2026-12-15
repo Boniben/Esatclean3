@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Actions;
+use App\Entity\Contenant;
+use App\Entity\MeoProduit;
+use App\Entity\MoyenDosage;
+use App\Entity\Necessaire;
+use App\Entity\Produit;
+use App\Entity\TypeSupport;
+use App\Entity\TypeZone;
+use App\Entity\Vigilance;
+use App\Service\ImpactDesactivation;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+/**
+ * Page « Impact de la désactivation » : affichée avant de désactiver une donnée de référence.
+ * Elle liste ce qui sera désactivé en cascade et les fiches dont le voyant passera au rouge,
+ * puis renvoie vers la route toggle-actif de la donnée pour valider.
+ */
+#[IsGranted('ROLE_ADMIN')]
+final class ImpactDesactivationController extends AbstractController
+{
+    /** type d'URL => [classe, préfixe des routes, libellé] */
+    private const TYPES = [
+        'actions'      => [Actions::class, 'app_actions', 'l\'action'],
+        'produit'      => [Produit::class, 'app_produit', 'le produit'],
+        'meo_produit'  => [MeoProduit::class, 'app_meo_produit', 'la mise en œuvre produit'],
+        'contenant'    => [Contenant::class, 'app_contenant', 'le contenant'],
+        'moyen_dosage' => [MoyenDosage::class, 'app_moyen_dosage', 'le moyen de dosage'],
+        'necessaire'   => [Necessaire::class, 'app_necessaire', 'le nécessaire'],
+        'type_zone'    => [TypeZone::class, 'app_type_zone', 'le type de zone'],
+        'type_support' => [TypeSupport::class, 'app_type_support', 'le type de support'],
+        'vigilance'    => [Vigilance::class, 'app_vigilance', 'la vigilance'],
+    ];
+
+    #[Route('/impact-desactivation/{type}/{id}', name: 'app_impact_desactivation', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function impact(string $type, int $id, EntityManagerInterface $em, ImpactDesactivation $impact): Response
+    {
+        if (!isset(self::TYPES[$type])) {
+            throw $this->createNotFoundException();
+        }
+        [$classe, $prefixe, $libelle] = self::TYPES[$type];
+        $element = $em->getRepository($classe)->find($id) ?? throw $this->createNotFoundException();
+
+        if (!$element->isActif()) {
+            $this->addFlash('info', 'Cet élément est déjà désactivé.');
+
+            return $this->redirectToRoute($prefixe.'_show', ['id' => $id]);
+        }
+
+        return $this->render('impact_desactivation/index.html.twig', [
+            'element'  => $element,
+            'nom'      => self::nom($element),
+            'libelle'  => $libelle,
+            'prefixe'  => $prefixe,
+            'impact'   => $impact->calculer($element),
+        ]);
+    }
+
+    public static function nom(object $e): string
+    {
+        return match (true) {
+            $e instanceof Actions    => $e->getLabel(),
+            $e instanceof MeoProduit => 'n°'.$e->getId().($e->getProduit() ? ' ('.$e->getProduit()->getNom().')' : ''),
+            $e instanceof Vigilance  => (string) $e->getDefinition(),
+            default                  => (string) $e->getNom(),
+        };
+    }
+}
