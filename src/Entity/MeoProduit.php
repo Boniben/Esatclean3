@@ -179,4 +179,15 @@ class MeoProduit
 
         return $this;
     }
+
+    /** Nombre de données qui utilisent encore cet élément (bloque la suppression définitive). */
+    public function getNbUtilisations(): int
+    {
+        return $this->actions->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "action(s)";
+    }
 }

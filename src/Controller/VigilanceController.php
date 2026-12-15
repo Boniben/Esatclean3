@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\SuppressionReferentiel;
 use App\Entity\Vigilance;
 use App\Form\VigilanceType;
 use App\Repository\VigilanceRepository;
@@ -139,33 +140,14 @@ final class VigilanceController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_vigilance_delete', methods: ['POST'])]
-    public function delete(Request $request, Vigilance $vigilance, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, Vigilance $vigilance, EntityManagerInterface $entityManager, SuppressionReferentiel $suppression): Response
     {
         // Une vigilance utilisée peut être supprimée : elle est retirée des fiches,
         // et chaque fiche concernée garde la mention derrière son voyant rouge.
-        $detacher = function (Vigilance $v) use ($entityManager): int {
-            $message = sprintf(
-                'La vigilance « %s »%s a été supprimée le %s : elle a été retirée de la fiche.',
-                $v->getDefinition(),
-                $v->getDateDesactivation() ? ' (désactivée le '.$v->getDateDesactivation()->format('d/m/Y').')' : '',
-                (new \DateTime())->format('d/m/Y')
-            );
-            $fiches = [];
-            foreach ($v->getVigilanceInterventions()->toArray() as $vi) {
-                $fiche = $vi->getIntervention();
-                if ($fiche && !isset($fiches[$fiche->getId()])) {
-                    $fiche->ajouterElementSupprime($message);
-                    $fiches[$fiche->getId()] = true;
-                }
-                $v->removeVigilanceIntervention($vi);
-                $fiche?->removeVigilanceIntervention($vi);
-                $entityManager->remove($vi);
-            }
+        $nom = (string) $vigilance->getDefinition();
 
-            return count($fiches);
-        };
-
-        return $this->supprimerDesactive($request, $entityManager, $vigilance, 'app_vigilance_inactif', (string) $vigilance->getDefinition(), $detacher);
+        return $this->supprimerDesactive($request, $entityManager, $vigilance, 'app_vigilance_inactif', $nom,
+            fn ($e) => $suppression->detacher($e, $nom));
     }
 
     #[IsGranted('ROLE_ADMIN')]

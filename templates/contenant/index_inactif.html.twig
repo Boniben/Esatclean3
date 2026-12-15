@@ -1,9 +1,12 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Contenants désactivés{% endblock %}
 
 {% block body %}
-    <h1>Contenants désactivés</h1>
+    <div class="page-header">
+        <h1>Contenants désactivés</h1>
+    </div>
 
     <form method="post" action="{{ path('app_contenant_bulk_reactivate') }}" id="bulk-reactivate-form">
         <input type="hidden" name="_token" value="{{ csrf_token('bulk_reactivate_contenant') }}">
@@ -39,17 +42,20 @@
                         <input type="checkbox" name="ids[]" value="{{ contenant.id }}" class="bulk-row-check">
                     </td>
                     <td>{{ contenant.id }}</td>
-                    <td>{{ contenant.dateDesactivation ? contenant.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+                    <td>{{ contenant.dateDesactivation ? contenant.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                         <img src="{{ asset('PictoContenantPNG/' ~ contenant.id ~ '.png') }}" alt="Pictogramme {{ contenant.nom }}" style="max-height: 40px;">
                     </td>
                     <td>{{ contenant.nom }}</td>
                     <td>{{ contenant.volumeEau }}</td>
                     <td>
-                        <a href="{{ path('app_contenant_show', {'id': contenant.id}) }}">Afficher</a>
+                        <div class="btn-group">
+                            <a href="{{ path('app_contenant_show', {'id': contenant.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
                         {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_contenant_edit', {'id': contenant.id}) }}">Modifier</a>
+                        <a href="{{ path('app_contenant_edit', {'id': contenant.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
                         {% endif %}
+                        {{ suppr.bouton(contenant, 'app_contenant_delete', contenant.nom) }}
+                        </div>
                     </td>
                 </tr>
             {% else %}

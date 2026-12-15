@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\SuppressionReferentiel;
 use App\Entity\MeoProduit;
 use App\Form\MeoProduitType;
 use App\Repository\MeoProduitRepository;
@@ -17,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class MeoProduitController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_meo_produit_index', methods: ['GET'])]
     public function index(Request $request, MeoProduitRepository $meoProduitRepository, ProduitRepository $produitRepository): Response
     {
@@ -99,14 +103,12 @@ final class MeoProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_meo_produit_delete', methods: ['POST'])]
-    public function delete(Request $request, MeoProduit $meoProduit, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, MeoProduit $meoProduit, EntityManagerInterface $entityManager, SuppressionReferentiel $suppression): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$meoProduit->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($meoProduit);
-            $entityManager->flush();
-        }
+        $nom = 'Mise en œuvre n°'.$meoProduit->getId();
 
-        return $this->redirectToRoute('app_meo_produit_index', [], Response::HTTP_SEE_OTHER);
+        return $this->supprimerDesactive($request, $entityManager, $meoProduit, 'app_meo_produit_inactif', $nom,
+            fn ($e) => $suppression->detacher($e, $nom));
     }
 
     #[IsGranted('ROLE_ADMIN')]

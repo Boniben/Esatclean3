@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\SuppressionReferentiel;
 use App\Entity\Necessaire;
 use App\Form\NecessaireType;
 use App\Repository\NecessaireRepository;
@@ -17,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class NecessaireController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_necessaire_index', methods: ['GET'])]
     public function index(NecessaireRepository $necessaireRepository): Response
     {
@@ -86,14 +90,12 @@ final class NecessaireController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_necessaire_delete', methods: ['POST'])]
-    public function delete(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager, SuppressionReferentiel $suppression): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$necessaire->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($necessaire);
-            $entityManager->flush();
-        }
+        $nom = (string) $necessaire->getNom();
 
-        return $this->redirectToRoute('app_necessaire_index', [], Response::HTTP_SEE_OTHER);
+        return $this->supprimerDesactive($request, $entityManager, $necessaire, 'app_necessaire_inactif', $nom,
+            fn ($e) => $suppression->detacher($e, $nom));
     }
 
     #[IsGranted('ROLE_ADMIN')]

@@ -46,7 +46,7 @@ trait SuppressionDesactiveTrait
                 $entityManager->remove($element);
                 $entityManager->flush();
                 $this->addFlash('success', sprintf('« %s » a été supprimé définitivement.', $nomElement)
-                    . ($nbDetaches > 0 ? sprintf(' Retiré de %d fiche(s) d\'intervention, qui passent au rouge.', $nbDetaches) : ''));
+                    . ($nbDetaches > 0 ? sprintf(' %d fiche(s) d\'intervention modifiée(s) : elles passent au rouge.', $nbDetaches) : ''));
             } catch (ForeignKeyConstraintViolationException) {
                 $this->addFlash('danger', sprintf('Impossible de supprimer « %s » : il est encore lié à d\'autres données.', $nomElement));
             }

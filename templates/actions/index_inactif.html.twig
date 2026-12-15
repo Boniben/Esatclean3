@@ -1,9 +1,12 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Actions désactivées{% endblock %}
 
 {% block body %}
-    <h1>Actions désactivées</h1>
+    <div class="page-header">
+        <h1>Actions désactivées</h1>
+    </div>
 
     <form method="post" action="{{ path('app_actions_bulk_reactivate') }}" id="bulk-reactivate-form">
         <input type="hidden" name="_token" value="{{ csrf_token('bulk_reactivate_actions') }}">
@@ -40,7 +43,7 @@
                         <input type="checkbox" name="ids[]" value="{{ action.id }}" class="bulk-row-check">
                     </td>
                     <td>{{ action.id }}</td>
-                    <td>{{ action.dateDesactivation ? action.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+                    <td>{{ action.dateDesactivation ? action.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                         {% for necessaire in action.necessaire %}
                             {{ necessaire.code }}{% if not loop.last %}, {% endif %}
@@ -50,10 +53,13 @@
                     <td>{{ action.meoProduit ? (action.meoProduit.contenant ? action.meoProduit.contenant.id : '0') : '-' }}</td>
                     <td>{{ action.meoProduit ? (action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : '0') : '-' }}</td>
                     <td>
-                        <a href="{{ path('app_actions_show', {'id': action.id}) }}">Afficher</a>
+                        <div class="btn-group">
+                            <a href="{{ path('app_actions_show', {'id': action.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
                         {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_actions_edit', {'id': action.id}) }}">Modifier</a>
+                        <a href="{{ path('app_actions_edit', {'id': action.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
                         {% endif %}
+                        {{ suppr.bouton(action, 'app_actions_delete', action.label) }}
+                        </div>
                     </td>
                 </tr>
             {% else %}
