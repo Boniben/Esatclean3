@@ -9,7 +9,9 @@
 
     <p style="font-size:1.05rem;">
         Vous allez désactiver {{ libelle }} <strong>« {{ nom }} »</strong>.
-        {% if impact.archive %}
+        {% if impact.archive and prefixe == 'app_client' %}
+            Il disparaîtra de la liste des clients et apparaîtra dans « Clients désactivés ». On ne pourra plus créer de fiche pour ce client.
+        {% elseif impact.archive %}
             On ne pourra plus créer de fiche sur ce contrat ; il apparaîtra dans « Contrats désactivés ».
         {% else %}
             Il ne sera plus proposé dans les nouvelles fiches et apparaîtra dans « Éléments désactivés ».
@@ -20,6 +22,16 @@
 
     {# ── Cascade ── #}
     {% set autres = impact.actions|filter(a => a != element) %}
+    {% if impact.contrats is not empty %}
+    <div class="form-card" style="margin-bottom:1rem;">
+        <h3 style="margin-top:0;">Sera aussi désactivé</h3>
+        <ul style="margin:0 0 0 1.2rem;">
+            <li>{{ impact.contrats|length }} contrat(s) actif(s) :
+                {% for c in impact.contrats %}{{ c.numero }} <span class="text-muted text-sm">({{ c.sitesClient.nom }})</span>{{ not loop.last ? ', ' }}{% endfor %}</li>
+        </ul>
+        <p class="text-muted text-sm" style="margin:.5rem 0 0;">Ils seront réactivés automatiquement si vous réactivez le client.</p>
+    </div>
+    {% endif %}
     {% if impact.meos is not empty or autres is not empty %}
     <div class="form-card" style="margin-bottom:1rem;">
         <h3 style="margin-top:0;">Sera aussi désactivé</h3>
@@ -40,7 +52,7 @@
     {% if nbFiches > 0 %}
         {% if impact.archive %}
         <div class="rappel-impact rappel-impact--gris">
-            <strong>🗄️ {{ nbFiches }} fiche(s) d'intervention seront archivées avec le contrat.</strong>
+            <strong>🗄️ {{ nbFiches }} fiche(s) d'intervention seront archivées avec {{ prefixe == 'app_client' ? 'ses contrats' : 'le contrat' }}.</strong>
             Elles restent consultables et imprimables (bandeau « Contrat désactivé »), mais sortent de la liste « Fiches à mettre à jour ».
         </div>
         {% else %}
@@ -90,7 +102,7 @@
             <button type="submit" class="btn btn-danger">🗄️ Valider la désactivation</button>
         </form>
         <a href="{{ path(prefixe ~ '_show', {'id': element.id}) }}" class="btn btn-secondary">Annuler</a>
-        <span class="text-muted text-sm">Réactivable à tout moment depuis « {{ impact.archive ? 'Contrats désactivés' : 'Éléments désactivés' }} ».</span>
+        <span class="text-muted text-sm">Réactivable à tout moment depuis « {{ prefixe == 'app_client' ? 'Clients désactivés' : (impact.archive ? 'Contrats désactivés' : 'Éléments désactivés') }} ».</span>
     </div>
 
     <style>

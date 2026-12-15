@@ -255,8 +255,15 @@
                 <div class="client-hero-card__photo--empty">👤</div>
             {% endif %}
         </div>
-        <div class="client-hero-card__title">{{ client.nom }}</div>
+        <div class="client-hero-card__title">{{ client.nom }} {{ include('_partials/statut_actif.html.twig', {'element': client}) }}</div>
     </div>
+
+    {% if not client.actif %}
+        <div class="bandeau-archive" style="text-align:center; margin-bottom:1rem;">
+            🗄️ Client désactivé{{ client.dateDesactivation ? ' le ' ~ client.dateDesactivation|date('d/m/Y') }} : ses contrats sont désactivés et ses fiches d'intervention archivées.
+            Il est visible dans « Clients désactivés ».
+        </div>
+    {% endif %}
 
     {% if app.user and is_granted('ROLE_ADMIN') %}
         <div class="btn-group" style="margin-bottom: 1.25rem; justify-content:center; display:flex;">
@@ -266,6 +273,7 @@
             {% if is_granted('ROLE_ADMIN') %}
             <a href="{{ path('app_client_edit', {'id': client.id}) }}" class="btn btn-secondary btn-sm">Modifier le client</a>
             {% endif %}
+            {{ include('_partials/bouton_desactivation.html.twig', {'element': client, 'type': 'client', 'prefixe': 'app_client'}) }}
         </div>
     {% endif %}
 
@@ -280,7 +288,7 @@
                         <a href="{{ path('app_zones_client_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Zone</a>
                         {% endif %}
                         {% if is_granted('ROLE_ADMIN') %}
-                            <a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Contrat</a>
+                            {% if client.actif %}<a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-sm">+ Contrat</a>{% endif %}
                             <a href="{{ path('app_sites_client_edit', {'id': site.id}) }}" class="btn btn-sm">✏️ Modifier le site</a>
                         {% endif %}
                     </div>
@@ -345,7 +353,7 @@
                         {% endif %}
                     </div>
                     <div class="resource-card__footer">
-                        {% if is_granted('ROLE_ADMIN') %}
+                        {% if is_granted('ROLE_ADMIN') and client.actif %}
                             <a href="{{ path('app_contrat_new', {'site_id': site.id}) }}" class="btn btn-primary btn-sm">+ Contrat</a>
                         {% elseif not app.user %}
                             <a href="{{ path('app_login') }}" class="btn btn-primary btn-sm">+ Contrat</a>
@@ -362,7 +370,7 @@
     {% endfor %}
 
     <div class="btn-group mt-3">
-        <a href="{{ path('app_client_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+        <a href="{{ path(client.actif ? 'app_client_index' : 'app_client_inactif') }}" class="btn btn-secondary">← Retour à la liste</a>
     </div>
 
 {% endblock %}

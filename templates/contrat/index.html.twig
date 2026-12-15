@@ -41,7 +41,7 @@
                     {% endfor %}
                 {% endfor %}
                 <tr class="ligne-client" data-nom="{{ c.nom|lower }}" style="cursor:pointer;" onclick="window.location='{{ path('app_contrat_index', {client: c.id}) }}'">
-                    <td><strong>🏢 {{ c.nom }}</strong></td>
+                    <td>{{ include('_partials/statut_actif.html.twig', {'element': c}) }} <strong>🏢 {{ c.nom }}</strong>{% if not c.actif %} <span class="text-muted text-sm">client désactivé</span>{% endif %}</td>
                     <td>{{ c.sitesClients|length }}</td>
                     <td>
                         {% if nbActifs > 0 %}
@@ -82,7 +82,7 @@
         </script>
     {% else %}
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-            <h2 style="margin:0;">🏢 {{ client.nom }}</h2>
+            <h2 style="margin:0;">🏢 {{ client.nom }} {{ include('_partials/statut_actif.html.twig', {'element': client}) }}</h2>
             <div style="display:flex; gap:8px;">
                 <a href="{{ path('app_client_show', {id: client.id}) }}" class="btn btn-secondary">👁️ Fiche client</a>
                 <a href="{{ path('app_contrat_index') }}" class="btn btn-secondary">↩ Tous les clients</a>
@@ -93,7 +93,7 @@
             <div style="background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 18px; margin-bottom:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
                     <strong style="font-size:1.05rem;">📍 {{ site.nom }}</strong>
-                    {% if is_granted('ROLE_ADMIN') %}
+                    {% if is_granted('ROLE_ADMIN') and client.actif %}
                         <a href="{{ path('app_contrat_new', {site_id: site.id}) }}" class="btn btn-success btn-sm">+ Contrat sur ce site</a>
                     {% endif %}
                 </div>

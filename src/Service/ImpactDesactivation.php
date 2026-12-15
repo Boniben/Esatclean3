@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Actions;
+use App\Entity\Client;
 use App\Entity\Contenant;
 use App\Entity\Contrat;
 use App\Entity\Intervention;
@@ -28,7 +29,8 @@ class ImpactDesactivation
      *   fiches: array<int, array{fiche: Intervention, raisons: string[]}>,
      *   nbZones: int,
      *   nbSupports: int,
-     *   archive: bool
+     *   archive: bool,
+     *   contrats: Contrat[]
      * }
      */
     public function calculer(object $element): array
@@ -77,6 +79,17 @@ class ImpactDesactivation
                 $noter($f, 'Fiche de ce contrat');
             }
         }
+        $contrats = [];
+        if ($element instanceof Client) {
+            foreach ($element->getContrats() as $c) {
+                if ($c->isActif()) {
+                    $contrats[] = $c;
+                    foreach ($c->getInterventions() as $f) {
+                        $noter($f, sprintf('Contrat « %s »', $c->getNumero()));
+                    }
+                }
+            }
+        }
         if ($element instanceof Vigilance) {
             foreach ($element->getVigilanceInterventions() as $vi) {
                 $noter($vi->getIntervention(), sprintf('Vigilance « %s »', $element->getDefinition()));
@@ -92,7 +105,9 @@ class ImpactDesactivation
             'nbZones'    => $element instanceof TypeZone ? $element->getZonesClients()->count() : 0,
             'nbSupports' => $element instanceof TypeSupport ? $element->getSupportClients()->count() : 0,
             // Contrat : ses fiches ne passent pas au rouge, elles sont archivées avec lui
-            'archive'    => $element instanceof Contrat,
+            'archive'    => $element instanceof Contrat || $element instanceof Client,
+            // Client : ses contrats actifs, désactivés avec lui
+            'contrats'   => $contrats,
         ];
     }
 

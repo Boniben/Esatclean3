@@ -5,9 +5,7 @@
 {% endblock %}
 
 {% block body %}
-	<div class="page-header">
-		<h1>Modifier le client</h1>
-	</div>
+	{{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier le client', 'element': client, 'type': 'client', 'prefixe': 'app_client', 'sous_titre': client.nom}) }}
 
 	{{ include('client/_form.html.twig', {'button_label': 'Enregistrer'}) }}
 
