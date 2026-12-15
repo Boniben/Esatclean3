@@ -1,0 +1,90 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Impact de la désactivation{% endblock %}
+
+{% block body %}
+    <div class="page-header">
+        <h1>⚠️ Impact de la désactivation</h1>
+    </div>
+
+    <p style="font-size:1.05rem;">
+        Vous allez désactiver {{ libelle }} <strong>« {{ nom }} »</strong>.
+        Il ne sera plus proposé dans les nouvelles fiches et apparaîtra dans « Éléments désactivés ».
+    </p>
+
+    {% set nbFiches = impact.fiches|length %}
+
+    {# ── Cascade ── #}
+    {% set autres = impact.actions|filter(a => a != element) %}
+    {% if impact.meos is not empty or autres is not empty %}
+    <div class="form-card" style="margin-bottom:1rem;">
+        <h3 style="margin-top:0;">Sera aussi désactivé</h3>
+        <ul style="margin:0 0 0 1.2rem;">
+            {% if impact.meos is not empty %}
+                <li>{{ impact.meos|length }} mise(s) en œuvre produit :
+                    {% for m in impact.meos %}n°{{ m.id }}{{ not loop.last ? ', ' }}{% endfor %}</li>
+            {% endif %}
+            {% if autres is not empty %}
+                <li>{{ autres|length }} action(s) :
+                    {% for a in autres %}{{ a.label }}{{ not loop.last ? ', ' }}{% endfor %}</li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {# ── Fiches ── #}
+    {% if nbFiches > 0 %}
+        <div class="rappel-impact rappel-impact--ko">
+            <strong>🔴 {{ nbFiches }} fiche(s) d'intervention passeront au rouge.</strong>
+            Il faudra les mettre à jour : l'élément désactivé en sera retiré à l'enregistrement.
+        </div>
+        <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Client / Site</th>
+                    <th>Zone</th>
+                    <th>Contrat</th>
+                    <th>Concerné</th>
+                    <th style="width:110px;">Fiche</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for ligne in impact.fiches %}
+                {% set f = ligne.fiche %}
+                {% set site = f.zonesClient ? f.zonesClient.sitesClient : null %}
+                <tr>
+                    <td><strong>{{ site and site.client ? site.client.nom : '—' }}</strong><br><span class="text-muted text-sm">{{ site ? site.nom : '' }}</span></td>
+                    <td>{{ f.zonesClient ? f.zonesClient.nom : '—' }}</td>
+                    <td>{{ f.contrat ? f.contrat.numero : '—' }}</td>
+                    <td>{% for r in ligne.raisons %}{{ r }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+                    <td><a href="{{ path('app_intervention_show', {'id': f.id}) }}" class="btn btn-secondary btn-sm" target="_blank">Voir ↗</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    {% else %}
+        <div class="rappel-impact rappel-impact--ok">
+            🟢 <strong>Aucune fiche d'intervention n'est impactée</strong> : aucun voyant ne passera au rouge.
+            {% if impact.nbZones > 0 %}<br>{{ impact.nbZones }} zone(s) client existante(s) utilisent ce type : elles le conservent.{% endif %}
+            {% if impact.nbSupports > 0 %}<br>{{ impact.nbSupports }} support(s) client existant(s) utilisent ce type : ils le conservent.{% endif %}
+        </div>
+    {% endif %}
+
+    {# ── Validation ── #}
+    <div class="form-card" style="margin-top:1.5rem; display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+        <form method="post" action="{{ path(prefixe ~ '_toggle_actif', {'id': element.id}) }}" style="display:inline;">
+            <input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ element.id) }}">
+            <button type="submit" class="btn btn-danger">🗄️ Valider la désactivation</button>
+        </form>
+        <a href="{{ path(prefixe ~ '_show', {'id': element.id}) }}" class="btn btn-secondary">Annuler</a>
+        <span class="text-muted text-sm">Réactivable à tout moment depuis « Éléments désactivés ».</span>
+    </div>
+
+    <style>
+        .rappel-impact { border-radius:6px; padding:.9rem 1.2rem; margin-bottom:1rem; border:1px solid; }
+        .rappel-impact--ok { background:#eaf7ee; border-color:#9fd8ae; color:#1c5e2c; }
+        .rappel-impact--ko { background:#fdecee; border-color:#f1a7b0; color:#7a1420; }
+    </style>
+{% endblock %}

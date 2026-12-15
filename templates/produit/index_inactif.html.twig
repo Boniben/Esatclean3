@@ -1,9 +1,12 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
-{% block title %}Produit index{% endblock %}
+{% block title %}Produits désactivés{% endblock %}
 
 {% block body %}
-    <h1>Produit index - Désactivés</h1>
+    <div class="page-header">
+        <h1>Produits désactivés</h1>
+    </div>
 
     <form method="post" action="{{ path('app_produit_bulk_reactivate') }}" id="bulk-reactivate-form">
         <input type="hidden" name="_token" value="{{ csrf_token('bulk_reactivate_produit') }}">
@@ -39,20 +42,23 @@
                         <input type="checkbox" name="ids[]" value="{{ produit.id }}" class="bulk-row-check">
                     </td>
                     <td>{{ produit.id }}</td>
-                    <td>{{ produit.dateDesactivation ? produit.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+                    <td>{{ produit.dateDesactivation ? produit.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>{{ produit.code }}</td>
                     <td>{{ produit.nom }}</td>
                     <td>{{ produit.couleur }}</td>
                     <td>
-                        <a href="{{ path('app_produit_show', {'id': produit.id}) }}">Afficher</a>
+                        <div class="btn-group">
+                            <a href="{{ path('app_produit_show', {'id': produit.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
                         {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_produit_edit', {'id': produit.id}) }}">Modifier</a>
+                        <a href="{{ path('app_produit_edit', {'id': produit.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
                         {% endif %}
+                        {{ suppr.bouton(produit, 'app_produit_delete', produit.nom) }}
+                        </div>
                     </td>
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="7">no records found</td>
+                    <td colspan="7">Aucun élément désactivé</td>
                 </tr>
             {% endfor %}
             </tbody>

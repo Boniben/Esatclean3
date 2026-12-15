@@ -127,4 +127,15 @@ class TypeZone
         $this->dateDesactivation = $dateDesactivation;
         return $this;
     }
+
+    /** Nombre de données qui utilisent encore cet élément (bloque la suppression définitive). */
+    public function getNbUtilisations(): int
+    {
+        return $this->zonesClients->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "zone(s) client";
+    }
 }

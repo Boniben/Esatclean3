@@ -53,6 +53,15 @@ class Intervention
     #[ORM\Column]
     private ?int $dureeMinute = null;
 
+    /**
+     * Éléments supprimés définitivement par l'admin alors qu'ils figuraient sur la fiche
+     * (ex. une vigilance). Affichés derrière le voyant rouge jusqu'à la prochaine mise à jour.
+     *
+     * @var string[]|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $elementsSupprimes = null;
+
     #[ORM\ManyToOne(inversedBy: 'interventions')]
     private ?Contrat $contrat = null;
 
@@ -342,6 +351,42 @@ class Intervention
     }
 
 
+    /** @return string[] */
+    public function getElementsSupprimes(): array
+    {
+        return $this->elementsSupprimes ?? [];
+    }
+
+    public function ajouterElementSupprime(string $message): static
+    {
+        $liste = $this->getElementsSupprimes();
+        $liste[] = $message;
+        $this->elementsSupprimes = $liste;
+
+        return $this;
+    }
+
+    public function viderElementsSupprimes(): static
+    {
+        $this->elementsSupprimes = null;
+
+        return $this;
+    }
+
+    /** @return Vigilance[] vigilances de la fiche qui ont été désactivées */
+    public function getVigilancesDesactivees(): array
+    {
+        $out = [];
+        foreach ($this->vigilanceInterventions as $vi) {
+            $v = $vi->getVigilance();
+            if ($v && !$v->isActif()) {
+                $out[] = $v;
+            }
+        }
+
+        return $out;
+    }
+
     /**
      * Liste des incohérences de la fiche, affichées derrière le voyant rouge.
      * Chaque entrée : ['type' => code, 'message' => texte lisible].
@@ -380,6 +425,18 @@ class Intervention
 
         foreach ($this->getActionsDesactivees() as $action) {
             $out[] = ['type' => 'action_desactivee', 'message' => sprintf('L\'action « %s » a été désactivée.', $action->getLabel())];
+        }
+
+        foreach ($this->getVigilancesDesactivees() as $v) {
+            $out[] = ['type' => 'vigilance_desactivee', 'message' => sprintf(
+                'La vigilance « %s » a été désactivée%s.',
+                $v->getDefinition(),
+                $v->getDateDesactivation() ? ' le ' . $v->getDateDesactivation()->format('d/m/Y') : ''
+            )];
+        }
+
+        foreach ($this->getElementsSupprimes() as $message) {
+            $out[] = ['type' => 'element_supprime', 'message' => $message];
         }
 
         if ($zone && $this->contrat && $zone->getSitesClient() && $this->contrat->getSitesClient()

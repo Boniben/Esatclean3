@@ -1,9 +1,12 @@
+{% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Nécessaires désactivés{% endblock %}
 
 {% block body %}
-    <h1>Nécessaires désactivés</h1>
+    <div class="page-header">
+        <h1>Nécessaires désactivés</h1>
+    </div>
 
     <form method="post" action="{{ path('app_necessaire_bulk_reactivate') }}" id="bulk-reactivate-form">
         <input type="hidden" name="_token" value="{{ csrf_token('bulk_reactivate_necessaire') }}">
@@ -39,15 +42,18 @@
                         <input type="checkbox" name="ids[]" value="{{ necessaire.id }}" class="bulk-row-check">
                     </td>
                     <td>{{ necessaire.id }}</td>
-                    <td>{{ necessaire.dateDesactivation ? necessaire.dateDesactivation|date('d/m/Y H:i') : '—' }}</td>
+                    <td>{{ necessaire.dateDesactivation ? necessaire.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>{{ necessaire.nom }}</td>
                     <td>{{ necessaire.code }}</td>
                     <td>{{ necessaire.typeNecessaire ? necessaire.typeNecessaire.nom : '' }}</td>
                     <td>
-                        <a href="{{ path('app_necessaire_show', {'id': necessaire.id}) }}">Afficher</a>
+                        <div class="btn-group">
+                            <a href="{{ path('app_necessaire_show', {'id': necessaire.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
                         {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_necessaire_edit', {'id': necessaire.id}) }}">Modifier</a>
+                        <a href="{{ path('app_necessaire_edit', {'id': necessaire.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
                         {% endif %}
+                        {{ suppr.bouton(necessaire, 'app_necessaire_delete', necessaire.nom) }}
+                        </div>
                     </td>
                 </tr>
             {% else %}

@@ -127,4 +127,15 @@ class Actions
         }
         return 'Action #' . $this->id;
     }
+
+    /** Nombre de données qui utilisent encore cet élément (bloque la suppression définitive). */
+    public function getNbUtilisations(): int
+    {
+        return $this->suppInterActions->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "fiche(s) d'intervention";
+    }
 }

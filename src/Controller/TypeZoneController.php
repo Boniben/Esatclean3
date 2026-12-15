@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\TypeZone;
 use App\Form\TypeZoneType;
 use App\Repository\TypeZoneRepository;
@@ -16,6 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class TypeZoneController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_type_zone_index', methods: ['GET'])]
     public function index(TypeZoneRepository $typeZoneRepository): Response
     {
@@ -106,11 +109,7 @@ final class TypeZoneController extends AbstractController
     #[Route('/{id}', name: 'app_type_zone_delete', methods: ['POST'])]
     public function delete(Request $request, TypeZone $typeZone, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete' . $typeZone->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($typeZone);
-            $entityManager->flush();
-        }
-        return $this->redirectToRoute('app_type_zone_index', [], Response::HTTP_SEE_OTHER);
+        return $this->supprimerDesactive($request, $entityManager, $typeZone, 'app_type_zone_inactif', (string) $typeZone->getNom());
     }
 
     #[IsGranted('ROLE_ADMIN')]

@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\SuppressionReferentiel;
 use App\Entity\Vigilance;
 use App\Form\VigilanceType;
 use App\Repository\VigilanceRepository;
@@ -139,9 +140,14 @@ final class VigilanceController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_vigilance_delete', methods: ['POST'])]
-    public function delete(Request $request, Vigilance $vigilance, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, Vigilance $vigilance, EntityManagerInterface $entityManager, SuppressionReferentiel $suppression): Response
     {
-        return $this->supprimerDesactive($request, $entityManager, $vigilance, 'app_vigilance_inactif', (string) $vigilance->getDefinition());
+        // Une vigilance utilisée peut être supprimée : elle est retirée des fiches,
+        // et chaque fiche concernée garde la mention derrière son voyant rouge.
+        $nom = (string) $vigilance->getDefinition();
+
+        return $this->supprimerDesactive($request, $entityManager, $vigilance, 'app_vigilance_inactif', $nom,
+            fn ($e) => $suppression->detacher($e, $nom));
     }
 
     #[IsGranted('ROLE_ADMIN')]

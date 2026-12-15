@@ -145,4 +145,15 @@ class Necessaire
         $consommable = $this->type_necessaire && mb_strtolower((string) $this->type_necessaire->getNom()) === 'consommable';
         return ($consommable ? '_' : '') . $this->code . '.png';
     }
+
+    /** Nombre de données qui utilisent encore cet élément (bloque la suppression définitive). */
+    public function getNbUtilisations(): int
+    {
+        return $this->actions->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "action(s)";
+    }
 }

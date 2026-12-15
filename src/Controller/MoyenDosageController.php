@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\SuppressionReferentiel;
 use App\Entity\MoyenDosage;
 use App\Form\MoyenDosageType;
 use App\Repository\MoyenDosageRepository;
@@ -16,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class MoyenDosageController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_moyen_dosage_index', methods: ['GET'])]
     public function index(MoyenDosageRepository $moyenDosageRepository): Response
     {
@@ -122,14 +126,12 @@ final class MoyenDosageController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_moyen_dosage_delete', methods: ['POST'])]
-    public function delete(Request $request, MoyenDosage $moyenDosage, EntityManagerInterface $entityManager): Response
+    public function delete(Request $request, MoyenDosage $moyenDosage, EntityManagerInterface $entityManager, SuppressionReferentiel $suppression): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$moyenDosage->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($moyenDosage);
-            $entityManager->flush();
-        }
+        $nom = (string) $moyenDosage->getNom();
 
-        return $this->redirectToRoute('app_moyen_dosage_index', [], Response::HTTP_SEE_OTHER);
+        return $this->supprimerDesactive($request, $entityManager, $moyenDosage, 'app_moyen_dosage_inactif', $nom,
+            fn ($e) => $suppression->detacher($e, $nom));
     }
 
     #[IsGranted('ROLE_ADMIN')]

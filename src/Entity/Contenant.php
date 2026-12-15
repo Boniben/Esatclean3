@@ -148,4 +148,15 @@ class Contenant
 
         return $this;
     }
+
+    /** Nombre de données qui utilisent encore cet élément (bloque la suppression définitive). */
+    public function getNbUtilisations(): int
+    {
+        return $this->meoProduits->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "mise(s) en œuvre de produit";
+    }
 }
