@@ -9,7 +9,11 @@
 
     <p style="font-size:1.05rem;">
         Vous allez désactiver {{ libelle }} <strong>« {{ nom }} »</strong>.
-        Il ne sera plus proposé dans les nouvelles fiches et apparaîtra dans « Éléments désactivés ».
+        {% if impact.archive %}
+            On ne pourra plus créer de fiche sur ce contrat ; il apparaîtra dans « Contrats désactivés ».
+        {% else %}
+            Il ne sera plus proposé dans les nouvelles fiches et apparaîtra dans « Éléments désactivés ».
+        {% endif %}
     </p>
 
     {% set nbFiches = impact.fiches|length %}
@@ -34,10 +38,17 @@
 
     {# ── Fiches ── #}
     {% if nbFiches > 0 %}
+        {% if impact.archive %}
+        <div class="rappel-impact rappel-impact--gris">
+            <strong>🗄️ {{ nbFiches }} fiche(s) d'intervention seront archivées avec le contrat.</strong>
+            Elles restent consultables et imprimables (bandeau « Contrat désactivé »), mais sortent de la liste « Fiches à mettre à jour ».
+        </div>
+        {% else %}
         <div class="rappel-impact rappel-impact--ko">
             <strong>🔴 {{ nbFiches }} fiche(s) d'intervention passeront au rouge.</strong>
             Il faudra les mettre à jour : l'élément désactivé en sera retiré à l'enregistrement.
         </div>
+        {% endif %}
         <div class="table-wrapper">
         <table>
             <thead>
@@ -66,7 +77,7 @@
         </div>
     {% else %}
         <div class="rappel-impact rappel-impact--ok">
-            🟢 <strong>Aucune fiche d'intervention n'est impactée</strong> : aucun voyant ne passera au rouge.
+            🟢 <strong>Aucune fiche d'intervention n'est impactée</strong>{{ impact.archive ? '.' : ' : aucun voyant ne passera au rouge.' }}
             {% if impact.nbZones > 0 %}<br>{{ impact.nbZones }} zone(s) client existante(s) utilisent ce type : elles le conservent.{% endif %}
             {% if impact.nbSupports > 0 %}<br>{{ impact.nbSupports }} support(s) client existant(s) utilisent ce type : ils le conservent.{% endif %}
         </div>
@@ -79,12 +90,13 @@
             <button type="submit" class="btn btn-danger">🗄️ Valider la désactivation</button>
         </form>
         <a href="{{ path(prefixe ~ '_show', {'id': element.id}) }}" class="btn btn-secondary">Annuler</a>
-        <span class="text-muted text-sm">Réactivable à tout moment depuis « Éléments désactivés ».</span>
+        <span class="text-muted text-sm">Réactivable à tout moment depuis « {{ impact.archive ? 'Contrats désactivés' : 'Éléments désactivés' }} ».</span>
     </div>
 
     <style>
         .rappel-impact { border-radius:6px; padding:.9rem 1.2rem; margin-bottom:1rem; border:1px solid; }
         .rappel-impact--ok { background:#eaf7ee; border-color:#9fd8ae; color:#1c5e2c; }
+        .rappel-impact--gris { background:#f1f3f5; border-color:#ced4da; color:#343a40; }
         .rappel-impact--ko { background:#fdecee; border-color:#f1a7b0; color:#7a1420; }
     </style>
 {% endblock %}

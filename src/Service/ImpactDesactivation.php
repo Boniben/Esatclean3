@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Actions;
 use App\Entity\Contenant;
+use App\Entity\Contrat;
 use App\Entity\Intervention;
 use App\Entity\MeoProduit;
 use App\Entity\MoyenDosage;
@@ -26,7 +27,8 @@ class ImpactDesactivation
      *   actions: Actions[],
      *   fiches: array<int, array{fiche: Intervention, raisons: string[]}>,
      *   nbZones: int,
-     *   nbSupports: int
+     *   nbSupports: int,
+     *   archive: bool
      * }
      */
     public function calculer(object $element): array
@@ -70,6 +72,11 @@ class ImpactDesactivation
                 $noter($sia->getSuppInter()?->getIntervention(), sprintf('Action « %s »', $a->getLabel()));
             }
         }
+        if ($element instanceof Contrat) {
+            foreach ($element->getInterventions() as $f) {
+                $noter($f, 'Fiche de ce contrat');
+            }
+        }
         if ($element instanceof Vigilance) {
             foreach ($element->getVigilanceInterventions() as $vi) {
                 $noter($vi->getIntervention(), sprintf('Vigilance « %s »', $element->getDefinition()));
@@ -84,6 +91,8 @@ class ImpactDesactivation
             'fiches'     => $fiches,
             'nbZones'    => $element instanceof TypeZone ? $element->getZonesClients()->count() : 0,
             'nbSupports' => $element instanceof TypeSupport ? $element->getSupportClients()->count() : 0,
+            // Contrat : ses fiches ne passent pas au rouge, elles sont archivées avec lui
+            'archive'    => $element instanceof Contrat,
         ];
     }
 

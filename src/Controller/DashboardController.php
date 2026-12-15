@@ -17,7 +17,7 @@ final class DashboardController extends AbstractController
         if($this->isGranted('ROLE_ADMIN')) {
             $nbACorriger = count(array_filter(
                 $interventionRepository->findAll(),
-                fn($i) => $i->getIncoherences() !== []
+                fn($i) => !$i->isContratDesactive() && $i->getIncoherences() !== []
             ));
             return $this->render('dashboard/admin_index.html.twig', [
                 'nbFichesACorriger' => $nbACorriger,

@@ -2,10 +2,12 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Contrat;
 use App\Entity\SitesClient;
 use App\Form\ContratType;
 use App\Repository\ClientRepository;
+use App\Repository\ContratRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/contrat')]
 final class ContratController extends AbstractController
 {
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_contrat_index', methods: ['GET'])]
     public function index(Request $request, ClientRepository $clientRepository): Response
     {
@@ -86,18 +90,73 @@ final class ContratController extends AbstractController
         ]);
     }
     #[IsGranted('ROLE_ADMIN')]
+    #[Route('/inactif', name: 'app_contrat_inactif', methods: ['GET'], priority: 10)]
+    public function indexInactif(ContratRepository $contratRepository): Response
+    {
+        return $this->render('contrat/index_inactif.html.twig', [
+            'contrats' => $contratRepository->findAllInactif(),
+        ]);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/{id}/toggle-actif', name: 'app_contrat_toggle_actif', methods: ['POST'])]
+    public function toggleActif(Request $request, Contrat $contrat, EntityManagerInterface $entityManager): Response
+    {
+        if ($this->isCsrfTokenValid('toggle_actif'.$contrat->getId(), $request->getPayload()->getString('_token'))) {
+            if ($contrat->isActif()) {
+                $contrat->setActif(false);
+                $contrat->setDateDesactivation(new \DateTime());
+                $nb = $contrat->getInterventions()->count();
+                $this->addFlash('success', sprintf('Contrat « %s » désactivé%s.', $contrat->getNumero(),
+                    $nb > 0 ? sprintf(' : ses %d fiche(s) d\'intervention sont archivées avec lui', $nb) : ''));
+            } else {
+                $contrat->setActif(true);
+                $contrat->setDateDesactivation(null);
+                $this->addFlash('success', sprintf('Contrat « %s » réactivé.', $contrat->getNumero()));
+            }
+            $entityManager->flush();
+        }
+
+        return $this->redirectToRoute('app_contrat_show', ['id' => $contrat->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/bulk/reactivate', name: 'app_contrat_bulk_reactivate', methods: ['POST'])]
+    public function bulkReactivate(Request $request, ContratRepository $contratRepository, EntityManagerInterface $entityManager): Response
+    {
+        if (!$this->isCsrfTokenValid('bulk_reactivate_contrat', $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'Jeton CSRF invalide.');
+            return $this->redirectToRoute('app_contrat_inactif');
+        }
+
+        $ids = $request->getPayload()->all('ids');
+        $ids = array_filter(array_map('intval', is_array($ids) ? $ids : []));
+        if (empty($ids)) {
+            $this->addFlash('warning', 'Aucun contrat sélectionné.');
+            return $this->redirectToRoute('app_contrat_inactif');
+        }
+
+        $count = 0;
+        foreach ($contratRepository->findBy(['id' => $ids]) as $c) {
+            if (!$c->isActif()) {
+                $c->setActif(true);
+                $c->setDateDesactivation(null);
+                $count++;
+            }
+        }
+        $entityManager->flush();
+
+        $this->addFlash('success', sprintf('%d contrat(s) réactivé(s).', $count));
+        return $this->redirectToRoute('app_contrat_inactif');
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}', name: 'app_contrat_delete', methods: ['POST'])]
     public function delete(Request $request, Contrat $contrat, EntityManagerInterface $entityManager): Response
     {
-        $clientId = $contrat->getSitesClient()->getClient()->getId();
-        if ($this->isCsrfTokenValid('delete' . $contrat->getId(), $request->getPayload()->getString('_token'))) {
-            $numero   = $contrat->getNumero();
-            $nbFiches = $contrat->getInterventions()->count();
-            // Les fiches du contrat (et leurs supports, plages, vigilances) sont supprimées en cascade.
-            $entityManager->remove($contrat);
-            $entityManager->flush();
-            $this->addFlash('success', sprintf('Contrat « %s » supprimé%s.', $numero, $nbFiches ? sprintf(' avec ses %d fiche(s) d\'intervention', $nbFiches) : ''));
-        }
-        return $this->redirectToRoute('app_client_show', ['id' => $clientId], Response::HTTP_SEE_OTHER);
+        // Comme les autres données : seul un contrat désactivé se supprime, depuis « Contrats désactivés ».
+        // Ses fiches d'intervention (et leurs supports, plages, vigilances) partent avec lui (cascade ORM).
+        return $this->supprimerDesactive($request, $entityManager, $contrat, 'app_contrat_inactif',
+            (string) $contrat->getNumero(), fn () => 0);
     }
 }

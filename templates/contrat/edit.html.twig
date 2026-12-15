@@ -4,11 +4,12 @@
 {% endblock %}
 
 {% block body %}
-	<h1>Modifier un contrat</h1>
+	<div class="page-header">
+		<h1>Modifier un contrat {{ include('contrat/_statut.html.twig') }}</h1>
+		{{ include('_partials/bouton_desactivation.html.twig', {'element': contrat, 'type': 'contrat', 'prefixe': 'app_contrat'}) }}
+	</div>
 
 	{{ include('contrat/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
 
-	<a href="{{ path('app_contrat_index') }}">Retour à la liste</a>
-
-	{{ include('contrat/_delete_form.html.twig') }}
+	<a href="{{ path('app_contrat_index', {'client': contrat.sitesClient.client.id}) }}" class="btn btn-secondary">← Retour aux contrats du client</a>
 {% endblock %}

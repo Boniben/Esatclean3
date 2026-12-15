@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Actions;
 use App\Entity\Contenant;
+use App\Entity\Contrat;
 use App\Entity\MeoProduit;
 use App\Entity\MoyenDosage;
 use App\Entity\Necessaire;
@@ -37,6 +38,7 @@ final class ImpactDesactivationController extends AbstractController
         'type_zone'    => [TypeZone::class, 'app_type_zone', 'le type de zone'],
         'type_support' => [TypeSupport::class, 'app_type_support', 'le type de support'],
         'vigilance'    => [Vigilance::class, 'app_vigilance', 'la vigilance'],
+        'contrat'      => [Contrat::class, 'app_contrat', 'le contrat'],
     ];
 
     #[Route('/impact-desactivation/{type}/{id}', name: 'app_impact_desactivation', methods: ['GET'], requirements: ['id' => '\d+'])]
@@ -69,6 +71,7 @@ final class ImpactDesactivationController extends AbstractController
             $e instanceof Actions    => $e->getLabel(),
             $e instanceof MeoProduit => 'n°'.$e->getId().($e->getProduit() ? ' ('.$e->getProduit()->getNom().')' : ''),
             $e instanceof Vigilance  => (string) $e->getDefinition(),
+            $e instanceof Contrat    => $e->getNumero().' ('.$e->getSitesClient()?->getClient()?->getNom().' – '.$e->getSitesClient()?->getNom().')',
             default                  => (string) $e->getNom(),
         };
     }

@@ -872,6 +872,12 @@
     </button>
 </div>
 
+{% if intervention.contratDesactive %}
+<div class="bandeau-archive no-print" style="max-width:980px; margin:0 auto 10px;">
+    🗄️ <strong>Contrat désactivé</strong>{{ intervention.contrat.dateDesactivation ? ' le ' ~ intervention.contrat.dateDesactivation|date('d/m/Y') }} :
+    cette fiche est archivée avec le contrat « {{ intervention.contrat.numero }} ».
+</div>
+{% endif %}
 <div class="fiche-wrap">
 
 {# ============================================================ #}

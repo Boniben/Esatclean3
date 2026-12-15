@@ -146,12 +146,16 @@ class InterventionType extends AbstractType
                         // Si un contrat est pré-rempli, afficher uniquement ce contrat
                         $qb->where('c.id = :contratId')
                            ->setParameter('contratId', $contrat->getId());
-                    } elseif ($sitesClient) {
-                        // Si un site est pré-rempli, filtrer par site
-                        $qb->where('c.sitesClient = :site')
-                           ->setParameter('site', $sitesClient);
+                    } else {
+                        // Contrats désactivés : plus de nouvelle fiche
+                        $qb->where('c.actif = true');
+                        if ($sitesClient) {
+                            // Si un site est pré-rempli, filtrer par site
+                            $qb->andWhere('c.sitesClient = :site')
+                               ->setParameter('site', $sitesClient);
+                        }
                     }
-                    // Pas de filtre sinon : on accepte tous les contrats (JS gère l'affichage)
+                    // Pas de filtre de site sinon : JS gère l'affichage
                     return $qb->orderBy('c.numero', 'ASC');
                 },
             ])
