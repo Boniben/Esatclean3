@@ -412,6 +412,7 @@ final class InterventionController extends AbstractController
         if ($mp = $action->getMeoProduit()) {
             $meo = [
                 'produit_code'      => $mp->getProduit()?->getCode(),
+                'produit_nom'       => $mp->getProduit()?->getNom(),
                 'produit_couleur'   => $mp->getProduit()?->getCouleur(),
                 'contenant_id'      => $mp->getContenant()?->getId(),
                 'volume_eau'        => $mp->getContenant()?->getVolumeEau(),
