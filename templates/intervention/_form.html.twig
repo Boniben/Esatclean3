@@ -214,19 +214,26 @@
 
             {# Sélecteur #}
             <div class="form-bloc-row">
-                <div class="vigil-select-row">
-                    <select id="es-dropdown" class="vigil-dropdown">
-                        <option value="">— Sélectionner un élément de sécurité —</option>
-                        {% for el in elementSecurites %}
-                            {% set labelNom = esNomMap is defined and esNomMap[el.nom] is defined ? esNomMap[el.nom] : el.nom %}
-                            <option value="{{ el.id }}"
-                                    data-nom="{{ labelNom }}"
-                                    data-picto="{{ el.picto ? el.picto : (el.id ~ '.png') }}">
-                                {{ labelNom }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                    <button type="button" class="btn btn-primary vigil-add-btn" onclick="esAdd()">Ajouter</button>
+                <div class="vigil-grid-tools">
+                    <span class="vigil-grid-hint">Cliquez sur un picto pour l'ajouter ou le retirer (6 maximum).</span>
+                </div>
+                <div class="vigil-grid es-grid" id="es-grid">
+                    {% for el in elementSecurites %}
+                        {% set labelNom = esNomMap is defined and esNomMap[el.nom] is defined ? esNomMap[el.nom] : el.nom %}
+                        {% set esPicto = el.picto ? el.picto : (el.id ~ '.png') %}
+                        <button type="button" class="vigil-tile"
+                                data-es-id="{{ el.id }}"
+                                data-nom="{{ labelNom }}"
+                                data-picto="{{ esPicto }}"
+                                title="{{ labelNom }}"
+                                aria-pressed="false"
+                                onclick="esToggle({{ el.id }})">
+                            <span class="vigil-tile-check">✓</span>
+                            <img src="{{ asset('PictoElementSecuritePNG/' ~ esPicto) }}"
+                                 alt="" class="vigil-tile-img" onerror="vigilTileImgError(this)">
+                            <span class="vigil-tile-label">{{ labelNom }}</span>
+                        </button>
+                    {% endfor %}
                 </div>
                 <div id="es-counter" style="display:none; font-size:12px; color:#666; margin-top:4px;">
                     <span id="es-count">0</span> / 6 élément(s)
@@ -1156,7 +1163,7 @@ function vigilToggle(id) {
         return;
     }
     if (_vigilSelected.length >= 5) { alert('Maximum 5 vigilances par intervention.'); return; }
-    var tile = document.querySelector('.vigil-tile[data-vigil-id="' + id + '"]');
+    var tile = document.querySelector('#vigil-grid .vigil-tile[data-vigil-id="' + id + '"]');
     if (!tile) return;
     _vigilSelected.push({
         id: id,
@@ -1182,7 +1189,7 @@ function vigilNormalize(str) {
 function vigilFilter(term) {
     var q = vigilNormalize(term).trim();
     var visible = 0;
-    document.querySelectorAll('.vigil-tile').forEach(function(tile) {
+    document.querySelectorAll('#vigil-grid .vigil-tile').forEach(function(tile) {
         var show = !q || vigilNormalize(tile.dataset.definition).indexOf(q) !== -1;
         tile.style.display = show ? '' : 'none';
         if (show) visible++;
@@ -1194,7 +1201,7 @@ function vigilFilter(term) {
 // Met à jour l'état des pictos : choisi (coché) ou grisé quand 5 sont déjà choisis
 function vigilSyncGrid() {
     var full = _vigilSelected.length >= 5;
-    document.querySelectorAll('.vigil-tile').forEach(function(tile) {
+    document.querySelectorAll('#vigil-grid .vigil-tile').forEach(function(tile) {
         var id = parseInt(tile.dataset.vigilId);
         var selected = _vigilSelected.some(function(v) { return v.id === id; });
         tile.classList.toggle('is-selected', selected);
@@ -1289,20 +1296,33 @@ if (document.readyState === 'loading') {
     esRender();
 }
 
-function esAdd() {
+// Clic sur un picto : ajoute l'élément de sécurité, ou le retire s'il est déjà choisi
+function esToggle(id) {
+    if (_esSelected.some(function(e) { return e.id === id; })) {
+        esRemove(id);
+        return;
+    }
     if (_esSelected.length >= 6) { alert('Maximum 6 éléments de sécurité par intervention.'); return; }
-    var sel = document.getElementById('es-dropdown');
-    var id = parseInt(sel.value);
-    if (!id) return;
-    if (_esSelected.some(function(e) { return e.id === id; })) return;
-    var opt = sel.options[sel.selectedIndex];
+    var tile = document.querySelector('#es-grid .vigil-tile[data-es-id="' + id + '"]');
+    if (!tile) return;
     _esSelected.push({
         id: id,
-        nom: opt.getAttribute('data-nom'),
-        picto: opt.getAttribute('data-picto')
+        nom: tile.dataset.nom,
+        picto: tile.dataset.picto
     });
-    sel.value = '';
     esRender();
+}
+
+// Met à jour l'état des pictos : choisi (coché) ou grisé quand 6 sont déjà choisis
+function esSyncGrid() {
+    var full = _esSelected.length >= 6;
+    document.querySelectorAll('#es-grid .vigil-tile').forEach(function(tile) {
+        var id = parseInt(tile.dataset.esId);
+        var selected = _esSelected.some(function(e) { return e.id === id; });
+        tile.classList.toggle('is-selected', selected);
+        tile.classList.toggle('is-disabled', full && !selected);
+        tile.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
 }
 
 function esRemove(id) {
@@ -1316,6 +1336,7 @@ function esRender() {
     var counter = document.getElementById('es-counter');
     var countEl = document.getElementById('es-count');
     rows.innerHTML = '';
+    esSyncGrid();
 
     if (_esSelected.length === 0) {
         list.style.display = 'none';
