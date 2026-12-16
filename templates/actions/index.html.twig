@@ -4,6 +4,12 @@
 {% block title %}Actions index{% endblock %}
 
 {% block body %}
+<style>
+    /* Boutons d'une ligne empilés (le tableau des actions est très large) */
+    .boutons-empiles .btn-group { flex-direction: column; align-items: stretch; gap: 4px; }
+    .boutons-empiles .btn-group .btn, .boutons-empiles .btn-group form { width: 100%; white-space: nowrap; }
+    .boutons-empiles .btn-group form .btn { width: 100%; }
+</style>
     <div style="margin-bottom: 20px;">
         <h1 style="text-align:center; margin:0 0 12px 0;">Actions</h1>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -143,7 +149,7 @@
                 <td>{{action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : '0'}}</td>
                 <td>
 
-                    {{ boutons_ligne(action, 'app_actions', 'actions') }}
+                    <div class="boutons-empiles">{{ boutons_ligne(action, 'app_actions', 'actions') }}</div>
 
                 </td>
 

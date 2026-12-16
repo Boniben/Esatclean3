@@ -2,98 +2,165 @@
 
 {% block title %}Action #{{ action.id }}{% endblock %}
 
+{#
+    Consultation d'une action : uniquement la carte (même dessin que la fiche).
+    Un clic sur une zone affiche à droite le détail de ce qu'elle contient.
+#}
+
 {% block body %}
     {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Action « ' ~ action.label ~ ' »', 'element': action, 'type': 'actions', 'prefixe': 'app_actions'}) }}
+    {{ include('actions/_carte_style.html.twig') }}
 
-    <div class="card mb-3">
-        <div class="card-header">
-            <h3>Produit (MEO)</h3>
-        </div>
-        <div class="card-body">
-            {% if action.meoProduit %}
-                <table class="table table-bordered">
-                    <tr>
-                        <th>Code Produit</th>
-                        <td>{{ action.meoProduit.produit ? action.meoProduit.produit.code : 'N/A' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Nom Produit</th>
-                        <td>{{ action.meoProduit.produit ? action.meoProduit.produit.nom : 'N/A' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Contenant</th>
-                        <td>{{ action.meoProduit.contenant ? action.meoProduit.contenant.id : 'N/A' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Moyen de Dosage</th>
-                        <td>{{ action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : 'N/A' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Volume Produit</th>
-                        <td>{{ action.meoProduit.volumeProduit ? action.meoProduit.volumeProduit : 'N/A' }}</td>
-                    </tr>
-                    <tr>
-                        <th>Temps de Contact</th>
-                        <td>{{ action.meoProduit.tempsContact ? action.meoProduit.tempsContact.id : 'N/A' }}</td>
-                    </tr>
-                </table>
-            {% else %}
-                <p class="text-muted">Aucun produit associé</p>
-            {% endif %}
-        </div>
-    </div>
+    {# Un nécessaire par type : 1 Matériel, 2 Réutilisable, 3 Accessoire, 4 Tâche, 5 Support, 6 Consommable #}
+    {% set nec = {} %}
+    {% for n in action.necessaire %}
+        {% if n.typeNecessaire %}{% set nec = nec|merge({('t' ~ n.typeNecessaire.id): n}) %}{% endif %}
+    {% endfor %}
 
-    <div class="card mb-3">
-        <div class="card-header">
-            <h3>Nécessaires</h3>
-        </div>
-        <div class="card-body">
-            {% if action.necessaire|length > 0 %}
-                <table class="table table-striped">
-                    <thead>
-                        <tr>
-                            <th>Code</th>
-                            <th>Nom</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for necessaire in action.necessaire %}
-                            <tr>
-                                <td>{{ necessaire.code }}</td>
-                                <td>{{ necessaire.nom }}</td>
-                            </tr>
+    {% set meo = action.meoProduit %}
+    {% set sansProduit = not meo or not meo.produit or meo.produit.code == 'P.00' %}
+    {% set couleur = '#ffffff' %}
+    {% if not sansProduit and meo.produit.couleur %}
+        {% set c = meo.produit.couleur|lower|trim %}
+        {% set couleurs = {
+            'vert': '#22c55e', 'green': '#22c55e', 'rouge': '#ef4444', 'red': '#ef4444',
+            'bleu': '#3b82f6', 'blue': '#3b82f6', 'jaune': '#f4d40b', 'yellow': '#f4d40b',
+            'orange': '#fb923c', 'violet': '#a855f7', 'purple': '#a855f7', 'rose': '#ec4899', 'pink': '#ec4899',
+            'noir': '#111827', 'black': '#111827', 'blanc': '#ffffff', 'white': '#ffffff',
+            'gris': '#9ca3af', 'gray': '#9ca3af', 'grey': '#9ca3af', 'marron': '#92400e', 'brown': '#92400e'
+        } %}
+        {% if c starts with '#' %}{% set couleur = c %}{% elseif couleurs[c] is defined %}{% set couleur = couleurs[c] %}{% endif %}
+    {% endif %}
+
+    {% macro picto(n) %}{% if n %}{{ asset('PictoNecessairePNG/' ~ (n.typeNecessaire.id == 6 ? '_' : '') ~ n.code ~ '.png') }}{% endif %}{% endmacro %}
+    {% macro dessin_meo(meo, couleur, sansProduit) %}
+        {% if sansProduit %}
+            <div class="meo-mini-aucun">Pas de produit</div>
+        {% else %}
+            <div class="meo-mini">
+                <div class="meo-mini-col" style="background:{{ couleur }};">
+                    {% if meo.contenant %}<img src="{{ asset('PictoContenantPNG/' ~ meo.contenant.id ~ '.png') }}" alt="" onerror="this.style.display='none'">{% endif %}
+                    <span style="font-weight:700;color:#111;">{{ meo.produit.code }}{% if meo.moyenDosage %}.{{ meo.moyenDosage.code }}{% endif %}</span>
+                </div>
+                <div class="meo-mini-col">
+                    <span style="color:#888;font-size:.8em;">Eau</span>
+                    <span style="font-weight:700;">{% if meo.contenant and meo.contenant.volumeEau is not null %}{{ meo.contenant.volumeEau }}{% if meo.contenant.uniteVolume %} {{ meo.contenant.uniteVolume.nom }}{% endif %}{% endif %}</span>
+                </div>
+                <div class="meo-mini-col">
+                    {% if meo.moyenDosage %}<img src="{{ asset('PictoMoyenDosagePNG/' ~ meo.moyenDosage.id ~ '.png') }}" alt="" onerror="this.style.display='none'">{% endif %}
+                </div>
+                <div class="meo-mini-col meo-bas-droite">
+                    <span style="font-weight:700;">{% if meo.volumeProduit is not null %}{{ meo.volumeProduit }}{% if meo.uniteVolume %} {{ meo.uniteVolume.nom }}{% endif %}{% endif %}</span>
+                    {% if meo.tempsContact %}<img src="{{ asset('PictoTempContactPNG/' ~ meo.tempsContact.id ~ '.png') }}" alt="" onerror="this.style.display='none'">{% endif %}
+                </div>
+            </div>
+        {% endif %}
+    {% endmacro %}
+
+    {% set zones = [
+        {id: '4', nom: 'Tâche'}, {id: '5', nom: 'Support'}, {id: '1', nom: 'Matériel'},
+        {id: '2', nom: 'Réutilisable'}, {id: '3', nom: 'Accessoire'}, {id: '6', nom: 'Consommable'}
+    ] %}
+
+    <div class="ac-layout" id="ac-consultation">
+        <div class="ac-left">
+            <p class="ac-hint">Cliquez sur une zone de la carte pour voir son détail.</p>
+
+            <div class="ac-zone ac-support{{ nec.t5 is defined ? ' is-filled' }}" data-zone="5" onclick="acVoir('5')" tabindex="0" role="button">
+                <span class="ac-vide">Support</span>
+                <span class="ac-plein">{% if nec.t5 is defined %}{{ nec.t5.nom }} <small>{{ nec.t5.code }}</small>{% endif %}</span>
+            </div>
+
+            <div class="ac-card">
+                <div class="ac-zone ac-tache-titre{{ nec.t4 is defined ? ' is-filled' }}" data-zone="4" onclick="acVoir('4')" tabindex="0" role="button">
+                    <span class="ac-vide">Tâche</span>
+                    <span class="ac-plein">{{ nec.t4.nom ?? '' }}</span>
+                </div>
+                <div class="ac-zone ac-tache-picto{{ nec.t4 is defined ? ' is-filled' }}" data-zone="4" onclick="acVoir('4')">
+                    <span class="ac-vide"></span>
+                    {% if nec.t4 is defined %}<img class="ac-plein" src="{{ _self.picto(nec.t4) }}" alt="" onerror="this.style.display='none'">{% endif %}
+                </div>
+                <div class="ac-bottom">
+                    <div class="ac-nec-grid">
+                        {% for z in [{id: '1', nom: 'Matériel'}, {id: '2', nom: 'Réutilisable'}, {id: '3', nom: 'Accessoire'}, {id: '6', nom: 'Consommable'}] %}
+                            {% set n = nec['t' ~ z.id] ?? null %}
+                            <div class="ac-zone ac-nec-cell{{ n ? ' is-filled' }}" data-zone="{{ z.id }}" onclick="acVoir('{{ z.id }}')" tabindex="0" role="button">
+                                <span class="ac-vide">{{ z.nom }}</span>
+                                {% if n %}<img class="ac-plein" src="{{ _self.picto(n) }}" alt="{{ n.nom }}" onerror="this.style.display='none'">{% endif %}
+                                <span class="ac-tag">{{ z.nom }}</span>
+                            </div>
                         {% endfor %}
-                    </tbody>
-                </table>
-            {% else %}
-                <p class="text-muted">Aucun nécessaire associé</p>
-            {% endif %}
+                    </div>
+                    <div class="ac-zone ac-meo{{ meo ? ' is-filled' }}" data-zone="produit" onclick="acVoir('produit')" tabindex="0" role="button">
+                        <span class="ac-vide">Produit</span>
+                        <div class="ac-plein">{% if meo %}{{ _self.dessin_meo(meo, couleur, sansProduit) }}{% endif %}</div>
+                        <span class="ac-tag">Produit</span>
+                    </div>
+                </div>
+            </div>
         </div>
-    </div>
 
-    <div class="card mb-3">
-        <div class="card-header">
-            <h3>Interventions</h3>
-        </div>
-        <div class="card-body">
-            {% set fiches = [] %}
-            {% for sia in action.suppInterActions %}
-                {% set inter = sia.suppInter ? sia.suppInter.intervention : null %}
-                {% if inter and inter not in fiches %}{% set fiches = fiches|merge([inter]) %}{% endif %}
-            {% endfor %}
-            {% if fiches|length > 0 %}
-                <ul>
-                    {% for inter in fiches %}
-                        <li><a href="{{ path('app_intervention_show', {id: inter.id}) }}">Fiche n°{{ inter.id }}{% if inter.zonesClient %} : {{ inter.zonesClient.sitesClient.client.nom }} – {{ inter.zonesClient.nom }}{% endif %}</a></li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <p class="text-muted">Aucune intervention associée</p>
-            {% endif %}
+        <div class="ac-right">
+            <div class="ac-panel">
+                <div class="ac-panel-head"><h3 class="ac-panel-title" id="ac-detail-titre">Détail</h3></div>
+
+                {% for z in zones %}
+                    {% set n = nec['t' ~ z.id] ?? null %}
+                    <div class="ac-detail" data-detail="{{ z.id }}" hidden>
+                        {% if n %}
+                            {% if z.id != '5' %}<img class="ac-detail-picto" src="{{ _self.picto(n) }}" alt="" onerror="this.style.display='none'">{% endif %}
+                            <div>
+                                <p class="ac-detail-nom">{{ n.nom }}</p>
+                                <span class="ac-detail-code">{{ n.code }}</span>
+                                <table><tr><th>Type</th><td>{{ n.typeNecessaire.nom }}</td></tr></table>
+                            </div>
+                        {% else %}
+                            <p class="ac-detail-vide">Rien de renseigné.</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <div class="ac-detail" data-detail="produit" hidden>
+                    {% if sansProduit %}
+                        <p class="ac-detail-vide">Pas de produit (P.00).</p>
+                    {% else %}
+                        <div class="ac-detail-meo">{{ _self.dessin_meo(meo, couleur, sansProduit) }}</div>
+                        <div>
+                            <p class="ac-detail-nom">{{ meo.produit.nom }}</p>
+                            <span class="ac-detail-code">{{ meo.produit.code }}{% if meo.moyenDosage %}.{{ meo.moyenDosage.code }}{% endif %}</span>
+                            <table>
+                                <tr><th>Contenant</th><td>
+                                    {% if meo.contenant %}<img src="{{ asset('PictoContenantPNG/' ~ meo.contenant.id ~ '.png') }}" alt="" onerror="this.style.display='none'">{{ meo.contenant.nom }}{% else %}—{% endif %}
+                                </td></tr>
+                                <tr><th>Eau</th><td>{% if meo.contenant and meo.contenant.volumeEau is not null %}{{ meo.contenant.volumeEau }}{% if meo.contenant.uniteVolume %} {{ meo.contenant.uniteVolume.nom }}{% endif %}{% else %}—{% endif %}</td></tr>
+                                <tr><th>Moyen de dosage</th><td>
+                                    {% if meo.moyenDosage %}<img src="{{ asset('PictoMoyenDosagePNG/' ~ meo.moyenDosage.id ~ '.png') }}" alt="" onerror="this.style.display='none'">{{ meo.moyenDosage.nom }} ({{ meo.moyenDosage.code }}){% else %}—{% endif %}
+                                </td></tr>
+                                <tr><th>Volume de produit</th><td>{% if meo.volumeProduit is not null %}{{ meo.volumeProduit }}{% if meo.uniteVolume %} {{ meo.uniteVolume.nom }}{% endif %}{% else %}—{% endif %}</td></tr>
+                                <tr><th>Temps de contact</th><td>
+                                    {% if meo.tempsContact %}<img src="{{ asset('PictoTempContactPNG/' ~ meo.tempsContact.id ~ '.png') }}" alt="" onerror="this.style.display='none'">{{ meo.tempsContact.tempsContact }} min{% else %}—{% endif %}
+                                </td></tr>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
         </div>
     </div>
 
     <div class="btn-group mt-3">
         <a href="{{ path('app_actions_index') }}" class="btn btn-secondary">← Retour à la liste</a>
     </div>
+
+    <script>
+        window.acVoir = function (zone) {
+            var noms = {'4': 'Tâche', '5': 'Support', '1': 'Matériel', '2': 'Réutilisable', '3': 'Accessoire', '6': 'Consommable', 'produit': 'Produit'};
+            var racine = document.getElementById('ac-consultation');
+            if (!racine) return;
+            racine.querySelectorAll('[data-detail]').forEach(function (d) { d.hidden = d.dataset.detail !== zone; });
+            racine.querySelectorAll('.ac-zone').forEach(function (z) { z.classList.toggle('is-active', z.dataset.zone === zone); });
+            document.getElementById('ac-detail-titre').textContent = noms[zone];
+        };
+        acVoir('4');
+    </script>
 {% endblock %}
