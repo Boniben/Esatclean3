@@ -1,46 +1,110 @@
 {% extends 'base.html.twig' %}
 {% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 
-{% block title %}Liste des sites
-{% endblock %}
+{% block title %}Sites{% endblock %}
+
+{% set pill = 'display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.82rem; font-weight:600;' %}
 
 {% block body %}
-	<div class="page-header">
-		<h1>Liste des sites</h1>
+	<div style="margin-bottom: 20px;">
+		<h1 style="text-align:center; margin:0 0 12px 0;">📍 Sites</h1>
 		{% if app.user and is_granted('ROLE_ADMIN') %}
-			<div class="btn-group">
-				<a href="{{ path('app_sites_client_inactif') }}" class="btn btn-secondary">🗄️ Sites désactivés ({{ nbInactifs }})</a>
-				<a href="{{ path('app_sites_client_new') }}" class="btn btn-primary">+ Ajouter un site</a>
+			<div style="display:flex; justify-content:flex-end; gap:8px;">
+				<a href="{{ path('app_sites_client_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;">Sites désactivés ({{ nbInactifs }})</a>
+				{% if client and client.actif %}
+					<a href="{{ path('app_sites_client_new', {'client_id': client.id}) }}" class="btn btn-success">+ Ajouter un site</a>
+				{% endif %}
 			</div>
 		{% endif %}
 	</div>
 
-	<div class="table-wrapper">
-		<table>
+	{% if not client %}
+		<p class="text-muted text-sm" style="margin:0 0 10px 0;">Cliquez sur un client pour administrer ses sites.</p>
+		<input type="search" id="client-filtre" placeholder="🔍 Filtrer les clients…" style="width:100%; max-width:420px; margin-bottom:12px; padding:10px 14px; border-radius:8px; border:1.5px solid #bdd3f0;">
+		<table class="table" id="clients-sites">
 			<thead>
 				<tr>
-					<th>Nom</th>
 					<th>Client</th>
-					<th>Actions</th>
+					<th>Sites</th>
+					<th style="width:170px;"></th>
 				</tr>
 			</thead>
 			<tbody>
-				{% for site in sites_clients %}
-					<tr>
-						<td>
-							{{ include('_partials/statut_actif.html.twig', {'element': site}) }} <a href="{{ path('app_sites_client_show', {'id': site.id}) }}">{{ site.nom }}</a>
-						</td>
-						<td><a href="{{ path('app_client_show', {'id': site.client.id}) }}">{{ site.client.nom }}</a></td>
-						<td>
-						{{ boutons_ligne(site, 'app_sites_client', 'sites_client') }}
-						</td>
-					</tr>
-				{% else %}
-					<tr>
-						<td colspan="3">Aucun site trouvé</td>
-					</tr>
-				{% endfor %}
+			{% for c in clients %}
+				{% set nbActifs = c.sitesClients|filter(s => s.actif)|length %}
+				{% set nbDesactives = c.sitesClients|length - nbActifs %}
+				<tr class="ligne-client" data-nom="{{ c.nom|lower }}" style="cursor:pointer;" onclick="window.location='{{ path('app_sites_client_index', {client: c.id}) }}'">
+					<td>{{ include('_partials/statut_actif.html.twig', {'element': c}) }} <strong>🏢 {{ c.nom }}</strong>{% if not c.actif %} <span class="text-muted text-sm">client désactivé</span>{% endif %}</td>
+					<td>
+						{% if nbActifs > 0 %}
+							<span style="{{ pill }} background:#dcfce7; color:#166534; border:1px solid #bbf7d0;"><span class="contrat-statut contrat-statut--actif"></span> {{ nbActifs }} actif{{ nbActifs > 1 ? 's' }}</span>
+						{% elseif nbDesactives == 0 %}
+							<span class="text-muted text-sm">Aucun site</span>
+						{% endif %}
+						{% if nbDesactives > 0 %}
+							<span style="{{ pill }} margin-left:4px; background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0;"><span class="contrat-statut contrat-statut--inactif"></span> {{ nbDesactives }} désactivé{{ nbDesactives > 1 ? 's' }}</span>
+						{% endif %}
+					</td>
+					<td><a href="{{ path('app_sites_client_index', {client: c.id}) }}" class="btn btn-primary btn-sm">📍 Voir les sites</a></td>
+				</tr>
+			{% else %}
+				<tr><td colspan="3">Aucun client.</td></tr>
+			{% endfor %}
 			</tbody>
 		</table>
-	</div>
+		<script>
+		(function () {
+			var champ = document.getElementById('client-filtre');
+			if (!champ) return;
+			var norm = function (t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+			champ.addEventListener('input', function () {
+				var q = norm(champ.value.trim());
+				document.querySelectorAll('#clients-sites .ligne-client').forEach(function (tr) {
+					tr.style.display = norm(tr.dataset.nom).indexOf(q) === -1 ? 'none' : '';
+				});
+			});
+			champ.focus();
+		})();
+		</script>
+	{% else %}
+		{% set sites = client.sitesClients|filter(s => s.actif) %}
+		{% set nbDesactives = client.sitesClients|length - sites|length %}
+		<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+			<h2 style="margin:0;">🏢 {{ client.nom }} {{ include('_partials/statut_actif.html.twig', {'element': client}) }}</h2>
+			<div style="display:flex; gap:8px;">
+				<a href="{{ path('app_client_show', {id: client.id}) }}" class="btn btn-secondary">👁️ Fiche client</a>
+				<a href="{{ path('app_sites_client_index') }}" class="btn btn-secondary">↩ Tous les clients</a>
+			</div>
+		</div>
+
+		<div class="table-wrapper">
+			<table>
+				<thead>
+					<tr>
+						<th>Site</th>
+						<th>Zones</th>
+						<th>Contrats actifs</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for site in sites %}
+						<tr>
+							<td>{{ include('_partials/statut_actif.html.twig', {'element': site}) }} <a href="{{ path('app_sites_client_show', {'id': site.id}) }}"><strong>{{ site.nom }}</strong></a></td>
+							<td>{{ site.zonesClients|length }}</td>
+							<td>{{ site.contrats|filter(c => c.actif)|length }}</td>
+							<td>{{ boutons_ligne(site, 'app_sites_client', 'sites_client') }}</td>
+						</tr>
+					{% else %}
+						<tr>
+							<td colspan="4">Aucun site actif pour ce client.</td>
+						</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+		</div>
+		{% if nbDesactives > 0 %}
+			<p class="text-muted text-sm" style="margin-top:8px;">{{ nbDesactives }} site(s) désactivé(s) pour ce client : voir « Sites désactivés ».</p>
+		{% endif %}
+	{% endif %}
 {% endblock %}

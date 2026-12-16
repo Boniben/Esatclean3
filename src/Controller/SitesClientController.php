@@ -6,6 +6,7 @@ use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Client;
 use App\Entity\SitesClient;
 use App\Form\SitesClientType;
+use App\Repository\ClientRepository;
 use App\Repository\SitesClientRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -94,14 +95,22 @@ final class SitesClientController extends AbstractController
         return $this->redirectToRoute('app_sites_client_inactif');
     }
 
+    /**
+     * Sans paramètre : liste des clients (filtre + clic). Avec ?client=ID : les sites actifs de ce client.
+     */
     #[Route(name: 'app_sites_client_index', methods: ['GET'])]
-    public function index(SitesClientRepository $sitesClientRepository): Response
+    public function index(Request $request, SitesClientRepository $sitesClientRepository, ClientRepository $clientRepository): Response
     {
+        $clientId = $request->query->getInt('client');
+        $client = $clientId ? $clientRepository->find($clientId) : null;
+
         return $this->render('sites_client/index.html.twig', [
-            'sites_clients' => $sitesClientRepository->findAllActif(),
-            'nbInactifs'    => $sitesClientRepository->count(['actif' => false]),
+            'clients'    => $client ? [] : $clientRepository->findBy([], ['nom' => 'ASC']),
+            'client'     => $client,
+            'nbInactifs' => $sitesClientRepository->count(['actif' => false]),
         ]);
     }
+
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/new/{client_id}', name: 'app_sites_client_new', methods: ['GET', 'POST'], defaults: ['client_id' => null])]
     public function new(Request $request, EntityManagerInterface $entityManager, ?int $client_id = null): Response
