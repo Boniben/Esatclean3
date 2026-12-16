@@ -499,9 +499,19 @@
     align-items: start;
 }
 
-/* Pages de cartes : 9 cartes = 3 lignes de 3, espacées verticalement */
+/* Pages de cartes : 9 cartes = 3 lignes de 3, espacées verticalement.
+   Le bloc des 3 lignes est centré entre le haut de la feuille et le pied de page ;
+   une page incomplète garde les mêmes emplacements (lignes du haut d'abord). */
+.fiche-page--cartes {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
 .fiche-page--cartes .fi-cards-grid {
-    row-gap: 28px;
+    row-gap: 36px;
+    margin-bottom: 0;
+    height: calc(3 * 378px + 2 * 36px);
+    align-content: start;
 }
 
 /* Carte : rectangle portrait — 3 lignes fixes */
