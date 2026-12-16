@@ -9,6 +9,26 @@
    ============================================================ */
 * { box-sizing: border-box; }
 
+/* La règle « mobile » du site (base.html.twig, max-width 768px) transforme les
+   tableaux en cartes empilées. Elle se déclenche aussi à l'IMPRESSION (largeur
+   de feuille ≈ 768px) : on rétablit ici le rendu tableau pour toute la fiche. */
+.fiche-wrap table { display: table; }
+.fiche-wrap thead { display: table-header-group; }
+.fiche-wrap tbody { display: table-row-group; }
+.fiche-wrap colgroup { display: table-column-group; }
+.fiche-wrap col { display: table-column; }
+.fiche-wrap tr {
+    display: table-row;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+}
+.fiche-wrap td,
+.fiche-wrap th {
+    display: table-cell;
+    justify-content: initial;
+}
+
 .fiche-wrap {
     font-family: Arial, sans-serif;
     font-size: 10px;
@@ -821,9 +841,11 @@
     .fiche-wrap {
         width: 980px !important;
         max-width: none !important;
-        margin: 0 !important;
+        margin: 0 auto !important;
         padding: 0 !important;
-        zoom: 0.81; /* 980px × 0.81 ≈ 794px = largeur A4 */
+        /* 980px × 0.78 ≈ 764px : tient dans la largeur imprimable (≤ 768px constatés
+           sur l'imprimante de l'ESAT, d'où le déclenchement de la règle mobile). */
+        zoom: 0.78;
     }
 
     /* Chaque fiche = une page A4. On laisse la largeur naturelle 980px, le zoom du wrap fait le reste. */
@@ -840,10 +862,11 @@
         page-break-after: auto;
     }
 
-    /* Hauteur fixe = une feuille A4 (1386px × 0.81 ≈ 1123px = 297mm), légèrement
-       réduite pour éviter qu'un arrondi ne crée une page blanche. */
+    /* Même feuille qu'à l'écran (980 × 1386px) moins une marge de sécurité :
+       ×0.78 ≈ 1076px, tient sur un A4 même si l'imprimante impose ~5mm de marge. */
     .fiche-page {
-        height: 1384px !important;
+        height: 1380px !important;
+        margin: 0 auto !important;
     }
 
     /* Forcer l'impression des couleurs de fond (cases bleues, couleurs produits, badges) */
