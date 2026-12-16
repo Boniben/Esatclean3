@@ -516,14 +516,14 @@
 .fi-vig-header { min-height: 46px; }
 .fi-giro { height: 32px; width: auto; object-fit: contain; }
 
-/* Supports + flèches : 4 colonnes, occupent le bas de la page 1 */
+/* Supports + flèches : 4 colonnes × 5 lignes = 20 supports, occupent le bas de la page 1 */
 .fiche-page--p1 > .fi-supports { flex: 1 1 auto; min-height: 0; }
 .fi-supports {
     border: 1px solid #555;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: minmax(0, 1fr);
-    grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr));
 }
 .fi-supports-item {
     display: flex;
@@ -1236,9 +1236,9 @@
 
     </div>{# /fi-schema-row #}
 
-    {# ---- BLOC 4 : SUPPORTS + FLÈCHES (bas de page, à la place des cartes) ---- #}
+    {# ---- BLOC 4 : SUPPORTS + FLÈCHES (bas de page, à la place des cartes, 20 max) ---- #}
     <div class="fi-supports">
-        {% for si in sortedSuppInters|slice(0, 16) %}
+        {% for si in sortedSuppInters|slice(0, 20) %}
             {% set sc = si.supportClient %}
             <div class="fi-supports-item">
                 <div class="fi-supports-picto">
