@@ -1,11 +1,13 @@
 {% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
-{% block title %}Necessaire index{% endblock %}
+{% block title %}Nécessaires{% endblock %}
+
+{% set pill = 'display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.82rem; font-weight:600;' %}
 
 {% block body %}
     <div style="margin-bottom: 20px;">
-        <h1 style="text-align:center; margin:0 0 12px 0;">Nécessaires</h1>
+        <h1 style="text-align:center; margin:0 0 12px 0;">🧰 Nécessaires</h1>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
             <a href="{{ path('app_necessaire_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;font-size:16px;padding:10px 20px;">Éléments désactivés</a>
             {% if is_granted('ROLE_ADMIN') %}
@@ -14,40 +16,88 @@
         </div>
     </div>
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Picto</th>
-                <th>Nom</th>
-                <th>Code</th>
-                <th>Type</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for necessaire in necessaires %}
-            {% set fname = (necessaire.typeNecessaire and necessaire.typeNecessaire.nom|lower == 'consommable')
-                ? '_' ~ necessaire.code
-                : necessaire.code %}
-            <tr>
-                <td style="width:48px;">
-                    <img src="{{ asset('PictoNecessairePNG/' ~ fname ~ '.png') }}"
-                         alt="{{ necessaire.nom }}"
-                         style="width:40px;height:40px;object-fit:contain;"
-                         onerror="this.style.display='none'">
-                </td>
-                <td>{{ necessaire.nom }}</td>
-                <td>{{ necessaire.code }}</td>
-                <td>{{ necessaire.typeNecessaire ? necessaire.typeNecessaire.nom : '' }}</td>
-                <td>
-                    {{ boutons_ligne(necessaire, 'app_necessaire', 'necessaire') }}
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="5">no records found</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    {% if choix == '' %}
+        <p class="text-muted text-sm" style="margin:0 0 10px 0;">Choisissez un type pour voir ses nécessaires.</p>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Nécessaires actifs</th>
+                    <th style="width:200px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for t in types %}
+                {% set n = compte[t.id] ?? 0 %}
+                <tr style="cursor:pointer;" onclick="window.location='{{ path('app_necessaire_index', {type: t.id}) }}'">
+                    <td><strong>{{ t.nom }}</strong>{% if t.obligatoire %} <span class="text-muted text-sm">(obligatoire)</span>{% endif %}</td>
+                    <td><span style="{{ pill }} background:#dbeafe; color:#1e40af; border:1px solid #bfdbfe;">{{ n }}</span></td>
+                    <td><a href="{{ path('app_necessaire_index', {type: t.id}) }}" class="btn btn-primary btn-sm">🧰 Voir les nécessaires</a></td>
+                </tr>
+            {% endfor %}
+            {% if compte['aucun'] > 0 %}
+                <tr style="cursor:pointer;" onclick="window.location='{{ path('app_necessaire_index', {type: 'aucun'}) }}'">
+                    <td><em>Sans type</em></td>
+                    <td><span style="{{ pill }} background:#fef3c7; color:#92400e; border:1px solid #fde68a;">{{ compte['aucun'] }}</span></td>
+                    <td><a href="{{ path('app_necessaire_index', {type: 'aucun'}) }}" class="btn btn-primary btn-sm">🧰 Voir les nécessaires</a></td>
+                </tr>
+            {% endif %}
+            </tbody>
+        </table>
+    {% else %}
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+            <h2 style="margin:0;">{{ type ? type.nom : 'Sans type' }} <span class="text-muted text-sm" style="font-weight:400;">({{ necessaires|length }})</span></h2>
+            <a href="{{ path('app_necessaire_index') }}" class="btn btn-secondary">↩ Tous les types</a>
+        </div>
+
+        <input type="search" id="necessaire-filtre" placeholder="🔍 Filtrer par nom ou code…" style="width:100%; max-width:420px; margin-bottom:12px; padding:10px 14px; border-radius:8px; border:1.5px solid #bdd3f0;">
+
+        <table class="table" id="liste-necessaires">
+            <thead>
+                <tr>
+                    <th>Picto</th>
+                    <th>Nom</th>
+                    <th>Code</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for necessaire in necessaires %}
+                {% set fname = (necessaire.typeNecessaire and necessaire.typeNecessaire.nom|lower == 'consommable')
+                    ? '_' ~ necessaire.code
+                    : necessaire.code %}
+                <tr class="ligne-necessaire" data-texte="{{ (necessaire.nom ~ ' ' ~ necessaire.code)|lower }}">
+                    <td style="width:48px;">
+                        <img src="{{ asset('PictoNecessairePNG/' ~ fname ~ '.png') }}"
+                             alt="{{ necessaire.nom }}"
+                             style="width:40px;height:40px;object-fit:contain;"
+                             onerror="this.style.display='none'">
+                    </td>
+                    <td>{{ necessaire.nom }}</td>
+                    <td>{{ necessaire.code }}</td>
+                    <td>
+                        {{ boutons_ligne(necessaire, 'app_necessaire', 'necessaire') }}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="4">Aucun nécessaire actif de ce type.</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <script>
+        (function () {
+            var champ = document.getElementById('necessaire-filtre');
+            if (!champ) return;
+            var norm = function (t) { return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+            champ.addEventListener('input', function () {
+                var q = norm(champ.value.trim());
+                document.querySelectorAll('#liste-necessaires .ligne-necessaire').forEach(function (tr) {
+                    tr.style.display = norm(tr.dataset.texte).indexOf(q) === -1 ? 'none' : '';
+                });
+            });
+        })();
+        </script>
+    {% endif %}
 {% endblock %}

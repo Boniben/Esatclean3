@@ -7,6 +7,7 @@ use App\Service\SuppressionReferentiel;
 use App\Entity\Necessaire;
 use App\Form\NecessaireType;
 use App\Repository\NecessaireRepository;
+use App\Repository\TypeNecessaireRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -23,11 +24,40 @@ final class NecessaireController extends AbstractController
 
     use SuppressionDesactiveTrait;
 
+    /**
+     * Sans paramètre : choix du type (avec le nombre de nécessaires actifs de chacun).
+     * ?type=ID : les nécessaires actifs de ce type ; ?type=aucun : ceux sans type.
+     */
     #[Route(name: 'app_necessaire_index', methods: ['GET'])]
-    public function index(NecessaireRepository $necessaireRepository): Response
+    public function index(Request $request, NecessaireRepository $necessaireRepository, TypeNecessaireRepository $typeRepository): Response
     {
+        $actifs = $necessaireRepository->findAllActif();
+        $types = $typeRepository->findBy([], ['nom' => 'ASC']);
+
+        $compte = ['aucun' => 0];
+        foreach ($actifs as $n) {
+            $cle = $n->getTypeNecessaire()?->getId() ?? 'aucun';
+            $compte[$cle] = ($compte[$cle] ?? 0) + 1;
+        }
+
+        $choix = $request->query->getString('type');
+        $type = null;
+        $necessaires = [];
+        if ($choix !== '') {
+            $type = $choix === 'aucun' ? null : $typeRepository->find((int) $choix);
+            if ($choix !== 'aucun' && !$type) {
+                return $this->redirectToRoute('app_necessaire_index');
+            }
+            $necessaires = array_values(array_filter($actifs, fn ($n) => $n->getTypeNecessaire() === $type));
+            usort($necessaires, fn ($a, $b) => strcasecmp((string) $a->getNom(), (string) $b->getNom()));
+        }
+
         return $this->render('necessaire/index.html.twig', [
-            'necessaires' => $necessaireRepository->findAllActif(),
+            'types'       => $types,
+            'compte'      => $compte,
+            'choix'       => $choix,
+            'type'        => $type,
+            'necessaires' => $necessaires,
         ]);
     }
 
