@@ -6,8 +6,11 @@ use App\Repository\NecessaireRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity(repositoryClass: NecessaireRepository::class)]
+// Le picto est rangé sous le nom du code : deux nécessaires ne peuvent pas partager un code.
+#[UniqueEntity(fields: ['code'], message: 'Ce code est déjà utilisé par un autre nécessaire.')]
 class Necessaire
 {
     #[ORM\Id]

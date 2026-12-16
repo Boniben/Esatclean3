@@ -11,7 +11,7 @@
         <div style="display:flex; justify-content:flex-end; gap:8px;">
             <a href="{{ path('app_necessaire_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;font-size:16px;padding:10px 20px;">Éléments désactivés</a>
             {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_necessaire_new') }}" class="btn btn-success">+ Ajouter un nécessaire</a>
+            <a href="{{ path('app_necessaire_new', type ? {type: type.id} : {}) }}" class="btn btn-success">+ Ajouter un nécessaire</a>
             {% endif %}
         </div>
     </div>

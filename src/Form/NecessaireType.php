@@ -16,14 +16,16 @@ class NecessaireType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('nom')
-            ->add('code', null, ['help' => 'Le picto est enregistré sous ce code (ex. ACC.01.png).', 'help_attr' => ['class' => 'text-muted text-sm']])
+            // Ordre de saisie : 1) type (cases cliquables) 2) code pré-rempli 3) nom et picto
             ->add('type_necessaire', EntityType::class, [
                 'class' => TypeNecessaire::class,
                 'choice_label' => 'nom',
                 'label' => 'Type',
-                'placeholder' => 'Sélectionner un type',
+                'expanded' => true,
+                'query_builder' => fn ($r) => $r->createQueryBuilder('t')->orderBy('t.id', 'ASC'),
             ])
+            ->add('code', null, ['label' => 'Code'])
+            ->add('nom')
             // Les actions qui utilisent ce nécessaire se choisissent depuis la fiche de l'action.
             ->add('pictoFile', FileType::class, [
                 'mapped' => false,

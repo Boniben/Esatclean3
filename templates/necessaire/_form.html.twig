@@ -1,27 +1,84 @@
-{{ form_start(form, {'attr': {'enctype': 'multipart/form-data'}}) }}
-<div class="form-card" style="max-width:500px;">
+{% set icones = {'materiel': '🧹', 'reutilisable': '♻️', 'accessoire': '🧤', 'tache': '✋', 'support': '🪟', 'consommable': '🧻'} %}
+{% set nouveau = necessaire.id is null %}
+<style>
+    .nf-etape { margin-bottom: 1.4rem; }
+    .nf-etape-titre { font-weight: 700; color: #3d5a80; margin: 0 0 .6rem; font-size: 1rem; }
+    .nf-etape-titre span { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #3d5a80; color: #fff; font-size: .85rem; margin-right: .4rem; }
+    .nf-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .nf-type { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 10px; border: 2px solid #d5dce6; border-radius: 10px; background: #fff; cursor: pointer; text-align: center; transition: background .12s, border-color .12s, box-shadow .12s; }
+    .nf-type:hover { background: #f1f5fb; border-color: #9fb3cf; }
+    .nf-type:focus-within { outline: none; }
+    .nf-type input { position: absolute; opacity: 0; pointer-events: none; }
+    .nf-type:has(input:checked) { background: #dbe7f7; border-color: #3d5a80; box-shadow: 0 0 0 2px #3d5a80; }
+    .nf-type:has(input:checked)::after { content: '✓'; position: absolute; top: 6px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #3d5a80; color: #fff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .nf-type:has(input:focus-visible) { outline: 3px solid #3d5a80; outline-offset: 2px; }
+    .nf-type-icone { font-size: 2rem; line-height: 1; }
+    .nf-type-nom { font-weight: 700; }
+    .nf-type-code { font-size: .78rem; color: #666; }
+    .nf-type-code code { display: block; font-weight: 700; color: #3d5a80; }
+    .nf-masque { display: none; }
+    .nf-alerte { color: #b42318; font-weight: 600; }
+    .nf-suggestion { margin-top: 4px; }
+</style>
 
+{{ form_start(form, {'attr': {
+    'enctype': 'multipart/form-data',
+    'data-controller': 'necessaire-form',
+    'data-necessaire-form-suggestions-value': suggestions|json_encode,
+    'data-necessaire-form-codes-value': codes_existants|json_encode,
+    'data-necessaire-form-type-origine-value': type_origine ?? '',
+    'data-necessaire-form-code-origine-value': code_origine ?? '',
+}}) }}
+<div class="form-card" style="max-width:720px;">
+
+    {# ── 1. Type : une case par type ── #}
+    <div class="nf-etape">
+        <p class="nf-etape-titre"><span>1</span>Choisissez le type</p>
+        <div class="nf-types">
+            {% for choix in form.type_necessaire %}
+                {% set cle = choix.vars.label|lower|replace({'é': 'e', 'è': 'e', 'ê': 'e', 'â': 'a'}) %}
+                <label class="nf-type" for="{{ choix.vars.id }}">
+                    {{ form_widget(choix, {'attr': {'data-action': 'necessaire-form#choisirType'}}) }}
+                    <span class="nf-type-icone">{{ icones[cle] ?? '🧰' }}</span>
+                    <span class="nf-type-nom">{{ choix.vars.label }}</span>
+                    {% if suggestions[choix.vars.value] is defined %}
+                        <span class="nf-type-code">Prochain code : <code>{{ suggestions[choix.vars.value].code }}</code></span>
+                    {% endif %}
+                </label>
+            {% endfor %}
+        </div>
+        {{ form_errors(form.type_necessaire) }}
+    </div>
+
+    <div data-necessaire-form-target="suite" class="{{ nouveau and necessaire.typeNecessaire is null and form.vars.submitted == false ? 'nf-masque' : '' }}">
+
+    {# ── 2. Code : pré-rempli, modifiable ── #}
+    <div class="nf-etape">
+        <p class="nf-etape-titre"><span>2</span>Vérifiez le code</p>
+        {{ form_widget(form.code, {'attr': {'data-necessaire-form-target': 'code', 'data-action': 'input->necessaire-form#verifierCode', 'style': 'max-width:220px;font-family:monospace;font-size:1.1rem;font-weight:700;', 'autocomplete': 'off'}}) }}
+        <p class="text-muted text-sm" style="margin-top:6px;" data-necessaire-form-target="aide">
+            Le code est proposé automatiquement (numéro suivant le plus grand existant). Vous pouvez le modifier.
+        </p>
+        <p class="text-sm nf-alerte nf-masque" data-necessaire-form-target="doublon">⚠️ Ce code est déjà utilisé par un autre nécessaire.</p>
+        <p class="text-sm nf-suggestion nf-masque" data-necessaire-form-target="suggestion">
+            Code proposé pour ce type : <code data-necessaire-form-target="suggestionCode"></code>
+            <button type="button" class="btn btn-outline btn-sm" data-action="necessaire-form#utiliserSuggestion">Utiliser</button>
+        </p>
+        {{ form_errors(form.code) }}
+    </div>
+
+    {# ── 3. Nom et picto ── #}
+    <div class="nf-etape">
+        <p class="nf-etape-titre"><span>3</span>Nom et picto</p>
     <div class="form-group">
         {{ form_label(form.nom) }}
         {{ form_widget(form.nom) }}
         {{ form_errors(form.nom) }}
     </div>
 
-    <div class="form-group">
-        {{ form_label(form.code) }}
-        {{ form_widget(form.code) }}
-        {{ form_help(form.code) }}
-        {{ form_errors(form.code) }}
-    </div>
-
-    <div class="form-group">
-        {{ form_label(form.type_necessaire) }}
-        {{ form_widget(form.type_necessaire) }}
-        {{ form_errors(form.type_necessaire) }}
-    </div>
-
-    {# ── Upload picto ── #}
-    <div class="form-group">
+    {# ── Upload picto (les supports n'ont pas de picto) ── #}
+    <p class="text-muted text-sm nf-masque" data-necessaire-form-target="sansPicto">Les supports n'ont pas de picto.</p>
+    <div class="form-group" data-necessaire-form-target="picto">
         <label>Pictogramme</label>
 
         {% set currentPicto = necessaire.pictoFichier %}
@@ -60,6 +117,9 @@
             (<code>CODE.png</code>, ou <code>_CODE.png</code> pour un consommable)
             et rangé dans <code>PictoNecessairePNG/</code>.
         </p>
+    </div>
+
+    </div>
     </div>
 
     <div class="form-actions">
