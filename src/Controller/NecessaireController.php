@@ -19,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class NecessaireController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_necessaire_index', methods: ['GET'])]
@@ -102,7 +104,7 @@ final class NecessaireController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_necessaire_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$necessaire->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$necessaire->getId(), $this->jetonBascule($request))) {
             $necessaire->setActif(!$necessaire->isActif());
             $now = new \DateTime();
 
@@ -136,7 +138,7 @@ final class NecessaireController extends AbstractController
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_necessaire_show', ['id' => $necessaire->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_necessaire_show', ['id' => $necessaire->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

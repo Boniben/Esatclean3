@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Moyens de dosage{% endblock %}
@@ -35,7 +35,7 @@
                 <td>{{ moyen_dosage.code }}</td>
                 <td>
 
-                    {{ action_buttons('app_moyen_dosage_show', 'app_moyen_dosage_edit', moyen_dosage.id) }}
+                    {{ boutons_ligne(moyen_dosage, 'app_moyen_dosage', 'moyen_dosage') }}
 
                 </td>
             </tr>

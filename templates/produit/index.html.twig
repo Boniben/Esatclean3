@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Produit{% endblock %}
@@ -47,7 +47,7 @@
                 <td>
 
 
-                    {{ action_buttons('app_produit_show', 'app_produit_edit', produit.id) }}
+                    {{ boutons_ligne(produit, 'app_produit', 'produit') }}
 
 
                 </td>

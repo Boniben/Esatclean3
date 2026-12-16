@@ -18,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class VigilanceController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_vigilance_index', methods: ['GET'])]
@@ -128,14 +130,14 @@ final class VigilanceController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_vigilance_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, Vigilance $vigilance, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$vigilance->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$vigilance->getId(), $this->jetonBascule($request))) {
             $vigilance->setActif(!$vigilance->isActif());
             $vigilance->setDateDesactivation($vigilance->isActif() ? null : new \DateTime());
             $entityManager->flush();
             $this->addFlash('success', 'Le statut a été mis à jour.');
         }
 
-        return $this->redirectToRoute('app_vigilance_show', ['id' => $vigilance->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_vigilance_show', ['id' => $vigilance->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

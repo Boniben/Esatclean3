@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
@@ -78,11 +79,8 @@
                     <td>{{ meo_produit.volumeProduit }}</td>
                     <td>
                         <div class="btn-group">
-                            <a href="{{ path('app_meo_produit_show', {'id': meo_produit.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
-                        {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_meo_produit_edit', {'id': meo_produit.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
-                        {% endif %}
-                        {{ suppr.bouton(meo_produit, 'app_meo_produit_delete', 'Mise en œuvre n°' ~ meo_produit.id) }}
+                            {{ lignes.boutons_ligne(meo_produit, 'app_meo_produit', 'meo_produit', true) }}
+							{{ suppr.bouton(meo_produit, 'app_meo_produit_delete', 'Mise en œuvre n°' ~ meo_produit.id) }}
                         </div>
                     </td>
                 </tr>

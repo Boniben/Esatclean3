@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
@@ -50,11 +51,8 @@
                     <td>{{ contenant.volumeEau }}</td>
                     <td>
                         <div class="btn-group">
-                            <a href="{{ path('app_contenant_show', {'id': contenant.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
-                        {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_contenant_edit', {'id': contenant.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
-                        {% endif %}
-                        {{ suppr.bouton(contenant, 'app_contenant_delete', contenant.nom) }}
+                            {{ lignes.boutons_ligne(contenant, 'app_contenant', 'contenant', true) }}
+							{{ suppr.bouton(contenant, 'app_contenant_delete', contenant.nom) }}
                         </div>
                     </td>
                 </tr>

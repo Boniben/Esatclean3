@@ -18,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/contrat')]
 final class ContratController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_contrat_index', methods: ['GET'])]
@@ -108,7 +110,7 @@ final class ContratController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_contrat_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, Contrat $contrat, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$contrat->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$contrat->getId(), $this->jetonBascule($request))) {
             if ($contrat->isActif()) {
                 $contrat->setActif(false);
                 $contrat->setDateDesactivation(new \DateTime());
@@ -126,7 +128,7 @@ final class ContratController extends AbstractController
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_contrat_show', ['id' => $contrat->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_contrat_show', ['id' => $contrat->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

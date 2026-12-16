@@ -17,6 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/client')]
 final class ClientController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_client_index', methods: ['GET'])]
@@ -47,7 +49,7 @@ final class ClientController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_client_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, Client $client, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$client->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$client->getId(), $this->jetonBascule($request))) {
             if ($client->isActif()) {
                 $date = new \DateTime();
                 $client->setActif(false);
@@ -72,7 +74,7 @@ final class ClientController extends AbstractController
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_client_show', ['id' => $client->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_client_show', ['id' => $client->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

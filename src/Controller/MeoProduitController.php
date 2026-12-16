@@ -19,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class MeoProduitController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_meo_produit_index', methods: ['GET'])]
@@ -115,7 +117,7 @@ final class MeoProduitController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_meo_produit_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, MeoProduit $meoProduit, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$meoProduit->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$meoProduit->getId(), $this->jetonBascule($request))) {
             $meoProduit->setActif(!$meoProduit->isActif());
             $now = new \DateTime();
 
@@ -149,7 +151,7 @@ final class MeoProduitController extends AbstractController
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_meo_produit_show', ['id' => $meoProduit->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_meo_produit_show', ['id' => $meoProduit->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

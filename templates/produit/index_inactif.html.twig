@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
@@ -48,11 +49,8 @@
                     <td>{{ produit.couleur }}</td>
                     <td>
                         <div class="btn-group">
-                            <a href="{{ path('app_produit_show', {'id': produit.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
-                        {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_produit_edit', {'id': produit.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
-                        {% endif %}
-                        {{ suppr.bouton(produit, 'app_produit_delete', produit.nom) }}
+                            {{ lignes.boutons_ligne(produit, 'app_produit', 'produit', true) }}
+							{{ suppr.bouton(produit, 'app_produit_delete', produit.nom) }}
                         </div>
                     </td>
                 </tr>

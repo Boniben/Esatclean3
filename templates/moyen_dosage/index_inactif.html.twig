@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
@@ -50,11 +51,8 @@
                     <td>{{ moyen_dosage.code }}</td>
                     <td>
                         <div class="btn-group">
-                            <a href="{{ path('app_moyen_dosage_show', {'id': moyen_dosage.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
-                        {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_moyen_dosage_edit', {'id': moyen_dosage.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
-                        {% endif %}
-                        {{ suppr.bouton(moyen_dosage, 'app_moyen_dosage_delete', moyen_dosage.nom) }}
+                            {{ lignes.boutons_ligne(moyen_dosage, 'app_moyen_dosage', 'moyen_dosage', true) }}
+							{{ suppr.bouton(moyen_dosage, 'app_moyen_dosage_delete', moyen_dosage.nom) }}
                         </div>
                     </td>
                 </tr>

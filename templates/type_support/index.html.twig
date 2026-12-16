@@ -1,5 +1,5 @@
 {% extends 'base.html.twig' %}
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% block title %}Types de support
 {% endblock %}
 {% block body %}
@@ -37,7 +37,7 @@
 						<td>{{ type_support.nom }}</td>
 						<td>{{ type_support.description ?? '' }}</td>
 						<td>
-							{{ action_buttons('app_type_support_show', 'app_type_support_edit', type_support.id, true) }}
+							{{ boutons_ligne(type_support, 'app_type_support', 'type_support') }}
 						</td>
 					</tr>
 				{% else %}

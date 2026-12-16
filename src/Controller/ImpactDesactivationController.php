@@ -17,6 +17,7 @@ use App\Entity\Vigilance;
 use App\Service\ImpactDesactivation;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -29,6 +30,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class ImpactDesactivationController extends AbstractController
 {
+    use RetourListeTrait;
+
     /** type d'URL => [classe, préfixe des routes, libellé] */
     private const TYPES = [
         'actions'      => [Actions::class, 'app_actions', 'l\'action'],
@@ -46,7 +49,7 @@ final class ImpactDesactivationController extends AbstractController
     ];
 
     #[Route('/impact-desactivation/{type}/{id}', name: 'app_impact_desactivation', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function impact(string $type, int $id, EntityManagerInterface $em, ImpactDesactivation $impact): Response
+    public function impact(Request $request, string $type, int $id, EntityManagerInterface $em, ImpactDesactivation $impact): Response
     {
         if (!isset(self::TYPES[$type])) {
             throw $this->createNotFoundException();
@@ -66,6 +69,7 @@ final class ImpactDesactivationController extends AbstractController
             'libelle'  => $libelle,
             'prefixe'  => $prefixe,
             'impact'   => $impact->calculer($element),
+            'retour'   => self::retourValide($request->query->getString('retour')),
         ]);
     }
 

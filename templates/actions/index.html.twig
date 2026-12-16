@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 ﻿{% extends 'base.html.twig' %}
 
 {% block title %}Actions index{% endblock %}
@@ -145,7 +145,7 @@
                 <td>{{action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : '0'}}</td>
                 <td>
 
-                    {{ action_buttons('app_actions_show', 'app_actions_edit', action.id) }}
+                    {{ boutons_ligne(action, 'app_actions', 'actions') }}
 
                 </td>
 

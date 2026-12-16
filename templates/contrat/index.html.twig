@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Contrats{% endblock %}
@@ -124,12 +125,7 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <div style="display:flex; gap:6px;">
-                                        <a href="{{ path('app_contrat_show', {id: contrat.id}) }}" class="btn btn-secondary btn-sm">👁️ Voir</a>
-                                        {% if is_granted('ROLE_ADMIN') %}
-                                            <a href="{{ path('app_contrat_edit', {id: contrat.id}) }}" class="btn btn-primary btn-sm">✏️ Modifier</a>
-                                        {% endif %}
-                                    </div>
+                                    {{ lignes.boutons_ligne(contrat, 'app_contrat', 'contrat') }}
                                 </td>
                             </tr>
                         {% endfor %}

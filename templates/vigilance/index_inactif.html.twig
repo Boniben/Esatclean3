@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
@@ -45,10 +46,7 @@
 					<td>{{ t.definition }}</td>
 					<td>
 						<div class="btn-group">
-							<a href="{{ path('app_vigilance_show', {'id': t.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
-							{% if is_granted('ROLE_ADMIN') %}
-							<a href="{{ path('app_vigilance_edit', {'id': t.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
-							{% endif %}
+							{{ lignes.boutons_ligne(t, 'app_vigilance', 'vigilance', true) }}
 							{{ suppr.bouton(t, 'app_vigilance_delete', t.definition) }}
 						</div>
 					</td>

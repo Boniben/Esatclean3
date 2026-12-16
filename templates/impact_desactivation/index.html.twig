@@ -105,11 +105,11 @@
 
     {# ── Validation ── #}
     <div class="form-card" style="margin-top:1.5rem; display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
-        <form method="post" action="{{ path(prefixe ~ '_toggle_actif', {'id': element.id}) }}" style="display:inline;">
+        <form method="post" action="{{ path(prefixe ~ '_toggle_actif', retour ? {'id': element.id, 'retour': retour} : {'id': element.id}) }}" style="display:inline;">
             <input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ element.id) }}">
             <button type="submit" class="btn btn-danger">🗄️ Valider la désactivation</button>
         </form>
-        <a href="{{ path(prefixe ~ '_show', {'id': element.id}) }}" class="btn btn-secondary">Annuler</a>
+        <a href="{{ retour ?: path(prefixe ~ '_show', {'id': element.id}) }}" class="btn btn-secondary">Annuler</a>
         <span class="text-muted text-sm">Réactivable à tout moment depuis « {{ prefixe == 'app_client' ? 'Clients désactivés' : (prefixe == 'app_sites_client' ? 'Sites désactivés' : (impact.archive ? 'Contrats désactivés' : 'Éléments désactivés')) }} ».</span>
     </div>
 

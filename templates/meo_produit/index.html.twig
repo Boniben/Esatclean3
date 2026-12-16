@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
 {% block title %}MeoProduit{% endblock %}
@@ -160,7 +160,7 @@
                 </td>
                 <td>
 
-                    {{ action_buttons('app_meo_produit_show', 'app_meo_produit_edit', meo_produit.id) }}
+                    {{ boutons_ligne(meo_produit, 'app_meo_produit', 'meo_produit') }}
 
                 </td>
             </tr>

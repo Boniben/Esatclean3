@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Necessaire index{% endblock %}
@@ -42,7 +42,7 @@
                 <td>{{ necessaire.code }}</td>
                 <td>{{ necessaire.typeNecessaire ? necessaire.typeNecessaire.nom : '' }}</td>
                 <td>
-                    {{ action_buttons('app_necessaire_show', 'app_necessaire_edit', necessaire.id) }}
+                    {{ boutons_ligne(necessaire, 'app_necessaire', 'necessaire') }}
                 </td>
             </tr>
         {% else %}

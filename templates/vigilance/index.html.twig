@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 ﻿{% extends 'base.html.twig' %}
 
 {% block title %}Vigilance index{% endblock %}
@@ -31,7 +31,7 @@
                 <td>{{ vigilance.definition }}</td>
                 <td>
 
-                    {{ action_buttons('app_vigilance_show', 'app_vigilance_edit', vigilance.id) }}
+                    {{ boutons_ligne(vigilance, 'app_vigilance', 'vigilance') }}
 
                 </td>
             </tr>

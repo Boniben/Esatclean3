@@ -58,7 +58,7 @@
                     {% endif %}
                 </td>
                 <td>
-                    <a href="{{ path('app_redacteur_show', {'id': redacteur.id}) }}" class="btn btn-sm btn-outline">Voir</a>
+                    <a href="{{ path('app_redacteur_show', {'id': redacteur.id}) }}" class="btn btn-sm btn-outline">👁️ Consulter</a>
                     {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('app_redacteur_edit', {'id': redacteur.id}) }}" class="btn btn-sm btn-secondary">Modifier</a>
                     {% endif %}
