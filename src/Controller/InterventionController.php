@@ -469,15 +469,31 @@ final class InterventionController extends AbstractController
                 'nom'               => $suppInter->getSupportClient()->getTypeSupport()->getNom(),
             ];
 
-            foreach ($suppInter->getActions() as $action) {
+            // Passer par SuppInterActions pour récupérer aussi l'ordre et
+            // l'« autre fréquence » : sans eux, un nouvel enregistrement les effaçait.
+            foreach ($suppInter->getSuppInterActions() as $sia) {
+                $action = $sia->getAction();
+                if (!$action) {
+                    continue;
+                }
                 $aId = $action->getId();
                 if (!isset($actionsMap[$aId])) {
                     $serialized = $this->serializeAction($action);
-                    $actionsMap[$aId] = array_merge($serialized, ['actionsId' => $aId, 'suppInterPositions' => []]);
+                    $actionsMap[$aId] = array_merge($serialized, [
+                        'actionsId'          => $aId,
+                        'suppInterPositions' => [],
+                        'orderPosition'      => $sia->getOrdre(),
+                        'frequence'          => $sia->getFrequence(),
+                    ]);
+                } elseif (!$actionsMap[$aId]['frequence'] && $sia->getFrequence()) {
+                    $actionsMap[$aId]['frequence'] = $sia->getFrequence();
                 }
                 $actionsMap[$aId]['suppInterPositions'][] = $pos;
             }
         }
+
+        // Les actions dans l'ordre enregistré (les ordres absents en dernier)
+        uasort($actionsMap, fn($a, $b) => ($a['orderPosition'] ?? PHP_INT_MAX) <=> ($b['orderPosition'] ?? PHP_INT_MAX));
 
         // Sort supports by position
         usort($supports, fn($a, $b) => $a['order_position'] <=> $b['order_position']);
