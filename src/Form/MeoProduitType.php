@@ -15,6 +15,7 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotNull;
 
 class MeoProduitType extends AbstractType
 {
@@ -25,13 +26,20 @@ class MeoProduitType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
+            // Les listes sont cachées et pilotées par l'écran « picto cliquable » :
+            // pas de « required » HTML (un champ caché requis bloquerait l'envoi),
+            // le produit reste obligatoire côté serveur.
             ->add('volumeProduit', TextType::class, [
+                'required' => false,
                 'attr' => [
                     'maxlength' => 4,
                 ],
             ])
             ->add('produit', EntityType::class, [
                 'class' => Produit::class,
+                'required' => false,
+                'placeholder' => '',
+                'constraints' => [new NotNull(message: 'Choisissez un produit.')],
                 'choice_label' => function(Produit $produit) {
                     return sprintf('%s - %s', $produit->getCode(), $produit->getNom());
                 },
@@ -45,11 +53,17 @@ class MeoProduitType extends AbstractType
                     return $this->produitRepository->createQueryBuilder('p')
                         ->andWhere('p.actif = :actif')
                         ->setParameter('actif', true)
-                        ->orderBy('p.nom', 'ASC');
+                        ->orderBy('p.code', 'ASC');
                 },
             ])
             ->add('contenant', EntityType::class, [
                 'class' => Contenant::class,
+                'required' => false,
+                'placeholder' => '',
+                'query_builder' => fn (EntityRepository $er) => $er->createQueryBuilder('c')
+                    ->andWhere('c.actif = true')
+                    ->orderBy('c.nom', 'ASC')
+                    ->addOrderBy('c.volumeEau', 'ASC'),
                 'choice_label' => function(Contenant $contenant) {
                     return sprintf('%s - %s', $contenant->getNom(), $contenant->getVolumeEau());
                 },
@@ -63,6 +77,8 @@ class MeoProduitType extends AbstractType
             ])
             ->add('uniteVolume', EntityType::class, [
                 'class' => UniteVolume::class,
+                'required' => false,
+                'placeholder' => '',
                 'choice_label' => 'nom',
                 'choice_attr' => function (UniteVolume $uniteVolume): array {
                     return [
@@ -72,6 +88,11 @@ class MeoProduitType extends AbstractType
             ])
             ->add('moyenDosage', EntityType::class, [
                 'class' => MoyenDosage::class,
+                'required' => false,
+                'placeholder' => '',
+                'query_builder' => fn (EntityRepository $er) => $er->createQueryBuilder('m')
+                    ->andWhere('m.actif = true')
+                    ->orderBy('m.code', 'ASC'),
                 'choice_label' => 'nom',
                 'choice_attr' => function (MoyenDosage $moyenDosage): array {
                     return [
@@ -82,6 +103,8 @@ class MeoProduitType extends AbstractType
             ])
             ->add('tempsContact', EntityType::class, [
                 'class' => TempsContact::class,
+                'required' => false,
+                'placeholder' => '',
                 // Temps de contact désactivés : plus proposés
                 'query_builder' => fn (EntityRepository $er) => $er->createQueryBuilder('t')
                     ->andWhere('t.actif = true')
