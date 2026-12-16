@@ -236,11 +236,11 @@ final class InterventionController extends AbstractController
             $allCards[] = ['type' => 'action', 'num' => $ordre, 'action' => $action];
         }
 
-        // Pagination : page 1 = 3 cartes (Sécuriser + 2 actions) sous l'en-tête,
-        // puis 9 cartes (3 lignes de 3) par page suivante.
-        $firstPageCards = array_slice($allCards, 0, 3);
-        $cardPages      = array_chunk(array_slice($allCards, 3), 9);
-        $totalPages     = 1 + count($cardPages);
+        // Pagination : page 1 = en-tête, planning, photo de zone + vigilances,
+        // supports et flèches en bas ; les cartes (Sécuriser + actions) suivent,
+        // 9 par page (3 lignes de 3).
+        $cardPages  = array_chunk($allCards, 9);
+        $totalPages = 1 + count($cardPages);
 
         return $this->render('intervention/show.html.twig', [
             'intervention'      => $intervention,
@@ -249,7 +249,6 @@ final class InterventionController extends AbstractController
             'sortedSuppInters'  => $sortedSuppInters,
             'suppInterCardNums' => $suppInterCardNums,
             'autresFrequences'  => $autresFrequences,
-            'firstPageCards'    => $firstPageCards,
             'cardPages'         => $cardPages,
             'totalPages'        => $totalPages,
         ]);
