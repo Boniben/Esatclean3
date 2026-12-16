@@ -558,6 +558,26 @@
 .fi-p1-head,
 .fi-vig-header { border-bottom: 2px solid #000 !important; }
 
+/* Bloc en L : « Schéma de la zone » (gauche) se prolonge dans le bloc des supports.
+   Le cadre de gauche n'a pas de trait en bas, le bloc du bas n'a de trait en haut
+   que sous les vigilances ; les vigilances s'arrêtent un peu au-dessus. */
+.fi-p1-row { margin-bottom: 0; }
+.fi-p1-row > .fi-schema-box:first-child { border-bottom: none !important; }
+.fi-p1-row > .fi-schema-box:last-child { margin-bottom: 16px; }
+.fiche-page--p1 > .fi-supports {
+    position: relative;
+    border-top: none !important;
+}
+.fiche-page--p1 > .fi-supports::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 6px);   /* bord droit du cadre « Schéma de la zone » */
+    right: -2px;
+    height: 2px;
+    background: #000;
+}
+
 /* ============================================================
    PAGE FOOTER
    ============================================================ */
