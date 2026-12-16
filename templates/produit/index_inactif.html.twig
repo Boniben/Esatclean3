@@ -43,7 +43,9 @@
                     </td>
                     <td>{{ produit.dateDesactivation ? produit.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>{{ produit.code }}</td>
-                    <td>{{ produit.nom }}</td>
+                    <td>{{ produit.nom }}
+                        {% if produit.remplacePar %}<br><span class="text-sm" style="color:#9a3412;">🔁 Remplacé par <a href="{{ path('app_produit_show', {id: produit.remplacePar.id}) }}">{{ produit.remplacePar.libelle }}</a></span>{% endif %}
+                    </td>
                     <td>{{ produit.couleur }}</td>
                     <td>
                         <div class="btn-group">

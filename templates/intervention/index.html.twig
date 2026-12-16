@@ -10,22 +10,41 @@
         <p class="text-muted text-sm" style="text-align:center; margin:0 0 12px 0;">
             {% if nbACorriger > 0 %}
                 <span style="{{ pill }} background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0;">🔴 {{ nbACorriger }} fiche{{ nbACorriger > 1 ? 's' }} à corriger</span>
-            {% else %}
+            {% endif %}
+            {% if nbAVerifier > 0 %}
+                <span style="{{ pill }} background:#fff7ed; color:#9a3412; border:1px solid #fdba74;">🟠 {{ nbAVerifier }} fiche{{ nbAVerifier > 1 ? 's' }} à vérifier</span>
+            {% endif %}
+            {% if nbACorriger == 0 and nbAVerifier == 0 %}
                 <span style="{{ pill }} background:#dcfce7; color:#166534; border:1px solid #bbf7d0;">🟢 Toutes les fiches sont à jour</span>
             {% endif %}
             &nbsp;sur {{ nbTotal }} fiche{{ nbTotal > 1 ? 's' }} au total.
         </p>
-        <div style="display:flex; justify-content:center; gap:8px;">
-            <a href="{{ path('app_intervention_index') }}" class="btn {{ afficherTout ? 'btn-secondary' : 'btn-danger' }}">🔴 À mettre à jour ({{ nbACorriger }})</a>
+        {% set filtreR = remplacementId ? {remplacement: remplacementId} : {} %}
+        <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+            <a href="{{ path('app_intervention_index', filtreR) }}" class="btn {{ not afficherTout and voir == '' ? 'btn-primary' : 'btn-secondary' }}">À mettre à jour ({{ nbACorriger + nbAVerifier }})</a>
+            <a href="{{ path('app_intervention_index', filtreR|merge({voir: 'rouge'})) }}" class="btn {{ voir == 'rouge' and not afficherTout ? 'btn-danger' : 'btn-secondary' }}">🔴 À corriger ({{ nbACorriger }})</a>
+            <a href="{{ path('app_intervention_index', filtreR|merge({voir: 'orange'})) }}" class="btn {{ voir == 'orange' and not afficherTout ? '' : 'btn-secondary' }}" {% if voir == 'orange' and not afficherTout %}style="background:#fb923c; color:#fff;"{% endif %}>🟠 À vérifier ({{ nbAVerifier }})</a>
             <a href="{{ path('app_intervention_index', {tout: 1}) }}" class="btn {{ afficherTout ? 'btn-primary' : 'btn-secondary' }}">📋 Toutes les fiches ({{ nbTotal }})</a>
         </div>
+        {% if remplacements is not empty and not afficherTout %}
+            <form method="get" style="display:flex; justify-content:center; gap:8px; align-items:center; margin-top:10px;">
+                {% if voir %}<input type="hidden" name="voir" value="{{ voir }}">{% endif %}
+                <label for="filtre-remplacement" class="text-sm" style="font-weight:600;">🔁 Remplacement de produit :</label>
+                <select id="filtre-remplacement" name="remplacement" class="form-select" style="width:auto;" onchange="this.form.submit()">
+                    <option value="">Tous</option>
+                    {% for x in remplacements %}
+                        <option value="{{ x.r.id }}" {{ remplacementId == x.r.id ? 'selected' }}>{{ x.r.libelleCourt }} ({{ x.r.dateValidation|date('d/m/Y') }}) : {{ x.nb }} fiche{{ x.nb > 1 ? 's' }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        {% endif %}
     </div>
 
     {% if interventions is empty %}
         <div style="text-align:center; padding:2.5rem 1rem; background:#eaf7ee; border:1px solid #9fd8ae; border-radius:8px; color:#1c5e2c;">
             <div style="font-size:2.2rem;">✅</div>
-            <strong>Aucune fiche à mettre à jour.</strong><br>
-            <span class="text-sm">Tous les voyants sont verts.</span>
+            <strong>Aucune fiche dans cette liste.</strong><br>
+            <span class="text-sm">{{ nbACorriger + nbAVerifier == 0 ? 'Tous les voyants sont verts.' : 'Essayez un autre filtre.' }}</span>
         </div>
     {% else %}
     <table class="table">
@@ -44,6 +63,7 @@
         {% for intervention in interventions %}
             {% set zone = intervention.zonesClient %}
             {% set incoherences = intervention.incoherences %}
+            {% set verifications = incoherences is empty ? intervention.verifications : [] %}
             <tr>
                 <td>{{ include('intervention/_voyant.html.twig', {intervention: intervention}) }}</td>
                 <td>
@@ -53,7 +73,11 @@
                 <td>{{ zone ? zone.nom : '-' }}</td>
                 <td>{{ intervention.contrat ? intervention.contrat.numero : '-' }}</td>
                 <td>
-                    {% if incoherences is empty %}
+                    {% if incoherences is empty and verifications is not empty %}
+                        <ul style="margin:0; padding-left:1.1rem; font-size:0.88rem; color:#9a3412;">
+                            {% for v in verifications %}<li>{{ v.message }}</li>{% endfor %}
+                        </ul>
+                    {% elseif incoherences is empty %}
                         <span style="{{ pill }} background:#dcfce7; color:#166534; border:1px solid #bbf7d0;">À jour</span>
                     {% else %}
                         <ul style="margin:0; padding-left:1.1rem; font-size:0.88rem; color:#7a1420;">
@@ -69,7 +93,13 @@
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                         <a href="{{ path('app_intervention_show', {id: intervention.id}) }}" class="btn btn-secondary btn-sm">👁️ Consulter</a>
                         {% if is_granted('ROLE_MONITEUR') %}
-                            <a href="{{ path('app_intervention_edit', {id: intervention.id}) }}" class="btn {{ incoherences is empty ? 'btn-primary' : 'btn-danger' }} btn-sm">✏️ {{ incoherences is empty ? 'Modifier' : 'Corriger' }}</a>
+                            {% if incoherences is not empty %}
+                                <a href="{{ path('app_intervention_edit', {id: intervention.id}) }}" class="btn btn-danger btn-sm">✏️ Corriger</a>
+                            {% elseif verifications is not empty %}
+                                <a href="{{ path('app_intervention_edit', {id: intervention.id}) }}" class="btn btn-sm" style="background:#fb923c; color:#fff;">✏️ Vérifier</a>
+                            {% else %}
+                                <a href="{{ path('app_intervention_edit', {id: intervention.id}) }}" class="btn btn-primary btn-sm">✏️ Modifier</a>
+                            {% endif %}
                         {% endif %}
                     </div>
                 </td>

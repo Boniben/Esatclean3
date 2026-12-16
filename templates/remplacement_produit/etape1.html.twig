@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+{% block title %}Remplacer un produit{% endblock %}
+{% block body %}
+    {{ include('remplacement_produit/_entete.html.twig') }}
+    <form method="post" class="card" style="max-width:640px;">
+        <input type="hidden" name="_token" value="{{ csrf_token('remplacement' ~ r.id) }}">
+        <p>Produit remplacé : <strong>{{ r.ancienLibelle }}</strong>. Indiquez le produit du nouveau fournisseur.</p>
+        <div class="form-group">
+            <label for="rp-nom">Nom du nouveau produit</label>
+            <input id="rp-nom" name="nom" class="form-control" value="{{ choix.nom }}" required autofocus>
+        </div>
+        <div class="form-group">
+            <label for="rp-code">Code</label>
+            <input id="rp-code" name="code" class="form-control" value="{{ choix.code }}" required>
+            <small class="text-muted">Proposé : le numéro suivant le plus grand code produit (désactivés compris). Modifiable.</small>
+        </div>
+        <div class="form-group">
+            <label for="rp-couleur">Couleur</label>
+            <input id="rp-couleur" name="couleur" class="form-control" value="{{ choix.couleur }}">
+            <small class="text-muted">Recopiée de l'ancien produit.</small>
+        </div>
+        <div class="rp-pied">
+            <a href="{{ path('app_produit_index') }}" class="btn btn-secondary">← Liste des produits</a>
+            <button class="btn btn-primary">Suivant : mises en œuvre ➜</button>
+        </div>
+    </form>
+{% endblock %}

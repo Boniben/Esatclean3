@@ -190,8 +190,12 @@
         </div>
         <div class="admin-cat-links">
             {% if nbFichesACorriger|default(0) > 0 %}
-                <a href="{{ path('app_intervention_index') }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;">🔴 Fiches à mettre à jour ({{ nbFichesACorriger }})</a>
-            {% else %}
+                <a href="{{ path('app_intervention_index', {voir: 'rouge'}) }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;">🔴 Fiches à corriger ({{ nbFichesACorriger }})</a>
+            {% endif %}
+            {% if nbFichesAVerifier|default(0) > 0 %}
+                <a href="{{ path('app_intervention_index', {voir: 'orange'}) }}" class="admin-link" style="background:#fff7ed; color:#9a3412; border-color:#fdba74;">🟠 Fiches à vérifier ({{ nbFichesAVerifier }})</a>
+            {% endif %}
+            {% if nbFichesACorriger|default(0) == 0 and nbFichesAVerifier|default(0) == 0 %}
                 <a href="{{ path('app_intervention_index') }}" class="admin-link">🟢 Fiches à mettre à jour (0)</a>
             {% endif %}
             <a href="{{ path('app_element_securite_index') }}" class="admin-link">🦺 Éléments de sécurité</a>
@@ -224,6 +228,7 @@
         </div>
         <div class="admin-cat-links">
             <a href="{{ path('app_produit_index') }}" class="admin-link">🧴 Produits</a>
+            <a href="{{ path('app_remplacement_produit_index') }}" class="admin-link">🔁 Remplacer un produit</a>
             <a href="{{ path('app_meo_produit_index') }}" class="admin-link">⚗️ MEO Produit</a>
             <a href="{{ path('app_moyen_dosage_index') }}" class="admin-link">💧 Moyen dosage</a>
             <a href="{{ path('app_contenant_index') }}" class="admin-link">🪣 Contenants</a>

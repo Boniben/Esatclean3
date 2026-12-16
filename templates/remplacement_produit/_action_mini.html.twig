@@ -1,0 +1,18 @@
+{# Carte réduite d'une action : tâche (nom + picto), support et autres nécessaires. Paramètre : action #}
+{% set tache = action.necessaire|filter(n => n.typeNecessaire and n.typeNecessaire.id == 4)|first %}
+{% set support = action.necessaire|filter(n => n.typeNecessaire and n.typeNecessaire.id == 5)|first %}
+<div class="rp-action">
+    <div class="rp-action__tache">
+        {% if tache %}<img src="{{ asset('PictoNecessairePNG/' ~ tache.code ~ '.png') }}" alt="" onerror="this.style.display='none'">{% endif %}
+        <div>
+            <strong>{{ tache ? tache.nom : 'Action #' ~ action.id }}</strong>
+            {% if support %}<div class="text-muted text-sm">Support : {{ support.nom }}</div>{% endif %}
+        </div>
+    </div>
+    <div class="rp-action__nec">
+        {% for n in action.necessaire|filter(n => n.typeNecessaire and n.typeNecessaire.id not in [4, 5]) %}
+            {% set fichier = (n.typeNecessaire.nom|lower == 'consommable') ? '_' ~ n.code : n.code %}
+            <img src="{{ asset('PictoNecessairePNG/' ~ fichier ~ '.png') }}" alt="{{ n.nom }}" title="{{ n.code }} - {{ n.nom }}" onerror="this.replaceWith(document.createTextNode('{{ n.code }}'))">
+        {% endfor %}
+    </div>
+</div>

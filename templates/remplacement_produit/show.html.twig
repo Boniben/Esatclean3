@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+{% block title %}Remplacement de produit{% endblock %}
+{% block body %}
+    {{ include('remplacement_produit/_style.html.twig') }}
+    <div class="page-header">
+        <div><h1>🔁 Remplacement de produit</h1>
+            <p class="text-muted text-sm" style="margin:0;">Validé le {{ r.dateValidation ? r.dateValidation|date('d/m/Y à H:i') : '-' }}{{ r.auteur ? ' par ' ~ r.auteur }}</p></div>
+    </div>
+    <div class="rp-bandeau">
+        <strong>{{ r.ancienLibelle }}</strong> <span class="rp-fleche">➜</span>
+        {% if r.nouveauProduit %}<a href="{{ path('app_produit_show', {id: r.nouveauProduit.id}) }}"><strong>{{ r.nouveauLibelle }}</strong></a>{% else %}<strong>{{ r.nouveauLibelle }}</strong>{% endif %}
+    </div>
+    <div class="rp-chiffres">
+        <div><strong>{{ (c.nouvelles_meos ?? [])|length }}</strong>mise(s) en œuvre créée(s)</div>
+        <div><strong>{{ (c.nouvelles_actions ?? [])|length }}</strong>action(s) créée(s)</div>
+        <div><strong>{{ (c.actions_abandonnees ?? [])|length }}</strong>action(s) non reprise(s)</div>
+        <div><strong>{{ (c.lignes ?? [])|filter(l => l.etat == 'bascule')|length }}</strong>ligne(s) de fiche basculée(s)</div>
+    </div>
+
+    <h2>Fiches touchées</h2>
+    {% if fiches is empty %}
+        <p class="text-muted">Aucune fiche d'intervention n'utilisait ce produit.</p>
+    {% else %}
+        <p class="text-sm"><a href="{{ path('app_intervention_index', {remplacement: r.id}) }}">Voir ces fiches dans « Fiches à mettre à jour » ➜</a></p>
+        <table class="table">
+            <thead><tr><th style="width:40px;">●</th><th>Fiche</th><th>Au remplacement</th></tr></thead>
+            <tbody>
+            {% for fiche in fiches %}
+                {% set etat = c.fiches[fiche.id] ?? '' %}
+                <tr>
+                    <td>{{ include('intervention/_voyant.html.twig', {intervention: fiche}) }}</td>
+                    <td>{{ include('remplacement_produit/_fiche_ligne.html.twig', {fiche: fiche}) }}</td>
+                    <td class="text-sm">{{ {'orange': '🟠 À vérifier', 'rouge': '🔴 À corriger', 'archivee': 'Archivée (contrat désactivé)'}[etat] ?? etat }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <a href="{{ path('app_remplacement_produit_index') }}" class="btn btn-secondary">← Historique des remplacements</a>
+{% endblock %}

@@ -1,8 +1,28 @@
-{# Voyant de cohérence d'une fiche : vert si tout va bien, rouge cliquable sinon.
+{# Voyant de cohérence d'une fiche : vert si tout va bien, rouge cliquable s'il y a des incohérences,
+   orange cliquable si un remplacement de produit a modifié la fiche automatiquement (à vérifier).
    Paramètre : intervention #}
 {% set incoherences = intervention.incoherences %}
 {% if intervention.contratDesactive %}
     <span class="fiche-voyant fiche-voyant--archive" title="Contrat désactivé : fiche archivée"></span>
+{% elseif incoherences is empty and intervention.verifications is not empty %}
+    {% set verifications = intervention.verifications %}
+    <button type="button" class="fiche-voyant fiche-voyant--orange"
+            title="Fiche mise à jour automatiquement : à vérifier (cliquer pour voir le détail)"
+            aria-label="Voir les points à vérifier de la fiche"
+            onclick="document.getElementById('verifications-{{ intervention.id }}').showModal()"></button>
+    <dialog id="verifications-{{ intervention.id }}" class="fiche-incoherences fiche-incoherences--orange">
+        <h3>🟠 Fiche {{ intervention.dateCreation ? 'du ' ~ intervention.dateCreation|date('d/m/Y') : 'n°' ~ intervention.id }} : à vérifier</h3>
+        <ul>
+            {% for v in verifications %}<li>{{ v.message }}</li>{% endfor %}
+        </ul>
+        <p class="text-sm" style="margin:0 0 1rem;">Vérifiez la fiche puis enregistrez-la : le voyant repasse au vert.</p>
+        <div class="btn-group">
+            {% if is_granted('ROLE_MONITEUR') %}
+                <a href="{{ path('app_intervention_edit', {'id': intervention.id}) }}" class="btn btn-sm" style="background:#fb923c; color:#fff;">✏️ Vérifier la fiche</a>
+            {% endif %}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Fermer</button>
+        </div>
+    </dialog>
 {% elseif incoherences is empty %}
     <span class="fiche-voyant fiche-voyant--ok" title="Fiche cohérente"></span>
 {% else %}

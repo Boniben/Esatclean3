@@ -4,6 +4,14 @@
 
 {% block body %}
     {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un produit', 'element': produit, 'type': 'produit', 'prefixe': 'app_produit', 'vue': 'edit'}) }}
+    {% if is_granted('ROLE_ADMIN') and produit.actif and produit.code != 'P.00' %}
+        <div style="display:flex; justify-content:flex-end; margin:-.5rem 0 1rem;">
+            <a href="{{ path('app_remplacement_produit_demarrer', {id: produit.id}) }}" class="btn" style="background:#fff7ed; color:#9a3412; border:1px solid #fdba74; font-weight:600;">🔁 Remplacer ce produit</a>
+        </div>
+    {% endif %}
+    {% if produit.remplacePar %}
+        <p class="alert alert-flash alert-flash--warning">Ce produit a été remplacé par <a href="{{ path('app_produit_show', {id: produit.remplacePar.id}) }}">{{ produit.remplacePar.libelle }}</a>.</p>
+    {% endif %}
 
     {{ include('produit/_form.html.twig', {'button_label': 'Modifier'}) }}
 

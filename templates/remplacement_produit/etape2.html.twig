@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+{% block title %}Remplacer un produit{% endblock %}
+{% block body %}
+    {{ include('remplacement_produit/_entete.html.twig') }}
+    <p>Pour chaque mise en œuvre de l'ancien produit : <strong>Garder</strong> (même dosage avec le nouveau produit),
+       <strong>Modifier</strong> (le dosage change) ou <strong>Ne pas reprendre</strong> (elle et ses actions seront désactivées).</p>
+    <form method="post">
+        <input type="hidden" name="_token" value="{{ csrf_token('remplacement' ~ r.id) }}">
+        {% for pm in plan.meos %}
+            {% set m = pm.ancienne %}
+            {% set c = pm.choix %}
+            <div class="rp-bloc">
+                <div class="rp-bloc__tete">
+                    {{ include('remplacement_produit/_meo_mini.html.twig', {v: {code: m.produit.code, couleur: m.produit.couleur, contenant: m.contenant, volume: m.volumeProduit, unite: m.uniteVolume, dosage: m.moyenDosage, temps: m.tempsContact}}) }}
+                    <span class="rp-fleche">➜</span>
+                    {% if c.mode == 'abandonner' %}<span class="text-muted">Non reprise</span>
+                    {% else %}{{ include('remplacement_produit/_meo_mini.html.twig', {v: vues[m.id]}) }}{% endif %}
+                    <div>
+                        <strong>Mise en œuvre n°{{ m.id }}</strong><br>
+                        <span class="text-sm text-muted">{{ m.contenant ? m.contenant.nom : 'sans contenant' }} · {{ pm.actions|length }} action(s) active(s)</span>
+                    </div>
+                    <div class="rp-modes">
+                        {% for val, lib in {'garder': '✓ Garder', 'modifier': '✏️ Modifier', 'abandonner': '✖ Ne pas reprendre'} %}
+                            <label><input type="radio" name="meos[{{ m.id }}][mode]" value="{{ val }}" {{ c.mode == val ? 'checked' }}> {{ lib }}</label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="rp-champs">
+                    <div><label>Contenant</label>
+                        <select name="meos[{{ m.id }}][contenant]" class="form-select">
+                            <option value="">Aucun</option>
+                            {% for x in listes.contenants %}<option value="{{ x.id }}" {{ c.contenant == x.id ? 'selected' }}>{{ x.nom }}{{ x.volumeEau is not null ? ' ' ~ x.volumeEau ~ (x.uniteVolume ? ' ' ~ x.uniteVolume.nom) }}</option>{% endfor %}
+                        </select></div>
+                    <div><label>Volume de produit</label>
+                        <input name="meos[{{ m.id }}][volume]" class="form-control" style="width:110px;" value="{{ c.volume }}"></div>
+                    <div><label>Unité</label>
+                        <select name="meos[{{ m.id }}][unite]" class="form-select">
+                            <option value="">-</option>
+                            {% for x in listes.unites %}<option value="{{ x.id }}" {{ c.unite == x.id ? 'selected' }}>{{ x.nom }}</option>{% endfor %}
+                        </select></div>
+                    <div><label>Moyen de dosage</label>
+                        <select name="meos[{{ m.id }}][dosage]" class="form-select">
+                            <option value="">Aucun</option>
+                            {% for x in listes.dosages %}<option value="{{ x.id }}" {{ c.dosage == x.id ? 'selected' }}>{{ x.code }} - {{ x.nom }}</option>{% endfor %}
+                        </select></div>
+                    <div><label>Temps de contact</label>
+                        <select name="meos[{{ m.id }}][temps]" class="form-select">
+                            <option value="">Aucun</option>
+                            {% for x in listes.temps %}<option value="{{ x.id }}" {{ c.temps == x.id ? 'selected' }}>{{ x.tempsContact }} min</option>{% endfor %}
+                        </select></div>
+                </div>
+            </div>
+        {% else %}
+            <div class="rp-rouge">Ce produit n'a aucune mise en œuvre active : il suffit de le désactiver.</div>
+        {% endfor %}
+
+        {% if plan.fusions is not empty %}
+            <div class="rp-avert">
+                <h3>⚠️ Attention : des mises en œuvre deviennent identiques</h3>
+                {% for f in plan.fusions %}
+                    <p style="margin:.3rem 0;">Les mises en œuvre {% for m in f.anciennes %}n°{{ m.id }}{{ not loop.last ? (loop.revindex == 2 ? ' et ' : ', ') }}{% endfor %}
+                        deviendront <strong>une seule</strong> avec le nouveau produit. Leurs actions identiques fusionneront aussi.</p>
+                    {% if f.fiches is not empty %}
+                        <p style="margin:.3rem 0;">Sur {{ f.fiches|length }} fiche(s), la même action se retrouvera en double sur un support. Une seule ligne sera basculée et la fiche passera au <strong>rouge</strong> pour que vous supprimiez la ligne en trop :</p>
+                        <ul>{% for fiche in f.fiches %}{% set z = fiche.zonesClient %}
+                            <li>{{ z and z.sitesClient ? z.sitesClient.client.nom ~ ' / ' ~ z.sitesClient.nom ~ ' / ' ~ z.nom : 'Fiche n°' ~ fiche.id }} <a href="{{ path('app_intervention_show', {id: fiche.id}) }}" target="_blank">voir la fiche</a></li>
+                        {% endfor %}</ul>
+                    {% else %}
+                        <p style="margin:.3rem 0;">Aucune fiche n'aura de ligne en double.</p>
+                    {% endif %}
+                {% endfor %}
+                <p style="margin:.5rem 0 0;">Vous pouvez revoir vos choix (garder des dosages différents, ne pas reprendre l'une d'elles) ou continuer quand même :</p>
+                <label style="display:inline-flex; gap:.4rem; align-items:center; font-weight:700; margin-top:.4rem;"><input type="checkbox" name="confirmer_fusion" value="1"> J'ai compris, continuer quand même</label>
+            </div>
+        {% endif %}
+
+        <div class="rp-pied">
+            <a href="{{ path('app_remplacement_produit_etape', {id: r.id, n: 1}) }}" class="btn btn-secondary">← Nouveau produit</a>
+            <button class="btn btn-primary">Suivant : actions ➜</button>
+        </div>
+    </form>
+{% endblock %}

@@ -1,0 +1,253 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Contenant;
+use App\Entity\MoyenDosage;
+use App\Entity\Produit;
+use App\Entity\RemplacementProduit;
+use App\Entity\TempsContact;
+use App\Entity\UniteVolume;
+use App\Repository\ProduitRepository;
+use App\Repository\RemplacementProduitRepository;
+use App\Service\RemplacementProduitService;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+/**
+ * Assistant « Remplacer un produit » (changement de fournisseur), réservé à l'admin.
+ * Étapes : 1 nouveau produit, 2 mises en œuvre, 3 actions, 4 récapitulatif.
+ * Chaque étape est enregistrée en brouillon : rien ne change dans l'application avant « Valider ».
+ */
+#[Route('/remplacement-produit')]
+#[IsGranted('ROLE_ADMIN')]
+final class RemplacementProduitController extends AbstractController
+{
+    public function __construct(
+        private EntityManagerInterface $em,
+        private RemplacementProduitService $service,
+    ) {
+    }
+
+    /** Historique des remplacements + choix du produit à remplacer. */
+    #[Route('', name: 'app_remplacement_produit_index', methods: ['GET'])]
+    public function index(RemplacementProduitRepository $repo, ProduitRepository $produits): Response
+    {
+        return $this->render('remplacement_produit/index.html.twig', [
+            'remplacements' => $repo->findHistorique(),
+            'produits'      => array_filter($produits->findAllActif(), fn (Produit $p) => $p->getCode() !== 'P.00'),
+        ]);
+    }
+
+    /** Démarre (ou reprend) le remplacement d'un produit. */
+    #[Route('/demarrer/{id}', name: 'app_remplacement_produit_demarrer', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function demarrer(Produit $produit, RemplacementProduitRepository $repo): Response
+    {
+        if (!$produit->isActif() || $produit->getCode() === 'P.00') {
+            $this->addFlash('danger', 'Seul un produit actif (autre que « Pas de produit ») peut être remplacé.');
+            return $this->redirectToRoute('app_remplacement_produit_index');
+        }
+
+        $r = $repo->findBrouillon($produit);
+        if ($r) {
+            $this->addFlash('info', 'Un remplacement de ce produit était en cours : vous le reprenez là où vous l\'aviez laissé.');
+        } else {
+            $r = new RemplacementProduit($produit, $this->getUser()?->getUserIdentifier());
+            $this->service->initialiser($r);
+            $this->em->persist($r);
+            $this->em->flush();
+        }
+
+        return $this->redirectToRoute('app_remplacement_produit_etape', ['id' => $r->getId(), 'n' => $r->getEtape()]);
+    }
+
+    #[Route('/{id}/etape/{n}', name: 'app_remplacement_produit_etape', methods: ['GET', 'POST'], requirements: ['id' => '\d+', 'n' => '[1-4]'])]
+    public function etape(RemplacementProduit $r, int $n, Request $request): Response
+    {
+        if (!$r->isBrouillon()) {
+            return $this->redirectToRoute('app_remplacement_produit_show', ['id' => $r->getId()]);
+        }
+        if (!$r->getAncienProduit() || !$r->getAncienProduit()->isActif()) {
+            $this->addFlash('danger', 'Le produit à remplacer n\'est plus actif : ce brouillon ne peut pas aboutir. Abandonnez-le.');
+            return $this->redirectToRoute('app_remplacement_produit_index');
+        }
+        if ($n > $r->getEtape()) {
+            return $this->redirectToRoute('app_remplacement_produit_etape', ['id' => $r->getId(), 'n' => $r->getEtape()]);
+        }
+
+        $choix   = $r->getChoix();
+        $erreurs = [];
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('remplacement' . $r->getId(), $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException('Jeton invalide.');
+            }
+            $suivante = $n + 1;
+
+            if ($n === 1) {
+                $choix['nom']     = trim($request->request->getString('nom'));
+                $choix['code']    = trim($request->request->getString('code'));
+                $choix['couleur'] = trim($request->request->getString('couleur')) ?: null;
+                if ($choix['nom'] === '') {
+                    $erreurs[] = 'Indiquez le nom du nouveau produit.';
+                }
+                if ($choix['code'] === '') {
+                    $erreurs[] = 'Indiquez le code du nouveau produit.';
+                } elseif ($this->service->codePris($choix['code'])) {
+                    $erreurs[] = sprintf('Le code « %s » est déjà utilisé par un autre produit.', $choix['code']);
+                }
+            } elseif ($n === 2) {
+                $meos = [];
+                foreach ($request->request->all('meos') as $id => $c) {
+                    $mode = in_array($c['mode'] ?? '', [RemplacementProduitService::GARDER, RemplacementProduitService::MODIFIER, RemplacementProduitService::ABANDONNER], true)
+                        ? $c['mode'] : RemplacementProduitService::GARDER;
+                    $vol = str_replace(',', '.', trim((string) ($c['volume'] ?? '')));
+                    if ($mode === RemplacementProduitService::MODIFIER && $vol !== '' && !is_numeric($vol)) {
+                        $erreurs[] = sprintf('Mise en œuvre n°%d : le volume « %s » n\'est pas un nombre.', $id, $c['volume']);
+                        $vol = '';
+                    }
+                    $meos[(int) $id] = [
+                        'mode'      => $mode,
+                        'contenant' => ($c['contenant'] ?? '') !== '' ? (int) $c['contenant'] : null,
+                        'volume'    => $vol !== '' ? (float) $vol : null,
+                        'unite'     => ($c['unite'] ?? '') !== '' ? (int) $c['unite'] : null,
+                        'dosage'    => ($c['dosage'] ?? '') !== '' ? (int) $c['dosage'] : null,
+                        'temps'     => ($c['temps'] ?? '') !== '' ? (int) $c['temps'] : null,
+                    ];
+                }
+                $choix['meos'] = $meos;
+                $r->setChoix($choix);
+                $plan = $this->service->plan($r);
+                if ($plan['groupesMeo'] === []) {
+                    $erreurs[] = 'Gardez au moins une mise en œuvre : sinon, désactivez simplement le produit.';
+                }
+                // Avertissement : des MEO deviennent identiques → doublons possibles sur des fiches
+                if (!$erreurs && $plan['fusions'] !== [] && !$request->request->getBoolean('confirmer_fusion')) {
+                    $this->addFlash('warning', 'Des mises en œuvre deviennent identiques : lisez l\'avertissement en bas de page, puis modifiez vos choix ou cochez « Continuer quand même ».');
+                    $suivante = 2;
+                }
+            } elseif ($n === 3) {
+                $actions = [];
+                $cochees = array_map('intval', $request->request->all('actions'));
+                foreach (array_map('intval', $request->request->all('liste')) as $id) {
+                    $actions[$id] = in_array($id, $cochees, true);
+                }
+                $choix['actions'] = $actions;
+            }
+
+            if (!$erreurs) {
+                $choix['etape'] = max($r->getEtape(), $suivante);
+                $r->setChoix($choix);
+                $this->em->flush();
+
+                return $this->redirectToRoute('app_remplacement_produit_etape', ['id' => $r->getId(), 'n' => min($suivante, 4)]);
+            }
+            $r->setChoix($choix); // réaffiche la saisie (non enregistrée)
+            $this->em->detach($r);
+        }
+
+        $plan = $this->service->plan($r);
+
+        return $this->render('remplacement_produit/etape' . $n . '.html.twig', [
+            'r'        => $r,
+            'n'        => $n,
+            'choix'    => $r->getChoix(),
+            'erreurs'  => $erreurs,
+            'plan'     => $plan,
+            'vues'     => $this->vuesMeo($r, $plan),
+            'listes'   => $n === 2 ? $this->listesMeo() : [],
+            'rouges'   => $this->service->fichesRouges($plan),
+            'oranges'  => $this->service->fichesOranges($plan),
+            'service'  => $this->service,
+        ]);
+    }
+
+    #[Route('/{id}/valider', name: 'app_remplacement_produit_valider', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function valider(RemplacementProduit $r, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('remplacement' . $r->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton invalide.');
+        }
+        if (!$r->isBrouillon() || $r->getEtape() < 4) {
+            return $this->redirectToRoute('app_remplacement_produit_index');
+        }
+        $choix = $r->getChoix();
+        if (trim((string) ($choix['nom'] ?? '')) === '' || $this->service->codePris((string) ($choix['code'] ?? ''))) {
+            $this->addFlash('danger', 'Le nom est vide ou le code est déjà pris : corrigez l\'étape 1.');
+            return $this->redirectToRoute('app_remplacement_produit_etape', ['id' => $r->getId(), 'n' => 1]);
+        }
+
+        $nouveau = $this->service->appliquer($r);
+        $this->addFlash('success', sprintf('Le produit %s a été remplacé par %s.', $r->getAncienLibelle(), $nouveau->getLibelle()));
+
+        return $this->redirectToRoute('app_remplacement_produit_show', ['id' => $r->getId()]);
+    }
+
+    #[Route('/{id}/abandonner', name: 'app_remplacement_produit_abandonner', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function abandonner(RemplacementProduit $r, Request $request): Response
+    {
+        if ($r->isBrouillon() && $this->isCsrfTokenValid('remplacement' . $r->getId(), $request->request->getString('_token'))) {
+            $this->em->remove($r);
+            $this->em->flush();
+            $this->addFlash('success', 'Brouillon de remplacement abandonné : rien n\'a été modifié.');
+        }
+
+        return $this->redirectToRoute('app_remplacement_produit_index');
+    }
+
+    #[Route('/{id}', name: 'app_remplacement_produit_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function show(RemplacementProduit $r): Response
+    {
+        if ($r->isBrouillon()) {
+            return $this->redirectToRoute('app_remplacement_produit_etape', ['id' => $r->getId(), 'n' => $r->getEtape()]);
+        }
+        $c = $r->getCorrespondances();
+
+        return $this->render('remplacement_produit/show.html.twig', [
+            'r'        => $r,
+            'c'        => $c,
+            'fiches'   => $this->em->getRepository(\App\Entity\Intervention::class)->findBy(['id' => array_keys($c['fiches'] ?? [])]),
+        ]);
+    }
+
+    /** Listes de choix de l'étape 2 : données actives seulement. */
+    private function listesMeo(): array
+    {
+        $actifs = fn (string $classe, string $tri) => $this->em->getRepository($classe)->findBy(['actif' => true], [$tri => 'ASC']);
+
+        return [
+            'contenants' => $actifs(Contenant::class, 'nom'),
+            'dosages'    => $actifs(MoyenDosage::class, 'nom'),
+            'temps'      => $actifs(TempsContact::class, 'tempsContact'),
+            'unites'     => $this->em->getRepository(UniteVolume::class)->findBy([], ['nom' => 'ASC']),
+        ];
+    }
+
+    /**
+     * Données d'affichage des pictos MEO « avant / après » : clé = id de l'ancienne MEO.
+     * Le picto « après » utilise le code et la couleur du nouveau produit.
+     */
+    private function vuesMeo(RemplacementProduit $r, array $plan): array
+    {
+        $choix = $r->getChoix();
+        $vues  = [];
+        foreach ($plan['meos'] as $pm) {
+            $v = $pm['choix'];
+            $vues[$pm['ancienne']->getId()] = [
+                'code'      => $choix['code'] ?? '?',
+                'couleur'   => $choix['couleur'] ?? null,
+                'contenant' => $v['contenant'] ? $this->em->find(Contenant::class, $v['contenant']) : null,
+                'volume'    => $v['volume'],
+                'unite'     => $v['unite'] ? $this->em->find(UniteVolume::class, $v['unite']) : null,
+                'dosage'    => $v['dosage'] ? $this->em->find(MoyenDosage::class, $v['dosage']) : null,
+                'temps'     => $v['temps'] ? $this->em->find(TempsContact::class, $v['temps']) : null,
+            ];
+        }
+
+        return $vues;
+    }
+}

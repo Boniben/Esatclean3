@@ -146,6 +146,13 @@ final class ProduitController extends AbstractController
             } else {
                 $produit->setDateDesactivation(null);
                 $this->addFlash('success', 'Le produit a été réactivé.');
+                if ($produit->getRemplacePar()) {
+                    $this->addFlash('warning', sprintf(
+                        'Attention : ce produit avait été remplacé par %s. Ses mises en œuvre et ses actions restent désactivées, et les fiches utilisent toujours %s.',
+                        $produit->getRemplacePar()->getLibelle(),
+                        $produit->getRemplacePar()->getCode()
+                    ));
+                }
             }
 
             $entityManager->flush();

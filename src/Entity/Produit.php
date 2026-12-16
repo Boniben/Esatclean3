@@ -36,6 +36,11 @@ class Produit
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $dateDesactivation = null;
 
+    /** Produit qui a remplacé celui-ci (assistant « Remplacer un produit »). */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(name: 'remplace_par_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?Produit $remplacePar = null;
+
     public function __construct()
     {
         $this->meoProduits = new ArrayCollection();
@@ -50,6 +55,23 @@ class Produit
     {
         $this->dateDesactivation = $dateDesactivation;
         return $this;
+    }
+
+    public function getRemplacePar(): ?Produit
+    {
+        return $this->remplacePar;
+    }
+
+    public function setRemplacePar(?Produit $remplacePar): static
+    {
+        $this->remplacePar = $remplacePar;
+        return $this;
+    }
+
+    /** « P.07 - Nom du produit » */
+    public function getLibelle(): string
+    {
+        return trim(($this->code ?? '') . ' - ' . ($this->nom ?? ''), ' -');
     }
 
     public function getId(): ?int

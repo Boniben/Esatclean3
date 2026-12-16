@@ -1,0 +1,5 @@
+{# Une fiche dans le récap / l'historique. Paramètre : fiche #}
+{% set z = fiche.zonesClient %}
+<strong>{{ z and z.sitesClient ? z.sitesClient.client.nom : 'Fiche n°' ~ fiche.id }}</strong>
+{% if z and z.sitesClient %}<span class="text-muted"> / {{ z.sitesClient.nom }} / {{ z.nom }}</span>{% endif %}
+&nbsp;· <a href="{{ path('app_intervention_show', {id: fiche.id}) }}" target="_blank" class="text-sm">voir</a>

@@ -1,0 +1,27 @@
+{# Petit picto MEO (même dessin que la liste des MEO / des actions), construit à partir de valeurs.
+   Paramètre : v = {code, couleur, contenant, volume, unite, dosage, temps} ; grand (optionnel). #}
+{% set map = {'vert':'#22c55e','green':'#22c55e','rouge':'#ef4444','red':'#ef4444','bleu':'#3b82f6','blue':'#3b82f6','jaune':'#f4d40b','yellow':'#f4d40b','orange':'#fb923c','violet':'#a855f7','purple':'#a855f7','rose':'#ec4899','pink':'#ec4899','noir':'#111827','black':'#111827','blanc':'#ffffff','white':'#ffffff','gris':'#9ca3af','gray':'#9ca3af','grey':'#9ca3af','marron':'#92400e','brown':'#92400e'} %}
+{% set cn = (v.couleur ?? '')|lower|trim %}
+{% set fond = cn starts with '#' ? cn : (map[cn] ?? '#ffffff') %}
+{% set w = grand|default(false) ? 120 : 84 %}
+<div class="rp-meo" style="width:{{ w }}px;">
+    <div style="display:flex;">
+        <div class="rp-meo__c" style="background:{{ fond }};">
+            {% if v.contenant %}<img src="{{ asset('PictoContenantPNG/' ~ v.contenant.id ~ '.png') }}" alt="" onerror="this.style.display='none'">{% endif %}
+            <span class="rp-meo__code">{{ v.code }}{% if v.dosage %}.{{ v.dosage.code }}{% endif %}</span>
+        </div>
+        <div class="rp-meo__c rp-meo__c--d">
+            <span class="rp-meo__petit">Eau</span>
+            <span class="rp-meo__val">{% if v.contenant and v.contenant.volumeEau is not null %}{{ v.contenant.volumeEau }}{% if v.contenant.uniteVolume %} {{ v.contenant.uniteVolume.nom }}{% endif %}{% else %}-{% endif %}</span>
+        </div>
+    </div>
+    <div style="display:flex; border-top:1px solid #4b5563;">
+        <div class="rp-meo__c">
+            {% if v.dosage %}<img src="{{ asset('PictoMoyenDosagePNG/' ~ v.dosage.id ~ '.png') }}" alt="" onerror="this.style.display='none'">{% else %}-{% endif %}
+        </div>
+        <div class="rp-meo__c rp-meo__c--d">
+            <span class="rp-meo__val">{% if v.volume is not null %}{{ v.volume }}{% if v.unite %} {{ v.unite.nom }}{% endif %}{% else %}-{% endif %}</span>
+            {% if v.temps %}<img src="{{ asset('PictoTempContactPNG/' ~ v.temps.id ~ '.png') }}" alt="" onerror="this.style.display='none'" style="max-height:22px;">{% endif %}
+        </div>
+    </div>
+</div>

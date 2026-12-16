@@ -66,12 +66,12 @@ class MeoProduit
         return $this->id;
     }
 
-    public function getVolumeProduit(): ?int
+    public function getVolumeProduit(): ?float
     {
         return $this->volumeProduit;
     }
 
-    public function setVolumeProduit(?int $volumeProduit): static
+    public function setVolumeProduit(?float $volumeProduit): static
     {
         $this->volumeProduit = $volumeProduit;
 
