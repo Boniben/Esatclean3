@@ -576,6 +576,44 @@
     background: #000;
 }
 
+/* En-tête et planning légèrement agrandis, textes plus gros ;
+   libellés et valeurs de l'en-tête centrés */
+.fi-entete-table td.fi-td-label,
+.fi-entete-table td.fi-td-val {
+    text-align: center;
+    height: 32px;
+    padding: 3px 6px !important;
+}
+.fi-entete-table td.fi-td-label { font-size: 12px; }
+.fi-entete-table td.fi-td-val { font-size: 14px; }
+.fi-entete-table td.fi-td-titre { font-size: 15px !important; padding: 10px 4px !important; }
+.fiche-wrap .fi-client-label-txt,
+.fiche-wrap .fi-contrat-lbl,
+.fiche-wrap .fi-zone-lbl { font-size: 11px; }
+.fiche-wrap .fi-client-nom-txt { font-size: 26px; }
+.fiche-wrap .fi-contrat-val-txt { font-size: 14px; }
+.fiche-wrap .fi-zone-nom-txt { font-size: 22px; }
+
+.fi-plan { font-size: 14px; }
+.fi-plan td { height: 29px; }
+.fi-plan-jour { font-size: 14px; height: 38px !important; }
+.fi-plan-h { font-size: 14px; }
+.fi-plan-duree-lbl { font-size: 15px; }
+.fi-plan-duree-val { font-size: 18px; padding: 12px 0; }
+.fi-plan-freq-head { font-size: 14px; }
+.fi-plan-freq-item { font-size: 13px; }
+.fi-plan-bh-grid { min-height: 140px; }
+
+/* Photo client : remplit toute la case quelle que soit la hauteur de l'en-tête */
+.fiche-wrap .fi-td-photo { position: relative; }
+.fiche-wrap .fi-td-photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 /* ============================================================
    PAGE FOOTER
    ============================================================ */
@@ -1053,7 +1091,7 @@
         </colgroup>
         {# Ligne 1 : FICHE INTERVENTION (col1) | Client + nom (col2-3) | PHOTO (col4, rowspan=5) #}
         <tr>
-            <td class="fi-td-titre" colspan="2" style="background-color:#B4C6E7 !important; color:#000 !important; text-align:center !important; padding:5px 4px !important; font-size:12px !important; font-weight:900 !important;">
+            <td class="fi-td-titre" colspan="2" style="background-color:#B4C6E7 !important; color:#000 !important; text-align:center !important; padding:10px 4px !important; font-size:16px !important; font-weight:900 !important;">
                 FICHE INTERVENTION
             </td>
             <td class="fi-td-client" colspan="2">
