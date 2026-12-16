@@ -4,7 +4,7 @@
 
 {% block body %}
     <div class="container-fluid">
-        {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une action', 'element': action, 'type': 'actions', 'prefixe': 'app_actions'}) }}
+        {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une action', 'element': action, 'type': 'actions', 'prefixe': 'app_actions', 'vue': 'edit'}) }}
         
         <div class="alert-warning-custom">
             ⚠️ <strong>Attention :</strong> Ne pas éditer d'action ! Archiver et créer une nouvelle action sauf cas particulier !
@@ -12,7 +12,7 @@
 
         {{ include('actions/_form.html.twig', {'button_label': 'Mettre a jour'}) }}
 
-        <a href="{{ path('app_actions_index') }}">Retour a la liste</a>
+        <a href="{{ path('app_actions_index') }}" class="btn btn-secondary">← Retour à la liste</a>
 
     </div>
 {% endblock %}

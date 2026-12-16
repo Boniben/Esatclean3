@@ -379,6 +379,12 @@ class Intervention
         return $this;
     }
 
+    /** @return ElementSecurite[] éléments de sécurité de la fiche qui ont été désactivés */
+    public function getElementsSecuriteDesactives(): array
+    {
+        return array_values(array_filter($this->elementSecurites->toArray(), fn (ElementSecurite $e) => !$e->isActif()));
+    }
+
     /** @return Vigilance[] vigilances de la fiche qui ont été désactivées */
     public function getVigilancesDesactivees(): array
     {
@@ -438,6 +444,14 @@ class Intervention
                 'La vigilance « %s » a été désactivée%s.',
                 $v->getDefinition(),
                 $v->getDateDesactivation() ? ' le ' . $v->getDateDesactivation()->format('d/m/Y') : ''
+            )];
+        }
+
+        foreach ($this->getElementsSecuriteDesactives() as $e) {
+            $out[] = ['type' => 'element_securite_desactive', 'message' => sprintf(
+                'L\'élément de sécurité « %s » a été désactivé%s.',
+                $e->getNom(),
+                $e->getDateDesactivation() ? ' le ' . $e->getDateDesactivation()->format('d/m/Y') : ''
             )];
         }
 

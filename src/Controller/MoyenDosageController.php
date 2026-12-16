@@ -18,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class MoyenDosageController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_moyen_dosage_index', methods: ['GET'])]
@@ -138,7 +140,7 @@ final class MoyenDosageController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_moyen_dosage_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, MoyenDosage $moyenDosage, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$moyenDosage->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$moyenDosage->getId(), $this->jetonBascule($request))) {
             $shouldDeactivate = $moyenDosage->isActif();
             $moyenDosage->setActif(!$shouldDeactivate);
             $now = new \DateTime();
@@ -180,7 +182,7 @@ final class MoyenDosageController extends AbstractController
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_moyen_dosage_show', ['id' => $moyenDosage->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_moyen_dosage_show', ['id' => $moyenDosage->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

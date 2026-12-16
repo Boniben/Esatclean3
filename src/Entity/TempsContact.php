@@ -5,11 +5,14 @@ namespace App\Entity;
 use App\Repository\TempsContactRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use App\Entity\Traits\DesactivableTrait;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: TempsContactRepository::class)]
 class TempsContact
 {
+    use DesactivableTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -94,5 +97,16 @@ class TempsContact
     public function __toString(): string
     {
         return (string)$this->tempsContact;
+    }
+
+    /** Nombre de données qui utilisent encore cet élément. */
+    public function getNbUtilisations(): int
+    {
+        return $this->meoProduits->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "mise(s) en œuvre produit";
     }
 }

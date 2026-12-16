@@ -5,12 +5,10 @@
 {% block body %}
     {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Moyen de dosage « ' ~ moyen_dosage.nom ~ ' »', 'element': moyen_dosage, 'type': 'moyen_dosage', 'prefixe': 'app_moyen_dosage'}) }}
 
+    <div class="card">
+
     <table class="table">
         <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ moyen_dosage.id }}</td>
-            </tr>
             <tr>
                 <th>Nom</th>
                 <td>{{ moyen_dosage.nom }}</td>
@@ -28,11 +26,11 @@
         </tbody>
     </table>
 
-    <a href="{{ path('app_moyen_dosage_index') }}">Retour a la liste</a>
+    </div>
 
-    {% if is_granted('ROLE_ADMIN') %}
-    <a href="{{ path('app_moyen_dosage_edit', {'id': moyen_dosage.id}) }}">Modifier</a>
-    {% endif %}
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_moyen_dosage_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
 
 
 {% endblock %}

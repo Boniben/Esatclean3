@@ -1,5 +1,5 @@
 {% extends 'base.html.twig' %}
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 
 {% block title %}Liste des sites
 {% endblock %}
@@ -19,7 +19,6 @@
 		<table>
 			<thead>
 				<tr>
-					<th>#</th>
 					<th>Nom</th>
 					<th>Client</th>
 					<th>Actions</th>
@@ -28,18 +27,17 @@
 			<tbody>
 				{% for site in sites_clients %}
 					<tr>
-						<td>{{ loop.index }}</td>
 						<td>
 							{{ include('_partials/statut_actif.html.twig', {'element': site}) }} <a href="{{ path('app_sites_client_show', {'id': site.id}) }}">{{ site.nom }}</a>
 						</td>
 						<td><a href="{{ path('app_client_show', {'id': site.client.id}) }}">{{ site.client.nom }}</a></td>
 						<td>
-						{{ action_buttons('app_sites_client_show', 'app_sites_client_edit', site.id, true) }}
+						{{ boutons_ligne(site, 'app_sites_client', 'sites_client') }}
 						</td>
 					</tr>
 				{% else %}
 					<tr>
-						<td colspan="4">Aucun site trouvé</td>
+						<td colspan="3">Aucun site trouvé</td>
 					</tr>
 				{% endfor %}
 			</tbody>

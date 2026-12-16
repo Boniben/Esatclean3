@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Temps de contact{% endblock %}
@@ -6,15 +6,17 @@
 {% block body %}
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <h1>Temps de contact</h1>
-        {% if is_granted('ROLE_ADMIN') %}
-        <a href="{{ path('app_temps_contact_new') }}" class="btn btn-success" style="font-size: 16px; padding: 10px 20px;">+ Creer</a>
-        {% endif %}
+        <div style="display:flex; gap:8px;">
+            <a href="{{ path('app_temps_contact_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;font-size:16px;padding:10px 20px;">Éléments désactivés</a>
+            {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_temps_contact_new') }}" class="btn btn-success" style="font-size: 16px; padding: 10px 20px;">+ Créer</a>
+            {% endif %}
+        </div>
     </div>
 
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Temps de contact</th>
                 <th>Picto</th>
                 <th>Actions</th>
@@ -23,20 +25,19 @@
         <tbody>
         {% for temps_contact in temps_contacts %}
             <tr>
-                <td>{{ temps_contact.id }}</td>
-                <td>{{ temps_contact.tempsContact }}</td>
+                <td>{{ temps_contact.tempsContact }} min</td>
                 <td>
                     <img src="{{ asset('PictoTempContactPNG/' ~ temps_contact.id ~ '.png') }}" alt="Pictogramme {{ temps_contact.tempsContact }}" style="max-height: 40px;">
                 </td>
                 <td>
 
-                    {{ action_buttons('app_temps_contact_show', 'app_temps_contact_edit', temps_contact.id) }}
+                    {{ boutons_ligne(temps_contact, 'app_temps_contact', 'temps_contact') }}
 
                 </td>
             </tr>
         {% else %}
             <tr>
-                <td colspan="4">Aucun enregistrement trouve</td>
+                <td colspan="3">Aucun temps de contact</td>
             </tr>
         {% endfor %}
         </tbody>

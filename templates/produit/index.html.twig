@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Produit{% endblock %}
@@ -17,7 +17,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Code</th>
                 <th>Nom</th>
                 <th>Couleur</th>
@@ -28,7 +27,6 @@
         <tbody>
         {% for produit in produits %}
             <tr>
-                <td>{{ produit.id }}</td>
                 <td>{{ produit.code }}</td>
                 <td>{{ produit.nom }}</td>
                 <td>
@@ -47,14 +45,14 @@
                 <td>
 
 
-                    {{ action_buttons('app_produit_show', 'app_produit_edit', produit.id) }}
+                    {{ boutons_ligne(produit, 'app_produit', 'produit') }}
 
 
                 </td>
             </tr>
         {% else %}
             <tr>
-                <td colspan="5">Aucun enregistrement trouvé</td>
+                <td colspan="4">Aucun enregistrement trouvé</td>
             </tr>
         {% endfor %}
         </tbody>

@@ -1,5 +1,5 @@
 {% extends 'base.html.twig' %}
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% block title %}Types de support
 {% endblock %}
 {% block body %}
@@ -16,7 +16,6 @@
 		<table>
 			<thead>
 				<tr>
-					<th>#</th>
 					<th>Picto</th>
 					<th>Nom</th>
 					<th>Description</th>
@@ -26,7 +25,6 @@
 			<tbody>
 				{% for type_support in type_supports %}
 					<tr>
-						<td>{{ loop.index }}</td>
 						<td>
 							{% if type_support.picto %}
 								<img src="{{ asset('PictoTypeSupportPNG/' ~ type_support.picto) }}" alt="{{ type_support.nom }}" style="max-height: 40px;">
@@ -37,12 +35,12 @@
 						<td>{{ type_support.nom }}</td>
 						<td>{{ type_support.description ?? '' }}</td>
 						<td>
-							{{ action_buttons('app_type_support_show', 'app_type_support_edit', type_support.id, true) }}
+							{{ boutons_ligne(type_support, 'app_type_support', 'type_support') }}
 						</td>
 					</tr>
 				{% else %}
 					<tr>
-						<td colspan="5">Aucun type de support trouve</td>
+						<td colspan="4">Aucun type de support trouve</td>
 					</tr>
 				{% endfor %}
 			</tbody>

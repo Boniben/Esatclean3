@@ -67,7 +67,7 @@
                 </td>
                 <td>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <a href="{{ path('app_intervention_show', {id: intervention.id}) }}" class="btn btn-secondary btn-sm">👁️ Voir</a>
+                        <a href="{{ path('app_intervention_show', {id: intervention.id}) }}" class="btn btn-secondary btn-sm">👁️ Consulter</a>
                         {% if is_granted('ROLE_MONITEUR') %}
                             <a href="{{ path('app_intervention_edit', {id: intervention.id}) }}" class="btn {{ incoherences is empty ? 'btn-primary' : 'btn-danger' }} btn-sm">✏️ {{ incoherences is empty ? 'Modifier' : 'Corriger' }}</a>
                         {% endif %}

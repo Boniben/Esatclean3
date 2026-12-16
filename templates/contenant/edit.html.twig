@@ -3,7 +3,7 @@
 {% block title %}Modifier Contenant{% endblock %}
 
 {% block body %}
-    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un contenant', 'element': contenant, 'type': 'contenant', 'prefixe': 'app_contenant'}) }}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un contenant', 'element': contenant, 'type': 'contenant', 'prefixe': 'app_contenant', 'vue': 'edit'}) }}
 
     <p><strong>Picto actuel :</strong></p>
     <img src="{{ asset('PictoContenantPNG/' ~ contenant.id ~ '.png') }}" alt="Picto actuel" style="max-height: 80px; margin-bottom: 15px;">
@@ -13,6 +13,6 @@
         'picto_auto_value': contenant.id ~ '.png'
     }) }}
 
-    <a href="{{ path('app_contenant_index') }}" class="btn btn-secondary">Retour a la liste</a>
+    <a href="{{ path('app_contenant_index') }}" class="btn btn-secondary">← Retour à la liste</a>
 
 {% endblock %}

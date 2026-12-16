@@ -18,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ContenantController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_contenant_index', methods: ['GET'])]
@@ -138,7 +140,7 @@ final class ContenantController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_contenant_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, Contenant $contenant, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$contenant->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$contenant->getId(), $this->jetonBascule($request))) {
             $shouldDeactivate = $contenant->isActif();
             $contenant->setActif(!$shouldDeactivate);
             $now = new \DateTime();
@@ -180,7 +182,7 @@ final class ContenantController extends AbstractController
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_contenant_show', ['id' => $contenant->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_contenant_show', ['id' => $contenant->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

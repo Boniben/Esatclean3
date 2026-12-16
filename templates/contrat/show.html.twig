@@ -10,7 +10,7 @@
         </div>
         <div class="btn-group">
             {% if app.user and is_granted('ROLE_ADMIN') %}
-                <a href="{{ path('app_contrat_edit', {'id': contrat.id}) }}" class="btn btn-secondary">Modifier</a>
+                <a href="{{ path('app_contrat_edit', {'id': contrat.id}) }}" class="btn btn-secondary">✏️ Modifier</a>
             {% endif %}
             {{ include('_partials/bouton_desactivation.html.twig', {'element': contrat, 'type': 'contrat', 'prefixe': 'app_contrat'}) }}
         </div>

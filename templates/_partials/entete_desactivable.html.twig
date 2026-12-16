@@ -1,8 +1,13 @@
 {#
-  En-tête commun des pages Voir / Modifier d'une donnée désactivable (modèle : contrat/edit).
-  Paramètres : titre, element, type et prefixe (voir bouton_desactivation), sous_titre (optionnel).
-  Titre + pastille verte/rouge à gauche, bouton Désactiver / Réactiver à droite.
+  En-tête commun des pages Consulter (show) / Modifier (edit) d'une donnée désactivable.
+  Paramètres : titre, element, type et prefixe (voir bouton_desactivation), sous_titre (optionnel),
+  vue (optionnel) : 'show' (défaut) ou 'edit'.
+  Titre + pastille verte/rouge à gauche ; à droite, la même barre partout :
+    - page Consulter : « ✏️ Modifier » (admin) + « Désactiver / Réactiver » (admin) ;
+    - page Modifier  : « 👁️ Consulter » + « Désactiver / Réactiver » (admin).
+  Les routes utilisées sont prefixe ~ '_show' et prefixe ~ '_edit'.
 #}
+{% set vue = vue is defined and vue ? vue : 'show' %}
 <div class="page-header">
     <div>
         <h1>{{ titre }} {{ include('_partials/statut_actif.html.twig', {'element': element}) }}</h1>
@@ -11,5 +16,12 @@
             <p class="text-sm" style="margin:.2rem 0 0; color:#b91c1c;">Désactivé{{ element.dateDesactivation ? ' le ' ~ element.dateDesactivation|date('d/m/Y') }} : visible dans la liste des éléments désactivés.</p>
         {% endif %}
     </div>
-    {{ include('_partials/bouton_desactivation.html.twig', {'element': element, 'type': type, 'prefixe': prefixe}) }}
+    <div class="btn-group">
+        {% if vue == 'edit' %}
+            <a href="{{ path(prefixe ~ '_show', {'id': element.id}) }}" class="btn btn-secondary">👁️ Consulter</a>
+        {% elseif is_granted('ROLE_ADMIN') %}
+            <a href="{{ path(prefixe ~ '_edit', {'id': element.id}) }}" class="btn btn-secondary">✏️ Modifier</a>
+        {% endif %}
+        {{ include('_partials/bouton_desactivation.html.twig', {'element': element, 'type': type, 'prefixe': prefixe}) }}
+    </div>
 </div>

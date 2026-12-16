@@ -17,6 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/sites/client')]
 final class SitesClientController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[IsGranted('ROLE_ADMIN')]
@@ -36,7 +38,7 @@ final class SitesClientController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_sites_client_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, SitesClient $site, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$site->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$site->getId(), $this->jetonBascule($request))) {
             if ($site->isActif()) {
                 $nb = $site->desactiver(new \DateTime());
                 $this->addFlash('success', sprintf('Site « %s » désactivé%s.', $site->getNom(),
@@ -51,7 +53,7 @@ final class SitesClientController extends AbstractController
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_sites_client_show', ['id' => $site->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_sites_client_show', ['id' => $site->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

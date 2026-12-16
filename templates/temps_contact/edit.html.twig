@@ -1,18 +1,16 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Modifier Temps de contact{% endblock %}
+{% block title %}Modifier un temps de contact{% endblock %}
 
 {% block body %}
-    <h1>Modifier Temps de contact</h1>
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un temps de contact', 'sous_titre': temps_contact.tempsContact ~ ' min', 'element': temps_contact, 'type': 'temps_contact', 'prefixe': 'app_temps_contact', 'vue': 'edit'}) }}
 
     <p><strong>Picto actuel :</strong> {{ temps_contact.picto ?: '-' }}</p>
 
     {{ include('temps_contact/_form.html.twig', {
-        'button_label': 'Mettre a jour',
+        'button_label': 'Mettre à jour',
         'hide_picto': true
     }) }}
 
-    <a href="{{ path('app_temps_contact_index') }}">Retour a la liste</a>
-
-    {{ include('temps_contact/_delete_form.html.twig') }}
+    <a href="{{ path('app_temps_contact_index') }}" class="btn btn-secondary">← Retour à la liste</a>
 {% endblock %}

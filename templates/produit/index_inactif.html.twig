@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
@@ -27,7 +28,6 @@
                     <th style="width:40px; text-align:center;">
                         <input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
                     </th>
-                    <th>Id</th>
                     <th>Désactivé le</th>
                     <th>Code</th>
                     <th>Nom</th>
@@ -41,24 +41,20 @@
                     <td style="text-align:center;">
                         <input type="checkbox" name="ids[]" value="{{ produit.id }}" class="bulk-row-check">
                     </td>
-                    <td>{{ produit.id }}</td>
                     <td>{{ produit.dateDesactivation ? produit.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>{{ produit.code }}</td>
                     <td>{{ produit.nom }}</td>
                     <td>{{ produit.couleur }}</td>
                     <td>
                         <div class="btn-group">
-                            <a href="{{ path('app_produit_show', {'id': produit.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
-                        {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_produit_edit', {'id': produit.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
-                        {% endif %}
-                        {{ suppr.bouton(produit, 'app_produit_delete', produit.nom) }}
+                            {{ lignes.boutons_ligne(produit, 'app_produit', 'produit', true) }}
+							{{ suppr.bouton(produit, 'app_produit_delete', produit.nom) }}
                         </div>
                     </td>
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="7">Aucun élément désactivé</td>
+                    <td colspan="6">Aucun élément désactivé</td>
                 </tr>
             {% endfor %}
             </tbody>

@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
@@ -27,7 +28,6 @@
                     <th style="width:40px; text-align:center;">
                         <input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
                     </th>
-                    <th>Id</th>
                     <th>Désactivé le</th>
                     <th>Nécessaires</th>
                     <th>Code Produit</th>
@@ -42,7 +42,6 @@
                     <td style="text-align:center;">
                         <input type="checkbox" name="ids[]" value="{{ action.id }}" class="bulk-row-check">
                     </td>
-                    <td>{{ action.id }}</td>
                     <td>{{ action.dateDesactivation ? action.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                         {% for necessaire in action.necessaire %}
@@ -54,17 +53,14 @@
                     <td>{{ action.meoProduit ? (action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : '0') : '-' }}</td>
                     <td>
                         <div class="btn-group">
-                            <a href="{{ path('app_actions_show', {'id': action.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
-                        {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_actions_edit', {'id': action.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
-                        {% endif %}
-                        {{ suppr.bouton(action, 'app_actions_delete', action.label) }}
+                            {{ lignes.boutons_ligne(action, 'app_actions', 'actions', true) }}
+							{{ suppr.bouton(action, 'app_actions_delete', action.label) }}
                         </div>
                     </td>
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="8">Aucune action désactivée</td>
+                    <td colspan="7">Aucune action désactivée</td>
                 </tr>
             {% endfor %}
             </tbody>

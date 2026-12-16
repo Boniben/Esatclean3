@@ -5,11 +5,14 @@ namespace App\Entity;
 use App\Repository\RedacteurRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use App\Entity\Traits\DesactivableTrait;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: RedacteurRepository::class)]
 class Redacteur
 {
+    use DesactivableTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -82,5 +85,16 @@ class Redacteur
     public function getUser(): ?User
     {
         return $this->user;
+    }
+
+    /** Fiches signées : elles bloquent la suppression définitive (pas de cascade). */
+    public function getNbUtilisations(): int
+    {
+        return $this->interventions->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "fiche(s) d'intervention signée(s)";
     }
 }

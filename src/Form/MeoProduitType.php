@@ -9,6 +9,7 @@ use App\Entity\Produit;
 use App\Entity\TempsContact;
 use App\Entity\UniteVolume;
 use App\Repository\ProduitRepository;
+use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -81,6 +82,10 @@ class MeoProduitType extends AbstractType
             ])
             ->add('tempsContact', EntityType::class, [
                 'class' => TempsContact::class,
+                // Temps de contact désactivés : plus proposés
+                'query_builder' => fn (EntityRepository $er) => $er->createQueryBuilder('t')
+                    ->andWhere('t.actif = true')
+                    ->orderBy('t.tempsContact', 'ASC'),
                 'choice_attr' => function (TempsContact $tempsContact): array {
                     return [
                         'data-id' => (string) ($tempsContact->getId() ?? ''),

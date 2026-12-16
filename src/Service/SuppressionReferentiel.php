@@ -6,22 +6,24 @@ use App\Entity\Actions;
 use App\Entity\Client;
 use App\Entity\Contenant;
 use App\Entity\Contrat;
+use App\Entity\ElementSecurite;
 use App\Entity\Intervention;
 use App\Entity\MeoProduit;
 use App\Entity\MoyenDosage;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
 use App\Entity\SitesClient;
+use App\Entity\TempsContact;
 use App\Entity\Vigilance;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Suppression définitive d'une donnée de référence désactivée, avec la même cascade
  * que la désactivation :
- *   produit / contenant / moyen de dosage → leurs mises en œuvre → leurs actions
+ *   produit / contenant / moyen de dosage / temps de contact → leurs mises en œuvre → leurs actions
  *   mise en œuvre → ses actions
  *   nécessaire → les actions qui l'utilisent
- *   action, vigilance → retirées des fiches d'intervention
+ *   action, vigilance, élément de sécurité → retirés des fiches d'intervention
  *
  * Chaque fiche touchée garde un message derrière son voyant rouge
  * (Intervention::ajouterElementSupprime) jusqu'à sa prochaine mise à jour.
@@ -36,7 +38,8 @@ class SuppressionReferentiel
     public function gereCascade(object $element): bool
     {
         return $element instanceof Actions || $element instanceof MeoProduit || $element instanceof Necessaire
-            || $element instanceof Produit || $element instanceof Contenant || $element instanceof MoyenDosage
+            || $element instanceof Produit || $element instanceof Contenant || $element instanceof MoyenDosage || $element instanceof TempsContact
+            || $element instanceof ElementSecurite
             || $element instanceof Vigilance || $element instanceof Contrat || $element instanceof Client || $element instanceof SitesClient;
     }
 
@@ -63,6 +66,12 @@ class SuppressionReferentiel
                 if ($vi->getIntervention()) {
                     $fiches[$vi->getIntervention()->getId()] = true;
                 }
+            }
+        }
+
+        if ($element instanceof ElementSecurite) {
+            foreach ($element->getIntervention() as $f) {
+                $fiches[$f->getId()] = true;
             }
         }
 
@@ -94,6 +103,21 @@ class SuppressionReferentiel
                 $this->marquer($vi->getIntervention(), $message, $fiches);
                 $element->removeVigilanceIntervention($vi);
                 $this->em->remove($vi);
+            }
+
+            return count($fiches);
+        }
+
+        if ($element instanceof ElementSecurite) {
+            $message = sprintf(
+                'L\'élément de sécurité « %s »%s a été supprimé le %s : il a été retiré de la fiche.',
+                $element->getNom(),
+                $element->getDateDesactivation() ? ' (désactivé le '.$element->getDateDesactivation()->format('d/m/Y').')' : '',
+                $date
+            );
+            foreach ($element->getIntervention()->toArray() as $f) {
+                $this->marquer($f, $message, $fiches);
+                $element->removeIntervention($f);
             }
 
             return count($fiches);
@@ -132,7 +156,7 @@ class SuppressionReferentiel
     {
         return match (true) {
             $element instanceof MeoProduit => [$element],
-            $element instanceof Produit, $element instanceof Contenant, $element instanceof MoyenDosage
+            $element instanceof Produit, $element instanceof Contenant, $element instanceof MoyenDosage, $element instanceof TempsContact
                 => $element->getMeoProduits()->toArray(),
             default => [],
         };
@@ -165,6 +189,7 @@ class SuppressionReferentiel
             $element instanceof Contenant   => 'du contenant',
             $element instanceof MoyenDosage => 'du moyen de dosage',
             $element instanceof Necessaire  => 'du nécessaire',
+            $element instanceof TempsContact => 'du temps de contact',
             default                          => null,
         };
 

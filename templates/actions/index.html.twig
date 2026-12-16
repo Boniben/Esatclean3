@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 ﻿{% extends 'base.html.twig' %}
 
 {% block title %}Actions index{% endblock %}
@@ -17,7 +17,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Picto</th>
                 <th>Tache</th>
                 <th>Support</th>
@@ -34,7 +33,6 @@
         <tbody>
         {% for action in actions %}
             <tr>
-                <td>{{ action.id }}</td>
 
                <td style="border: solid 1px black; padding: 0; background-color: white;">
                     {# Section haute : Nom de la tâche + Picto #}
@@ -145,14 +143,14 @@
                 <td>{{action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : '0'}}</td>
                 <td>
 
-                    {{ action_buttons('app_actions_show', 'app_actions_edit', action.id) }}
+                    {{ boutons_ligne(action, 'app_actions', 'actions') }}
 
                 </td>
 
             </tr>
         {% else %}
             <tr>
-                <td colspan="4">no records found</td>
+                <td colspan="3">no records found</td>
             </tr>
         {% endfor %}
         </tbody>

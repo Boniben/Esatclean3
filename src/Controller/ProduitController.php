@@ -18,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ProduitController extends AbstractController
 {
+    use RetourListeTrait;
+
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_produit_index', methods: ['GET'])]
@@ -99,7 +101,7 @@ final class ProduitController extends AbstractController
     #[Route('/{id}/toggle-actif', name: 'app_produit_toggle_actif', methods: ['POST'])]
     public function toggleActif(Request $request, Produit $produit, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('toggle_actif'.$produit->getId(), $request->getPayload()->getString('_token'))) {
+        if ($this->isCsrfTokenValid('toggle_actif'.$produit->getId(), $this->jetonBascule($request))) {
             $shouldDeactivate = $produit->isActif();
 
             $produit->setActif(!$shouldDeactivate);
@@ -149,7 +151,7 @@ final class ProduitController extends AbstractController
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_produit_show', ['id' => $produit->getId()], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_produit_show', ['id' => $produit->getId()], Response::HTTP_SEE_OTHER);
     }
 
     #[IsGranted('ROLE_ADMIN')]

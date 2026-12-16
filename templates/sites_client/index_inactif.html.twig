@@ -1,3 +1,4 @@
+{% import '_macros/action_buttons.html.twig' as lignes %}
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
@@ -47,8 +48,7 @@
 					<td>{{ c.interventions|length }}</td>
 					<td>
 						<div class="btn-group">
-							<a href="{{ path('app_sites_client_show', {'id': c.id}) }}" class="btn btn-secondary btn-sm">Afficher</a>
-							<a href="{{ path('app_sites_client_edit', {'id': c.id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
+							{{ lignes.boutons_ligne(c, 'app_sites_client', 'sites_client', true) }}
 							{{ suppr.bouton(c, 'app_sites_client_delete', c.nom) }}
 						</div>
 					</td>

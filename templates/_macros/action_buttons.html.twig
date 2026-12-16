@@ -1,18 +1,47 @@
-{# Macro: boutons Voir/Modifier standardisés pour les pages index.
-   Paramètres :
-     show_route  - nom de la route de consultation (ex: 'app_produit_show')
-     edit_route  - nom de la route d'édition     (ex: 'app_produit_edit')
-     id          - identifiant de l'entité        (ex: produit.id)
-     edit_role   - (optionnel) rôle requis pour voir « Modifier » :
-                   'ROLE_MONITEUR' (créateur de fiches) ou 'ROLE_ADMIN' (défaut).
-                   true est accepté comme synonyme de 'ROLE_ADMIN'.
+{# Macros : boutons de ligne standardisés pour les listes (index).
+
+   action_buttons(show_route, edit_route, id, edit_role)
+     Données NON désactivables : « Consulter » + « Modifier ».
+     edit_role (optionnel) : 'ROLE_MONITEUR' ou 'ROLE_ADMIN' (défaut ; true = 'ROLE_ADMIN').
+
+   boutons_ligne(element, prefixe, type)
+     Données désactivables : « Consulter » + « Modifier » (admin) +
+       - « Désactiver » (admin) si l'élément est actif : ouvre la page d'impact ;
+       - « Réactiver » (admin) s'il est désactivé : immédiat.
+     dans_formulaire (optionnel) : true quand la ligne est déjà DANS un formulaire (réactivation
+       groupée des pages « désactivés ») : le bouton Réactiver utilise alors formaction et son
+       propre jeton au lieu d'un formulaire imbriqué.
+     prefixe : préfixe des routes (ex. 'app_produit') ; type : clé de la page d'impact (ex. 'produit').
+     Après Désactiver / Réactiver, on revient sur la liste d'où l'on vient (paramètre retour).
 #}
 {% macro action_buttons(show_route, edit_route, id, edit_role = 'ROLE_ADMIN') %}
     {% set role = edit_role is same as(true) or edit_role is same as(false) ? 'ROLE_ADMIN' : edit_role %}
     <div class="btn-group">
-        <a href="{{ path(show_route, {'id': id}) }}" class="btn btn-outline btn-sm">Voir</a>
+        <a href="{{ path(show_route, {'id': id}) }}" class="btn btn-outline btn-sm">👁️ Consulter</a>
         {% if is_granted(role) %}
-            <a href="{{ path(edit_route, {'id': id}) }}" class="btn btn-secondary btn-sm">Modifier</a>
+            <a href="{{ path(edit_route, {'id': id}) }}" class="btn btn-secondary btn-sm">✏️ Modifier</a>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro boutons_ligne(element, prefixe, type, dans_formulaire = false) %}
+    {% set retour = app.request.requestUri %}
+    <div class="btn-group" style="flex-wrap:nowrap;">
+        <a href="{{ path(prefixe ~ '_show', {'id': element.id}) }}" class="btn btn-outline btn-sm">👁️ Consulter</a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path(prefixe ~ '_edit', {'id': element.id}) }}" class="btn btn-secondary btn-sm">✏️ Modifier</a>
+            {% if element.actif %}
+                <a href="{{ path('app_impact_desactivation', {'type': type, 'id': element.id, 'retour': retour}) }}" class="btn btn-danger btn-sm">🗄️ Désactiver</a>
+            {% elseif dans_formulaire %}
+                <button type="submit" formaction="{{ path(prefixe ~ '_toggle_actif', {'id': element.id, 'retour': retour}) }}" formnovalidate
+                        name="_token_ligne" value="{{ csrf_token('toggle_actif' ~ element.id) }}"
+                        class="btn btn-success btn-sm" onclick="return confirm('Réactiver cet élément ?');">↺ Réactiver</button>
+            {% else %}
+                <form method="post" action="{{ path(prefixe ~ '_toggle_actif', {'id': element.id, 'retour': retour}) }}" style="display:inline;">
+                    <input type="hidden" name="_token" value="{{ csrf_token('toggle_actif' ~ element.id) }}">
+                    <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Réactiver cet élément ?');">↺ Réactiver</button>
+                </form>
+            {% endif %}
         {% endif %}
     </div>
 {% endmacro %}

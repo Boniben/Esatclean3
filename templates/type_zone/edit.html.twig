@@ -3,10 +3,10 @@
 {% block title %}Modifier un type de zone{% endblock %}
 
 {% block body %}
-    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un type de zone', 'element': type_zone, 'type': 'type_zone', 'prefixe': 'app_type_zone'}) }}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un type de zone', 'element': type_zone, 'type': 'type_zone', 'prefixe': 'app_type_zone', 'vue': 'edit'}) }}
 
     {{ include('type_zone/_form.html.twig', {'button_label': 'Mettre a jour'}) }}
 
-    <a href="{{ path('app_type_zone_index') }}">Retour a la liste</a>
+    <a href="{{ path('app_type_zone_index') }}" class="btn btn-secondary">← Retour à la liste</a>
 
 {% endblock %}

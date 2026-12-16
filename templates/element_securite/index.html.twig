@@ -1,4 +1,4 @@
-{% from '_macros/action_buttons.html.twig' import action_buttons %}
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
 {% block title %}Éléments de sécurité{% endblock %}
@@ -9,9 +9,12 @@
             <h1>🦺 Éléments de sécurité</h1>
             <p class="text-muted text-sm">{{ element_securites|length }} élément{{ element_securites|length > 1 ? 's' : '' }}</p>
         </div>
-        {% if is_granted('ROLE_ADMIN') %}
-        <a href="{{ path('app_element_securite_new') }}" class="btn btn-success">+ Créer</a>
-        {% endif %}
+        <div style="display:flex; gap:8px;">
+            <a href="{{ path('app_element_securite_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;font-size:16px;padding:10px 20px;">Éléments désactivés</a>
+            {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_element_securite_new') }}" class="btn btn-success" style="font-size: 16px; padding: 10px 20px;">+ Créer</a>
+            {% endif %}
+        </div>
     </div>
 
     <div class="table-wrapper">
@@ -19,7 +22,6 @@
             <thead>
                 <tr>
                     <th>Picto</th>
-                    <th>Id</th>
                     <th>Nom / Code</th>
                     <th>Fichier picto</th>
                     <th>Actions</th>
@@ -35,13 +37,12 @@
                              style="width:44px;height:44px;object-fit:contain;"
                              onerror="this.style.display='none'">
                     </td>
-                    <td>{{ es.id }}</td>
                     <td><strong>{{ es.nom }}</strong></td>
                     <td class="text-muted text-sm">{{ es.picto ?? es.id ~ '.png (défaut)' }}</td>
-                    <td>{{ action_buttons('app_element_securite_show', 'app_element_securite_edit', es.id) }}</td>
+                    <td>{{ boutons_ligne(es, 'app_element_securite', 'element_securite') }}</td>
                 </tr>
             {% else %}
-                <tr><td colspan="5" class="text-muted">Aucun élément de sécurité.</td></tr>
+                <tr><td colspan="4" class="text-muted">Aucun élément de sécurité.</td></tr>
             {% endfor %}
             </tbody>
         </table>

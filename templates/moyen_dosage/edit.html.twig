@@ -3,12 +3,12 @@
 {% block title %}Modifier Moyen de dosage{% endblock %}
 
 {% block body %}
-    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un moyen de dosage', 'element': moyen_dosage, 'type': 'moyen_dosage', 'prefixe': 'app_moyen_dosage'}) }}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un moyen de dosage', 'element': moyen_dosage, 'type': 'moyen_dosage', 'prefixe': 'app_moyen_dosage', 'vue': 'edit'}) }}
 
     <p><strong>Picto actuel :</strong> {{ moyen_dosage.picto ?: '-' }}</p>
 
     {{ include('moyen_dosage/_form.html.twig', {'button_label': 'Mettre a jour'}) }}
 
-    <a href="{{ path('app_moyen_dosage_index') }}">Retour a la liste</a>
+    <a href="{{ path('app_moyen_dosage_index') }}" class="btn btn-secondary">← Retour à la liste</a>
 
 {% endblock %}

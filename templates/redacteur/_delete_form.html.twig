@@ -1,6 +1,0 @@
-{% if is_granted('ROLE_ADMIN') %}
-<form method="post" action="{{ path('app_redacteur_delete', {'id': redacteur.id}) }}" style="display:inline;" onsubmit="return confirm('Supprimer définitivement le rédacteur {{ redacteur.initial|e('js') }} ?');">
-    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ redacteur.id) }}">
-    <button type="submit" class="btn btn-danger">🗑️ Supprimer</button>
-</form>
-{% endif %}

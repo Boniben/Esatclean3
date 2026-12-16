@@ -9,7 +9,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>HeureDebut</th>
                 <th>Heure de fin</th>
                 <th>actions</th>
@@ -18,7 +17,6 @@
         <tbody>
         {% for plage in plages %}
             <tr>
-                <td>{{ plage.id }}</td>
                 <td>{{ plage.heureDebut ? plage.heureDebut|date('H:i:s') : '' }}</td>
                 <td>{{ plage.heureFin ? plage.heureFin|date('H:i:s') : '' }}</td>
                 <td>
@@ -29,7 +27,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="4">no records found</td>
+                <td colspan="3">no records found</td>
             </tr>
         {% endfor %}
         </tbody>
