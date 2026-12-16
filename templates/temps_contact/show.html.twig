@@ -3,32 +3,30 @@
 {% block title %}Temps de contact{% endblock %}
 
 {% block body %}
-    <h1>Temps de contact</h1>
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Temps de contact « ' ~ temps_contact.tempsContact ~ ' min »', 'element': temps_contact, 'type': 'temps_contact', 'prefixe': 'app_temps_contact'}) }}
 
+    <div class="card">
     <table class="table">
         <tbody>
             <tr>
-                <th>Id</th>
-                <td>{{ temps_contact.id }}</td>
-            </tr>
-            <tr>
                 <th>Temps de contact</th>
-                <td>{{ temps_contact.tempsContact }}</td>
+                <td>{{ temps_contact.tempsContact }} min</td>
             </tr>
             <tr>
                 <th>Picto</th>
                 <td>
-                    <img src="{{ asset('PictoTempContactPNG/' ~ temps_contact.id ~ '.png') }}" alt="Picto {{ temps_contact.tempsContact }}" style="max-height: 80px;">
+                    <img src="{{ asset('PictoTempContactPNG/' ~ temps_contact.id ~ '.png') }}" alt="Picto {{ temps_contact.tempsContact }}" style="max-height: 80px;" onerror="this.style.display='none'">
                 </td>
+            </tr>
+            <tr>
+                <th>Mises en œuvre produit</th>
+                <td>{{ temps_contact.meoProduits|length }}</td>
             </tr>
         </tbody>
     </table>
+    </div>
 
-    <a href="{{ path('app_temps_contact_index') }}">Retour a la liste</a>
-
-    {% if is_granted('ROLE_ADMIN') %}
-    <a href="{{ path('app_temps_contact_edit', {'id': temps_contact.id}) }}">Modifier</a>
-    {% endif %}
-
-    {{ include('temps_contact/_delete_form.html.twig') }}
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_temps_contact_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
 {% endblock %}

@@ -5,6 +5,8 @@ namespace App\Controller;
 use App\Entity\ElementSecurite;
 use App\Form\ElementSecuriteType;
 use App\Repository\ElementSecuriteRepository;
+use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\SuppressionReferentiel;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -17,11 +19,22 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ElementSecuriteController extends AbstractController
 {
+    use RetourListeTrait;
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_element_securite_index', methods: ['GET'])]
     public function index(ElementSecuriteRepository $repo): Response
     {
         return $this->render('element_securite/index.html.twig', [
-            'element_securites' => $repo->findAll(),
+            'element_securites' => $repo->findAllActif(),
+        ]);
+    }
+
+    #[Route('/inactif', name: 'app_element_securite_inactif', methods: ['GET'])]
+    public function indexInactif(ElementSecuriteRepository $repository): Response
+    {
+        return $this->render('element_securite/index_inactif.html.twig', [
+            'element_securites' => $repository->findAllInactif(),
         ]);
     }
 
@@ -81,15 +94,58 @@ final class ElementSecuriteController extends AbstractController
     }
 
     #[IsGranted('ROLE_ADMIN')]
-    #[Route('/{id}', name: 'app_element_securite_delete', methods: ['POST'])]
-    public function delete(Request $request, ElementSecurite $es, EntityManagerInterface $em): Response
+    #[Route('/{id}/toggle-actif', name: 'app_element_securite_toggle_actif', methods: ['POST'])]
+    public function toggleActif(Request $request, ElementSecurite $es, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$es->getId(), $request->getPayload()->getString('_token'))) {
-            $em->remove($es);
-            $em->flush();
+        if ($this->isCsrfTokenValid('toggle_actif'.$es->getId(), $this->jetonBascule($request))) {
+            $desactiver = $es->isActif();
+            $now = new \DateTime();
+            $es->setActif(!$desactiver);
+            $es->setDateDesactivation($desactiver ? $now : null);
+            $this->addFlash('success', $desactiver
+                ? 'Élément de sécurité désactivé : les fiches qui l\'utilisent passent au rouge.'
+                : 'Élément de sécurité réactivé.');
+            $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_element_securite_index', [], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_element_securite_show', ['id' => $es->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/{id}', name: 'app_element_securite_delete', methods: ['POST'])]
+    public function delete(Request $request, ElementSecurite $es, EntityManagerInterface $entityManager, SuppressionReferentiel $suppression): Response
+    {
+        $nom = (string) $es->getNom();
+
+        return $this->supprimerDesactive($request, $entityManager, $es, 'app_element_securite_inactif', $nom,
+            fn ($e) => $suppression->detacher($e, $nom));
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/bulk/reactivate', name: 'app_element_securite_bulk_reactivate', methods: ['POST'])]
+    public function bulkReactivate(Request $request, ElementSecuriteRepository $repository, EntityManagerInterface $entityManager): Response
+    {
+        if (!$this->isCsrfTokenValid('bulk_reactivate_element_securite', $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'Jeton CSRF invalide.');
+
+            return $this->redirectToRoute('app_element_securite_inactif');
+        }
+
+        $ids = $request->getPayload()->all('ids');
+        $ids = array_filter(array_map('intval', is_array($ids) ? $ids : []));
+        $count = 0;
+        foreach ($ids ? $repository->findBy(['id' => $ids]) : [] as $e) {
+            if (!$e->isActif()) {
+                $e->setActif(true);
+                $e->setDateDesactivation(null);
+                $count++;
+            }
+        }
+        $entityManager->flush();
+
+        $this->addFlash($count ? 'success' : 'warning', $count ? sprintf('%d élément(s) de sécurité réactivé(s).', $count) : 'Aucun élément sélectionné.');
+
+        return $this->redirectToRoute('app_element_securite_inactif');
     }
 
     // ── Helper upload ─────────────────────────────────────────────────────────

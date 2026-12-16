@@ -9,7 +9,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Nom</th>
                 <th>actions</th>
             </tr>
@@ -17,7 +16,6 @@
         <tbody>
         {% for jour_de_la_semaine in jour_de_la_semaines %}
             <tr>
-                <td>{{ jour_de_la_semaine.id }}</td>
                 <td>{{ jour_de_la_semaine.nom }}</td>
                 <td>
 
@@ -27,7 +25,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="3">no records found</td>
+                <td colspan="2">no records found</td>
             </tr>
         {% endfor %}
         </tbody>

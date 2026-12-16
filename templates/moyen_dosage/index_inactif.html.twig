@@ -28,7 +28,6 @@
                     <th style="width:40px; text-align:center;">
                         <input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
                     </th>
-                    <th>Id</th>
                     <th>Désactivé le</th>
                     <th>Picto</th>
                     <th>Nom</th>
@@ -42,7 +41,6 @@
                     <td style="text-align:center;">
                         <input type="checkbox" name="ids[]" value="{{ moyen_dosage.id }}" class="bulk-row-check">
                     </td>
-                    <td>{{ moyen_dosage.id }}</td>
                     <td>{{ moyen_dosage.dateDesactivation ? moyen_dosage.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                         <img src="{{ asset('PictoMoyenDosagePNG/' ~ moyen_dosage.id ~ '.png') }}" alt="Pictogramme {{ moyen_dosage.nom }}" style="max-height: 40px;">
@@ -58,7 +56,7 @@
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="7">Aucun moyen de dosage désactivé</td>
+                    <td colspan="6">Aucun moyen de dosage désactivé</td>
                 </tr>
             {% endfor %}
             </tbody>

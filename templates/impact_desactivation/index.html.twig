@@ -100,6 +100,7 @@
             🟢 <strong>Aucune fiche d'intervention n'est impactée</strong>{{ impact.archive ? '.' : ' : aucun voyant ne passera au rouge.' }}
             {% if impact.nbZones > 0 %}<br>{{ impact.nbZones }} zone(s) client existante(s) utilisent ce type : elles le conservent.{% endif %}
             {% if impact.nbSupports > 0 %}<br>{{ impact.nbSupports }} support(s) client existant(s) utilisent ce type : ils le conservent.{% endif %}
+            {% if impact.nbFichesRedacteur > 0 %}<br>{{ impact.nbFichesRedacteur }} fiche(s) signée(s) par ce rédacteur : elles gardent ses initiales. Il ne signera plus de nouvelle fiche.{% endif %}
         </div>
     {% endif %}
 

@@ -59,9 +59,10 @@ class UserType extends AbstractType
                 'help'          => 'Initiales qui signeront les fiches de ce compte.',
                 // Seulement les rédacteurs libres (ou celui déjà relié à ce compte)
                 'query_builder' => function (EntityRepository $er) use ($userId) {
+                    // (les rédacteurs désactivés ne sont plus proposés)
                     $qb = $er->createQueryBuilder('r')
                         ->leftJoin('r.user', 'u')
-                        ->where('u.id IS NULL')
+                        ->where('u.id IS NULL AND r.actif = true')
                         ->orderBy('r.initial', 'ASC');
                     if ($userId) {
                         $qb->orWhere('u.id = :uid')->setParameter('uid', $userId);

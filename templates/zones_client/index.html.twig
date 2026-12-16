@@ -16,7 +16,6 @@
 		<table>
 			<thead>
 				<tr>
-					<th>#</th>
 					<th>Nom</th>
 					<th>Type</th>
 					<th>Site</th>
@@ -27,7 +26,6 @@
 			<tbody>
 				{% for zone in zones_clients %}
 					<tr>
-						<td>{{ loop.index }}</td>
 						<td>
 							<a href="{{ path('app_zones_client_show', {'id': zone.id}) }}">{{ zone.nom }}</a>
 						</td>
@@ -42,7 +40,7 @@
 					</tr>
 				{% else %}
 					<tr>
-						<td colspan="6">Aucune zone trouvée</td>
+						<td colspan="5">Aucune zone trouvée</td>
 					</tr>
 				{% endfor %}
 			</tbody>

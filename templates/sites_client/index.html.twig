@@ -19,7 +19,6 @@
 		<table>
 			<thead>
 				<tr>
-					<th>#</th>
 					<th>Nom</th>
 					<th>Client</th>
 					<th>Actions</th>
@@ -28,7 +27,6 @@
 			<tbody>
 				{% for site in sites_clients %}
 					<tr>
-						<td>{{ loop.index }}</td>
 						<td>
 							{{ include('_partials/statut_actif.html.twig', {'element': site}) }} <a href="{{ path('app_sites_client_show', {'id': site.id}) }}">{{ site.nom }}</a>
 						</td>
@@ -39,7 +37,7 @@
 					</tr>
 				{% else %}
 					<tr>
-						<td colspan="4">Aucun site trouvé</td>
+						<td colspan="3">Aucun site trouvé</td>
 					</tr>
 				{% endfor %}
 			</tbody>

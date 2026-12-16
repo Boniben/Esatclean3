@@ -5,6 +5,8 @@ namespace App\Controller;
 use App\Entity\TempsContact;
 use App\Form\TempsContactType;
 use App\Repository\TempsContactRepository;
+use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\SuppressionReferentiel;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,11 +18,22 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class TempsContactController extends AbstractController
 {
+    use RetourListeTrait;
+    use SuppressionDesactiveTrait;
+
     #[Route(name: 'app_temps_contact_index', methods: ['GET'])]
     public function index(TempsContactRepository $tempsContactRepository): Response
     {
         return $this->render('temps_contact/index.html.twig', [
-            'temps_contacts' => $tempsContactRepository->findAll(),
+            'temps_contacts' => $tempsContactRepository->findAllActif(),
+        ]);
+    }
+
+    #[Route('/inactif', name: 'app_temps_contact_inactif', methods: ['GET'])]
+    public function indexInactif(TempsContactRepository $repository): Response
+    {
+        return $this->render('temps_contact/index_inactif.html.twig', [
+            'temps_contacts' => $repository->findAllInactif(),
         ]);
     }
 
@@ -113,14 +126,79 @@ final class TempsContactController extends AbstractController
     }
 
     #[IsGranted('ROLE_ADMIN')]
-    #[Route('/{id}', name: 'app_temps_contact_delete', methods: ['POST'])]
-    public function delete(Request $request, TempsContact $tempsContact, EntityManagerInterface $entityManager): Response
+    #[Route('/{id}/toggle-actif', name: 'app_temps_contact_toggle_actif', methods: ['POST'])]
+    public function toggleActif(Request $request, TempsContact $tempsContact, EntityManagerInterface $entityManager): Response
     {
-        if ($this->isCsrfTokenValid('delete'.$tempsContact->getId(), $request->getPayload()->getString('_token'))) {
-            $entityManager->remove($tempsContact);
+        if ($this->isCsrfTokenValid('toggle_actif'.$tempsContact->getId(), $this->jetonBascule($request))) {
+            $desactiver = $tempsContact->isActif();
+            $now = new \DateTime();
+            $tempsContact->setActif(!$desactiver);
+            $tempsContact->setDateDesactivation($desactiver ? $now : null);
+            if ($desactiver) {
+                // Même cascade qu'un contenant : ses mises en œuvre puis leurs actions
+                $nbMeo = 0;
+                $nbAct = 0;
+                foreach ($tempsContact->getMeoProduits() as $meo) {
+                    if ($meo->isActif()) {
+                        $meo->setActif(false);
+                        $meo->setDateDesactivation($now);
+                        $nbMeo++;
+                    }
+                    foreach ($meo->getActions() as $action) {
+                        if ($action->isActif()) {
+                            $action->setActif(false);
+                            $action->setDateDesactivation($now);
+                            $nbAct++;
+                        }
+                    }
+                }
+                $this->addFlash($nbAct ? 'warning' : 'success', sprintf(
+                    'Temps de contact désactivé%s.',
+                    $nbMeo ? sprintf(' (%d MEO produit(s) et %d action(s) liée(s) désactivé(e)s)', $nbMeo, $nbAct) : ''
+                ));
+            } else {
+                $this->addFlash('success', 'Temps de contact réactivé.');
+            }
             $entityManager->flush();
         }
 
-        return $this->redirectToRoute('app_temps_contact_index', [], Response::HTTP_SEE_OTHER);
+        return $this->retourListe($request) ?? $this->redirectToRoute('app_temps_contact_show', ['id' => $tempsContact->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/{id}', name: 'app_temps_contact_delete', methods: ['POST'])]
+    public function delete(Request $request, TempsContact $tempsContact, EntityManagerInterface $entityManager, SuppressionReferentiel $suppression): Response
+    {
+        $nom = $tempsContact->getTempsContact().' min';
+
+        return $this->supprimerDesactive($request, $entityManager, $tempsContact, 'app_temps_contact_inactif', $nom,
+            fn ($e) => $suppression->detacher($e, $nom));
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/bulk/reactivate', name: 'app_temps_contact_bulk_reactivate', methods: ['POST'])]
+    public function bulkReactivate(Request $request, TempsContactRepository $repository, EntityManagerInterface $entityManager): Response
+    {
+        if (!$this->isCsrfTokenValid('bulk_reactivate_temps_contact', $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'Jeton CSRF invalide.');
+
+            return $this->redirectToRoute('app_temps_contact_inactif');
+        }
+
+        $ids = $request->getPayload()->all('ids');
+        $ids = array_filter(array_map('intval', is_array($ids) ? $ids : []));
+        $count = 0;
+        foreach ($ids ? $repository->findBy(['id' => $ids]) : [] as $e) {
+            if (!$e->isActif()) {
+                $e->setActif(true);
+                $e->setDateDesactivation(null);
+                $count++;
+            }
+        }
+        $entityManager->flush();
+
+        $this->addFlash($count ? 'success' : 'warning', $count ? sprintf('%d temps de contact réactivé(s).', $count) : 'Aucun élément sélectionné.');
+
+        return $this->redirectToRoute('app_temps_contact_inactif');
     }
 }

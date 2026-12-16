@@ -3,16 +3,9 @@
 {% block title %}Modifier — {{ element_securite.nom }}{% endblock %}
 
 {% block body %}
-    <div class="page-header">
-        <h1>✏️ Modifier — {{ element_securite.nom }}</h1>
-        <div class="btn-group">
-            <a href="{{ path('app_element_securite_show', {'id': element_securite.id}) }}" class="btn btn-outline">← Retour</a>
-        </div>
-    </div>
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un élément de sécurité', 'sous_titre': element_securite.nom, 'element': element_securite, 'type': 'element_securite', 'prefixe': 'app_element_securite', 'vue': 'edit'}) }}
 
     {{ include('element_securite/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
 
-    <div class="mt-2">
-        {{ include('element_securite/_delete_form.html.twig') }}
-    </div>
+    <a href="{{ path('app_element_securite_index') }}" class="btn btn-secondary mt-2">← Retour à la liste</a>
 {% endblock %}

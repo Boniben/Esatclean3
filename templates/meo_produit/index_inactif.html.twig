@@ -46,7 +46,6 @@
                     <th style="width:40px; text-align:center;">
                         <input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
                     </th>
-                    <th>Id</th>
                     <th>Désactivé le</th>
                     <th>Code Meo produit</th>
                     <th>Nom produit</th>
@@ -62,7 +61,6 @@
                     <td style="text-align:center;">
                         <input type="checkbox" name="ids[]" value="{{ meo_produit.id }}" class="bulk-row-check">
                     </td>
-                    <td>{{ meo_produit.id }}</td>
                     <td>{{ meo_produit.dateDesactivation ? meo_produit.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                     {{
@@ -86,7 +84,7 @@
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="9">Aucun élément désactivé</td>
+                    <td colspan="8">Aucun élément désactivé</td>
                 </tr>
             {% endfor %}
             </tbody>

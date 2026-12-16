@@ -17,7 +17,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Picto</th>
                 <th>Tache</th>
                 <th>Support</th>
@@ -34,7 +33,6 @@
         <tbody>
         {% for action in actions %}
             <tr>
-                <td>{{ action.id }}</td>
 
                <td style="border: solid 1px black; padding: 0; background-color: white;">
                     {# Section haute : Nom de la tâche + Picto #}
@@ -152,7 +150,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="4">no records found</td>
+                <td colspan="3">no records found</td>
             </tr>
         {% endfor %}
         </tbody>

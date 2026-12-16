@@ -16,7 +16,6 @@
 		<table>
 			<thead>
 				<tr>
-					<th>#</th>
 					<th>Picto</th>
 					<th>Nom</th>
 					<th>Description</th>
@@ -26,7 +25,6 @@
 			<tbody>
 				{% for type_support in type_supports %}
 					<tr>
-						<td>{{ loop.index }}</td>
 						<td>
 							{% if type_support.picto %}
 								<img src="{{ asset('PictoTypeSupportPNG/' ~ type_support.picto) }}" alt="{{ type_support.nom }}" style="max-height: 40px;">
@@ -42,7 +40,7 @@
 					</tr>
 				{% else %}
 					<tr>
-						<td colspan="5">Aucun type de support trouve</td>
+						<td colspan="4">Aucun type de support trouve</td>
 					</tr>
 				{% endfor %}
 			</tbody>

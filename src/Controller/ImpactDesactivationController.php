@@ -13,6 +13,9 @@ use App\Entity\Produit;
 use App\Entity\SitesClient;
 use App\Entity\TypeSupport;
 use App\Entity\TypeZone;
+use App\Entity\ElementSecurite;
+use App\Entity\Redacteur;
+use App\Entity\TempsContact;
 use App\Entity\Vigilance;
 use App\Service\ImpactDesactivation;
 use Doctrine\ORM\EntityManagerInterface;
@@ -46,6 +49,9 @@ final class ImpactDesactivationController extends AbstractController
         'contrat'      => [Contrat::class, 'app_contrat', 'le contrat'],
         'client'       => [Client::class, 'app_client', 'le client'],
         'sites_client' => [SitesClient::class, 'app_sites_client', 'le site'],
+        'temps_contact'    => [TempsContact::class, 'app_temps_contact', 'le temps de contact'],
+        'element_securite' => [ElementSecurite::class, 'app_element_securite', 'l\'élément de sécurité'],
+        'redacteur'        => [Redacteur::class, 'app_redacteur', 'le rédacteur'],
     ];
 
     #[Route('/impact-desactivation/{type}/{id}', name: 'app_impact_desactivation', methods: ['GET'], requirements: ['id' => '\d+'])]
@@ -79,6 +85,8 @@ final class ImpactDesactivationController extends AbstractController
             $e instanceof Actions    => $e->getLabel(),
             $e instanceof MeoProduit => 'n°'.$e->getId().($e->getProduit() ? ' ('.$e->getProduit()->getNom().')' : ''),
             $e instanceof Vigilance  => (string) $e->getDefinition(),
+            $e instanceof TempsContact => $e->getTempsContact().' min',
+            $e instanceof Redacteur  => (string) $e->getInitial(),
             $e instanceof SitesClient => $e->getNom().' ('.$e->getClient()?->getNom().')',
             $e instanceof Contrat    => $e->getNumero().' ('.$e->getSitesClient()?->getClient()?->getNom().' – '.$e->getSitesClient()?->getNom().')',
             default                  => (string) $e->getNom(),

@@ -28,7 +28,6 @@
                     <th style="width:40px; text-align:center;">
                         <input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
                     </th>
-                    <th>Id</th>
                     <th>Désactivé le</th>
                     <th>Picto</th>
                     <th>Nom</th>
@@ -42,7 +41,6 @@
                     <td style="text-align:center;">
                         <input type="checkbox" name="ids[]" value="{{ contenant.id }}" class="bulk-row-check">
                     </td>
-                    <td>{{ contenant.id }}</td>
                     <td>{{ contenant.dateDesactivation ? contenant.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>
                         <img src="{{ asset('PictoContenantPNG/' ~ contenant.id ~ '.png') }}" alt="Pictogramme {{ contenant.nom }}" style="max-height: 40px;">
@@ -58,7 +56,7 @@
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="7">Aucun contenant désactivé</td>
+                    <td colspan="6">Aucun contenant désactivé</td>
                 </tr>
             {% endfor %}
             </tbody>

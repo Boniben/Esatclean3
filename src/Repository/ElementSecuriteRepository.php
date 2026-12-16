@@ -16,6 +16,18 @@ class ElementSecuriteRepository extends ServiceEntityRepository
         parent::__construct($registry, ElementSecurite::class);
     }
 
+    /** @return ElementSecurite[] */
+    public function findAllActif(): array
+    {
+        return $this->findBy(['actif' => true], ['nom' => 'ASC']);
+    }
+
+    /** @return ElementSecurite[] */
+    public function findAllInactif(): array
+    {
+        return $this->findBy(['actif' => false], ['dateDesactivation' => 'DESC']);
+    }
+
     /**
      * Retourne un tableau code => nom lisible depuis la table necessaire.
      * @return array<string, string>

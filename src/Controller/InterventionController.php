@@ -158,7 +158,7 @@ final class InterventionController extends AbstractController
             'zone'             => $zone,
             'vigilances'           => $vigilanceRepository->findAllActif(),
             'vigilanceDataJson'    => '[]',
-            'elementSecurites'     => $elementSecuriteRepository->findAll(),
+            'elementSecurites'     => $elementSecuriteRepository->findAllActif(),
             'esNomMap'             => $elementSecuriteRepository->findNomMap(),
             'elementSecuriteJson'  => '[]',
         ]);
@@ -373,7 +373,7 @@ final class InterventionController extends AbstractController
             'initialZoneId'        => $zonesClient ? $zonesClient->getId() : null,
             'vigilances'           => $vigilanceRepository->findAllActif(),
             'vigilanceDataJson'    => json_encode($vigilanceData),
-            'elementSecurites'    => $elementSecuriteRepository->findAll(),
+            'elementSecurites'    => $elementSecuriteRepository->findAllActif(),
             'esNomMap'            => $esNomMap,
             'elementSecuriteJson' => json_encode($elementSecuriteData),
         ]);
@@ -493,7 +493,9 @@ final class InterventionController extends AbstractController
         $user = $this->getUser();
         $redacteur = $user instanceof User ? $user->getRedacteur() : null;
 
-        if ($redacteur) {
+        if ($redacteur && !$redacteur->isActif()) {
+            $this->addFlash('warning', sprintf("Votre rédacteur « %s » est désactivé : le rédacteur de la fiche n'a pas été mis à jour. Demandez à l'administrateur de le réactiver.", $redacteur->getInitial()));
+        } elseif ($redacteur) {
             $intervention->setRedacteur($redacteur);
         } else {
             $this->addFlash('warning', "Aucun rédacteur n'est relié à votre compte : le rédacteur de la fiche n'a pas été mis à jour. Demandez à l'administrateur de vous en attribuer un.");
@@ -577,11 +579,11 @@ final class InterventionController extends AbstractController
         $data = json_decode($raw, true);
         if (!is_array($data)) return;
 
-        $submittedIds = array_column($data, 'id');
+        $submittedIds = array_map('intval', array_column($data, 'id'));
 
-        // Retirer les éléments désélectionnés (côté propriétaire)
+        // Retirer les éléments désélectionnés ou désactivés (côté propriétaire)
         foreach ($intervention->getElementSecurites()->toArray() as $el) {
-            if (!in_array($el->getId(), $submittedIds, true)) {
+            if (!in_array($el->getId(), $submittedIds, true) || !$el->isActif()) {
                 $el->removeIntervention($intervention);
             }
         }
@@ -590,8 +592,11 @@ final class InterventionController extends AbstractController
         $currentIds = array_map(fn($el) => $el->getId(), $intervention->getElementSecurites()->toArray());
         foreach ($submittedIds as $id) {
             if (!in_array($id, $currentIds, true)) {
-                $el = $em->getReference(ElementSecurite::class, $id);
-                $el->addIntervention($intervention);
+                $el = $em->getRepository(ElementSecurite::class)->find($id);
+                // Élément supprimé ou désactivé : non ajouté (le voyant repasse au vert)
+                if ($el && $el->isActif()) {
+                    $el->addIntervention($intervention);
+                }
             }
         }
 

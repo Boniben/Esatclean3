@@ -17,7 +17,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Picto</th>
                 <th>Nom</th>
                 <th>Code</th>
@@ -27,7 +26,6 @@
         <tbody>
         {% for moyen_dosage in moyen_dosages %}
             <tr>
-                <td>{{ moyen_dosage.id }}</td>
                 <td>
                     <img src="{{ asset('PictoMoyenDosagePNG/' ~ moyen_dosage.id ~ '.png') }}" alt="Pictogramme {{ moyen_dosage.nom }}" style="max-height: 40px;">
                 </td>
@@ -41,7 +39,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="5">Aucun enregistrement trouve</td>
+                <td colspan="4">Aucun enregistrement trouve</td>
             </tr>
         {% endfor %}
         </tbody>

@@ -17,7 +17,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th style="width: 50px;">Id</th>
                 <th style="width: 100px;">Picto</th>
                 <th>Definition</th>
                 <th>actions</th>
@@ -26,7 +25,6 @@
         <tbody>
         {% for vigilance in vigilances %}
             <tr>
-                <td>{{ vigilance.id }}</td>
                 <td><img style="width: 60px; height:auto;" src="../public/PictoVigilancePNG/{{vigilance.id}}.png"></td>
                 <td>{{ vigilance.definition }}</td>
                 <td>
@@ -37,7 +35,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="4">no records found</td>
+                <td colspan="3">no records found</td>
             </tr>
         {% endfor %}
         </tbody>

@@ -6,12 +6,15 @@ use App\Entity\Actions;
 use App\Entity\Client;
 use App\Entity\Contenant;
 use App\Entity\Contrat;
+use App\Entity\ElementSecurite;
 use App\Entity\Intervention;
 use App\Entity\MeoProduit;
 use App\Entity\MoyenDosage;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\Redacteur;
 use App\Entity\SitesClient;
+use App\Entity\TempsContact;
 use App\Entity\TypeSupport;
 use App\Entity\TypeZone;
 use App\Entity\Vigilance;
@@ -38,7 +41,7 @@ class ImpactDesactivation
     public function calculer(object $element): array
     {
         $meos = match (true) {
-            $element instanceof Produit, $element instanceof Contenant, $element instanceof MoyenDosage
+            $element instanceof Produit, $element instanceof Contenant, $element instanceof MoyenDosage, $element instanceof TempsContact
                 => array_values(array_filter($element->getMeoProduits()->toArray(), fn (MeoProduit $m) => $m->isActif())),
             default => [],
         };
@@ -55,7 +58,7 @@ class ImpactDesactivation
             foreach ($element->getActions() as $a) { $ajouter($a); }
         } elseif ($element instanceof Necessaire) {
             foreach ($element->getActions() as $a) { $ajouter($a); }
-        } elseif ($element instanceof Produit || $element instanceof Contenant || $element instanceof MoyenDosage) {
+        } elseif ($element instanceof Produit || $element instanceof Contenant || $element instanceof MoyenDosage || $element instanceof TempsContact) {
             foreach ($element->getMeoProduits() as $m) {
                 foreach ($m->getActions() as $a) { $ajouter($a); }
             }
@@ -102,6 +105,12 @@ class ImpactDesactivation
             }
         }
 
+        if ($element instanceof ElementSecurite) {
+            foreach ($element->getIntervention() as $f) {
+                $noter($f, sprintf('Élément de sécurité « %s »', $element->getNom()));
+            }
+        }
+
         uasort($fiches, fn ($x, $y) => strcmp($this->cle($x['fiche']), $this->cle($y['fiche'])));
 
         return [
@@ -115,6 +124,8 @@ class ImpactDesactivation
             // Client / site : ses contrats actifs, désactivés avec lui
             'contrats'   => $contrats,
             'sites'      => $sites,
+            // Rédacteur : ses fiches gardent ses initiales et restent vertes
+            'nbFichesRedacteur' => $element instanceof Redacteur ? $element->getInterventions()->count() : 0,
         ];
     }
 

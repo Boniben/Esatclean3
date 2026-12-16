@@ -9,7 +9,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Detail</th>
                 <th>actions</th>
             </tr>
@@ -17,7 +16,6 @@
         <tbody>
         {% for vigilance_intervention in vigilance_interventions %}
             <tr>
-                <td>{{ vigilance_intervention.id }}</td>
                 <td>{{ vigilance_intervention.detail }}</td>
                 <td>
 
@@ -27,7 +25,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="3">no records found</td>
+                <td colspan="2">no records found</td>
             </tr>
         {% endfor %}
         </tbody>

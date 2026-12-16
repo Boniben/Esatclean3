@@ -17,7 +17,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Code</th>
                 <th>Nom</th>
                 <th>Couleur</th>
@@ -28,7 +27,6 @@
         <tbody>
         {% for produit in produits %}
             <tr>
-                <td>{{ produit.id }}</td>
                 <td>{{ produit.code }}</td>
                 <td>{{ produit.nom }}</td>
                 <td>
@@ -54,7 +52,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="5">Aucun enregistrement trouvé</td>
+                <td colspan="4">Aucun enregistrement trouvé</td>
             </tr>
         {% endfor %}
         </tbody>

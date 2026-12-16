@@ -28,7 +28,6 @@
                     <th style="width:40px; text-align:center;">
                         <input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
                     </th>
-                    <th>Id</th>
                     <th>Désactivé le</th>
                     <th>Code</th>
                     <th>Nom</th>
@@ -42,7 +41,6 @@
                     <td style="text-align:center;">
                         <input type="checkbox" name="ids[]" value="{{ produit.id }}" class="bulk-row-check">
                     </td>
-                    <td>{{ produit.id }}</td>
                     <td>{{ produit.dateDesactivation ? produit.dateDesactivation|date('d/m/Y') : '—' }}</td>
                     <td>{{ produit.code }}</td>
                     <td>{{ produit.nom }}</td>
@@ -56,7 +54,7 @@
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="7">Aucun élément désactivé</td>
+                    <td colspan="6">Aucun élément désactivé</td>
                 </tr>
             {% endfor %}
             </tbody>

@@ -35,7 +35,6 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
                 <th>Code Meo produit</th>
                 <th>Nom produit</th>
                 <th>Nom contenant</th>
@@ -83,7 +82,6 @@
             {% endif %}
 
             <tr>
-                <td>{{ meo_produit.id }}</td>
                 <td>
                     {{
                         (meo_produit.produit ? meo_produit.produit.code : '')
@@ -166,7 +164,7 @@
             </tr>
         {% else %}
             <tr>
-                <td colspan="8">Aucun enregistrement trouve</td>
+                <td colspan="7">Aucun enregistrement trouve</td>
             </tr>
         {% endfor %}
         </tbody>

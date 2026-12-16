@@ -16,6 +16,18 @@ class RedacteurRepository extends ServiceEntityRepository
         parent::__construct($registry, Redacteur::class);
     }
 
+    /** @return Redacteur[] */
+    public function findAllActif(): array
+    {
+        return $this->findBy(['actif' => true], ['initial' => 'ASC']);
+    }
+
+    /** @return Redacteur[] */
+    public function findAllInactif(): array
+    {
+        return $this->findBy(['actif' => false], ['dateDesactivation' => 'DESC']);
+    }
+
     //    /**
     //     * @return Redacteur[] Returns an array of Redacteur objects
     //     */

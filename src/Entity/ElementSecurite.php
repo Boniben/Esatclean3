@@ -5,11 +5,14 @@ namespace App\Entity;
 use App\Repository\ElementSecuriteRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use App\Entity\Traits\DesactivableTrait;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ElementSecuriteRepository::class)]
 class ElementSecurite
 {
+    use DesactivableTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -83,5 +86,16 @@ class ElementSecurite
         $this->intervention->removeElement($intervention);
 
         return $this;
+    }
+
+    /** Nombre de données qui utilisent encore cet élément. */
+    public function getNbUtilisations(): int
+    {
+        return $this->intervention->count();
+    }
+
+    public function getLibelleUtilisations(): string
+    {
+        return "fiche(s) d'intervention";
     }
 }

@@ -16,6 +16,18 @@ class TempsContactRepository extends ServiceEntityRepository
         parent::__construct($registry, TempsContact::class);
     }
 
+    /** @return TempsContact[] */
+    public function findAllActif(): array
+    {
+        return $this->findBy(['actif' => true], ['tempsContact' => 'ASC']);
+    }
+
+    /** @return TempsContact[] */
+    public function findAllInactif(): array
+    {
+        return $this->findBy(['actif' => false], ['dateDesactivation' => 'DESC']);
+    }
+
     //    /**
     //     * @return TempsContact[] Returns an array of TempsContact objects
     //     */

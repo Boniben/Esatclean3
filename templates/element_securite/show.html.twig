@@ -3,18 +3,10 @@
 {% block title %}Élément sécurité — {{ element_securite.nom }}{% endblock %}
 
 {% block body %}
-    <div class="page-header">
-        <h1>🦺 {{ element_securite.nom }}</h1>
-        <div class="btn-group">
-            {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_element_securite_edit', {'id': element_securite.id}) }}" class="btn btn-secondary">✏️ Modifier</a>
-            {% endif %}
-            <a href="{{ path('app_element_securite_index') }}" class="btn btn-outline">← Retour à la liste</a>
-        </div>
-    </div>
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': '🦺 ' ~ element_securite.nom, 'element': element_securite, 'type': 'element_securite', 'prefixe': 'app_element_securite'}) }}
 
     <div class="card" style="max-width:500px;">
-        <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:1.25rem;">
+        <div style="display:flex;align-items:center;gap:1.5rem;">
             {% set pictoFile = element_securite.picto ? element_securite.picto : (element_securite.id ~ '.png') %}
             <img src="{{ asset('PictoElementSecuritePNG/' ~ pictoFile) }}"
                  alt="{{ element_securite.nom }}"
@@ -22,13 +14,12 @@
                  onerror="this.style.display='none'">
             <div>
                 <div style="font-size:1.3rem;font-weight:700;">{{ element_securite.nom }}</div>
-                <div class="text-muted text-sm">ID : {{ element_securite.id }}</div>
-                <div class="text-muted text-sm">Fichier : {{ element_securite.picto ?? (element_securite.id ~ '.png') }}</div>
+                <div class="text-muted text-sm">Utilisé sur {{ element_securite.intervention|length }} fiche(s) d'intervention</div>
             </div>
         </div>
     </div>
 
-    <div class="mt-2">
-        {{ include('element_securite/_delete_form.html.twig') }}
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_element_securite_index') }}" class="btn btn-secondary">← Retour à la liste</a>
     </div>
 {% endblock %}
