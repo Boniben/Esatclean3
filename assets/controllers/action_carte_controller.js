@@ -130,7 +130,7 @@ export default class extends Controller {
         this.element.querySelectorAll('[data-groupe]').forEach((g) => {
             g.hidden = g.dataset.groupe !== zone;
         });
-        this.element.querySelectorAll('.ac-zone, .ac-recap tr').forEach((z) => {
+        this.element.querySelectorAll('.ac-zone').forEach((z) => {
             z.classList.toggle('is-active', z.dataset.zone === zone);
         });
         this.filtrer();
@@ -149,7 +149,6 @@ export default class extends Controller {
     dessinerZone(zone) {
         const id = this.choixDe(zone);
         const zones = this.element.querySelectorAll(`.ac-zone[data-zone="${zone}"]`);
-        const recap = this.element.querySelector(`[data-recap="${zone}"]`);
 
         if (zone === 'produit') {
             const meo = this.meosParId[id];
@@ -157,7 +156,6 @@ export default class extends Controller {
             zones.forEach((z) => z.classList.toggle('is-filled', rempli));
             const cible = this.element.querySelector('[data-plein="produit"]');
             if (cible) cible.innerHTML = rempli ? this.dessinMeo(meo) : '';
-            recap.innerHTML = rempli ? echapper(this.libelleMeo(meo)) : '<span class="ac-recap-vide">—</span>';
             return;
         }
 
@@ -178,10 +176,6 @@ export default class extends Controller {
             const img = this.element.querySelector(`[data-plein="${zone}"]`);
             if (id && tuile?.dataset.img) { img.src = tuile.dataset.img; img.alt = nom; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
         }
-
-        recap.innerHTML = id
-            ? `${echapper(nom)} <small class="text-muted">${echapper(code)}</small>`
-            : '<span class="ac-recap-vide">—</span>';
     }
 
     marquerSelection() {
@@ -218,13 +212,6 @@ export default class extends Controller {
     }
 
     /* ── Dessin MEO (même grille 2×2 que la fiche) ───────── */
-
-    libelleMeo(meo) {
-        if (!meo) return '';
-        let t = meo.produit ? `${meo.produit.code}${meo.moyenDosage ? '.' + meo.moyenDosage.code : ''} ${meo.produit.nom}` : `MEO ${meo.id}`;
-        if (meo.contenant) t += ` · ${meo.contenant.nom ?? ''}`;
-        return t;
-    }
 
     dessinMeo(meo) {
         if (!meo) return '';

@@ -94,16 +94,6 @@
     .ac-support .ac-plein { font-weight: 700; }
     .ac-support .ac-plein small { color: #666; font-weight: 400; }
 
-    /* Récapitulatif cliquable sous la carte */
-    .ac-recap { width: 380px; margin-top: 10px; font-size: .88rem; border-collapse: collapse; }
-    .ac-recap td { padding: 3px 6px; border-bottom: 1px solid #e3e6eb; }
-    .ac-recap tr { cursor: pointer; }
-    .ac-recap tr:hover td { background: #f1f5fb; }
-    .ac-recap tr.is-active td { background: #e6eef9; }
-    .ac-recap td:first-child { font-weight: 700; color: #3d5a80; width: 110px; }
-    .ac-recap .ac-recap-vide { color: #aaa; font-style: italic; }
-    .ac-recap .ac-oblig { color: #c0392b; }
-
     /* ── Panneau de sélection ──────────────────────────────── */
     .ac-panel { border: 1px solid #d0d4db; border-radius: 8px; background: #fff; }
     .ac-panel-head {
@@ -155,19 +145,9 @@
 
     @media (max-width: 900px) {
         .ac-left { position: static; flex-basis: 100%; }
-        .ac-card, .ac-support, .ac-recap { width: 100%; max-width: 380px; }
+        .ac-card, .ac-support { width: 100%; max-width: 380px; }
     }
 </style>
-
-{% set ordreZones = [
-    {id: '4', nom: 'Tâche', oblig: true},
-    {id: '5', nom: 'Support', oblig: true},
-    {id: '1', nom: 'Matériel', oblig: false},
-    {id: '2', nom: 'Réutilisable', oblig: false},
-    {id: '3', nom: 'Accessoire', oblig: false},
-    {id: '6', nom: 'Consommable', oblig: false},
-    {id: 'produit', nom: 'Produit', oblig: false},
-] %}
 
 <div data-controller="action-carte"
      data-action-carte-meos-value="{{ meoProduits|json_encode|e('html_attr') }}"
@@ -223,14 +203,6 @@
             </div>
         </div>
 
-        <table class="ac-recap">
-            {% for z in ordreZones %}
-                <tr data-zone="{{ z.id }}" data-action="click->action-carte#ouvrir">
-                    <td>{{ z.nom }}{% if z.oblig %} <span class="ac-oblig" title="Obligatoire">*</span>{% endif %}</td>
-                    <td data-recap="{{ z.id }}"><span class="ac-recap-vide">—</span></td>
-                </tr>
-            {% endfor %}
-        </table>
     </div>
 
     {# ── Panneau de sélection (un seul visible à la fois) ── #}
