@@ -529,16 +529,16 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 2px;   /* flèche collée au picto : chaque paire se lit comme un tout */
     padding: 4px 8px;
     border-bottom: 1px solid #ddd;   /* lignes seulement, pas de traits de colonnes */
     min-height: 0;
 }
 .fi-supports-picto {
-    flex: 1;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     height: 100%;
 }
 .fi-supports-picto img { max-height: 56px; max-width: 80px; object-fit: contain; }
