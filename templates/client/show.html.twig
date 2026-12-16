@@ -274,7 +274,7 @@
             <a href="{{ path('app_sites_client_new', {'client_id': client.id}) }}" class="btn btn-primary btn-sm">+ Ajouter un site</a>
             {% endif %}
             {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_client_edit', {'id': client.id}) }}" class="btn btn-secondary btn-sm">Modifier le client</a>
+            <a href="{{ path('app_client_edit', {'id': client.id}) }}" class="btn btn-secondary btn-sm">✏️ Modifier</a>
             {% endif %}
             {{ include('_partials/bouton_desactivation.html.twig', {'element': client, 'type': 'client', 'prefixe': 'app_client'}) }}
         </div>

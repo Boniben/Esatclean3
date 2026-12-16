@@ -3,11 +3,11 @@
 {% block title %}Modifier Vigilance{% endblock %}
 
 {% block body %}
-    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une vigilance', 'element': vigilance, 'type': 'vigilance', 'prefixe': 'app_vigilance'}) }}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une vigilance', 'element': vigilance, 'type': 'vigilance', 'prefixe': 'app_vigilance', 'vue': 'edit'}) }}
 
     {{ include('vigilance/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
 
     <div class="mt-3">
-        <a href="{{ path('app_vigilance_index') }}" class="btn btn-secondary">Retour à la liste</a>
+        <a href="{{ path('app_vigilance_index') }}" class="btn btn-secondary">← Retour à la liste</a>
     </div>
 {% endblock %}

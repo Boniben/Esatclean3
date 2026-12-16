@@ -3,7 +3,7 @@
 {% block title %}Modifier MeoProduit{% endblock %}
 
 {% block body %}
-    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une mise en œuvre produit', 'element': meo_produit, 'type': 'meo_produit', 'prefixe': 'app_meo_produit'}) }}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une mise en œuvre produit', 'element': meo_produit, 'type': 'meo_produit', 'prefixe': 'app_meo_produit', 'vue': 'edit'}) }}
 
     {% set product_color = '#ffffff' %}
     {% if meo_produit.produit and meo_produit.produit.couleur %}
@@ -103,7 +103,7 @@
 
     {{ include('meo_produit/_form.html.twig', {'button_label': 'Modifier'}) }}
 
-    <a href="{{ path('app_meo_produit_index') }}" class="btn btn-secondary mt-3">Voir la liste des Mise en oeuvre produit</a>
+    <a href="{{ path('app_meo_produit_index') }}" class="btn btn-secondary mt-3">← Retour à la liste</a>
 
     <script>
         (function () {

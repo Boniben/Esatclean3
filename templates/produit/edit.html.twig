@@ -3,9 +3,9 @@
 {% block title %}Modifier Produit{% endblock %}
 
 {% block body %}
-    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un produit', 'element': produit, 'type': 'produit', 'prefixe': 'app_produit'}) }}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier un produit', 'element': produit, 'type': 'produit', 'prefixe': 'app_produit', 'vue': 'edit'}) }}
 
     {{ include('produit/_form.html.twig', {'button_label': 'Modifier'}) }}
 
-    <a href="{{ path('app_produit_index') }}">Retour à la liste</a>
+    <a href="{{ path('app_produit_index') }}" class="btn btn-secondary">← Retour à la liste</a>
 {% endblock %}

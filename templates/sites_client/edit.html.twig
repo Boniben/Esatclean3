@@ -3,7 +3,7 @@
 {% block title %}Modifier un site client{% endblock %}
 
 {% block body %}
-	{{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier le site', 'element': sites_client, 'type': 'sites_client', 'prefixe': 'app_sites_client', 'sous_titre': sites_client.nom ~ (sites_client.client ? ' – ' ~ sites_client.client.nom : '')}) }}
+	{{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier le site', 'element': sites_client, 'type': 'sites_client', 'prefixe': 'app_sites_client', 'vue': 'edit', 'sous_titre': sites_client.nom ~ (sites_client.client ? ' – ' ~ sites_client.client.nom : '')}) }}
 
 	{{ include('sites_client/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
 

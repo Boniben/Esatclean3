@@ -5,6 +5,8 @@
 {% block body %}
     {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Produit « ' ~ produit.nom ~ ' »', 'element': produit, 'type': 'produit', 'prefixe': 'app_produit'}) }}
 
+    <div class="card">
+
     <table class="table">
         <tbody>
             <tr>
@@ -27,9 +29,9 @@
         </tbody>
     </table>
 
-    <a href="{{ path('app_produit_index') }}">Retour à la liste</a>
+    </div>
 
-    {% if is_granted('ROLE_ADMIN') %}
-    <a href="{{ path('app_produit_edit', {'id': produit.id}) }}">Modifier</a>
-    {% endif %}
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_produit_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
 {% endblock %}

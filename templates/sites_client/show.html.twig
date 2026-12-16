@@ -16,7 +16,7 @@
 			<a href="{{ path('app_intervention_new', {'sites_client_id': sites_client.id}) }}" class="btn btn-success">+ Nouvelle intervention</a>
 			{% endif %}
 			{% if is_granted('ROLE_ADMIN') %}
-			<a href="{{ path('app_sites_client_edit', {'id': sites_client.id}) }}" class="btn btn-secondary">Modifier</a>
+			<a href="{{ path('app_sites_client_edit', {'id': sites_client.id}) }}" class="btn btn-secondary">✏️ Modifier</a>
 			{% endif %}
 			{{ include('_partials/bouton_desactivation.html.twig', {'element': sites_client, 'type': 'sites_client', 'prefixe': 'app_sites_client'}) }}
 		</div>

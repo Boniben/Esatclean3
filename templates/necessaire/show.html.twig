@@ -5,6 +5,8 @@
 {% block body %}
     {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Nécessaire « ' ~ necessaire.nom ~ ' »', 'element': necessaire, 'type': 'necessaire', 'prefixe': 'app_necessaire'}) }}
 
+    <div class="card">
+
     <table class="table">
         <tbody>
             <tr>
@@ -38,10 +40,10 @@
         </tbody>
     </table>
 
-    <a href="{{ path('app_necessaire_index') }}">Retour a la liste</a>
+    </div>
 
-    {% if is_granted('ROLE_ADMIN') %}
-    <a href="{{ path('app_necessaire_edit', {'id': necessaire.id}) }}">Modifier</a>
-    {% endif %}
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_necessaire_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
 
 {% endblock %}

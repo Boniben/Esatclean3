@@ -5,6 +5,8 @@
 {% block body %}
     {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Contenant « ' ~ contenant.nom ~ ' »', 'element': contenant, 'type': 'contenant', 'prefixe': 'app_contenant'}) }}
 
+    <div class="card">
+
     <table class="table">
         <tbody>
             <tr>
@@ -37,11 +39,11 @@
         </tbody>
     </table>
 
-    <a href="{{ path('app_contenant_index') }}" class="btn btn-secondary">Retour a la liste</a>
+    </div>
 
-    {% if is_granted('ROLE_ADMIN') %}
-    <a href="{{ path('app_contenant_edit', {'id': contenant.id}) }}">Modifier</a>
-    {% endif %}
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_contenant_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
 
 
 {% endblock %}

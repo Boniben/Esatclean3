@@ -4,7 +4,7 @@
 {% endblock %}
 
 {% block body %}
-	{{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier le contrat ' ~ contrat.numero, 'sous_titre': contrat.sitesClient.client.nom ~ ' — ' ~ contrat.sitesClient.nom, 'element': contrat, 'type': 'contrat', 'prefixe': 'app_contrat'}) }}
+	{{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier le contrat ' ~ contrat.numero, 'sous_titre': contrat.sitesClient.client.nom ~ ' — ' ~ contrat.sitesClient.nom, 'element': contrat, 'type': 'contrat', 'prefixe': 'app_contrat', 'vue': 'edit'}) }}
 
 	{{ include('contrat/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
 

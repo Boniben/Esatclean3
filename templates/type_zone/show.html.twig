@@ -21,9 +21,6 @@
 		</div>
 	</div>
 	<div class="btn-group mt-3">
-		<a href="{{ path('app_type_zone_index') }}" class="btn btn-secondary">Retour a la liste</a>
-		{% if is_granted('ROLE_ADMIN') %}
-		<a href="{{ path('app_type_zone_edit', {'id': type_zone.id}) }}" class="btn btn-secondary">Modifier</a>
-		{% endif %}
-	</div>
+        <a href="{{ path('app_type_zone_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
 {% endblock %}
