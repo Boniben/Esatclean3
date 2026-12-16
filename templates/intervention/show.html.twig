@@ -560,8 +560,7 @@
 .fi-supports .fi-fleche-num { font-size: 15px; }
 
 /* Contour noir et épais identique autour de chaque bloc de la fiche */
-.fi-entete-table,
-.fi-plan,
+.fi-cadre,
 .fi-schema-box,
 .fi-ordre,
 .fi-card {
@@ -607,6 +606,21 @@
     height: 100%;
     object-fit: cover;
 }
+
+/* En-tête et planning : le contour noir est porté par un cadre autour du tableau.
+   (Un contour posé sur un tableau « border-collapse » se mélange aux traits gris
+   des cases et s'imprime mal au zoom d'impression.) Le tableau déborde de 1px
+   sous le cadre pour masquer les traits gris de ses cases extérieures. */
+.fi-cadre {
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+.fi-cadre > table {
+    border: none !important;
+    margin: -1px !important;
+    width: calc(100% + 2px) !important;
+}
+.fi-planning { border: 2px solid #000 !important; }
 
 /* ============================================================
    PAGE FOOTER
@@ -1074,6 +1088,7 @@
 <div class="fiche-page fiche-page--p1">
 
     {# ---- BLOC 1 : EN-TÊTE ---- #}
+    <div class="fi-cadre fi-cadre--entete">
     <table class="fi-entete-table">
         {# Définition explicite des largeurs de colonnes — évite que table-layout:fixed les écrase #}
         <colgroup>
@@ -1131,6 +1146,7 @@
             <td class="fi-td-val">{{ totalPages }}</td>
         </tr>
     </table>{# /fi-entete-table #}
+    </div>
 
     {# ---- BLOC 2 : PLANNING (présentation de l'ancien modèle Excel) ---- #}
     {# Lignes : en-têtes | matin début | matin fin | après-midi début | après-midi fin #}
@@ -1147,7 +1163,7 @@
             {% endfor %}
         {% endif %}
     {% endfor %}
-    <div class="fi-planning">
+    <div class="fi-planning fi-cadre">
         <table class="fi-plan">
             <colgroup>
                 <col style="width:126px"> {# Bonhommes #}
