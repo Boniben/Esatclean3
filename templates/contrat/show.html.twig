@@ -9,6 +9,7 @@
             <p class="text-muted text-sm">{{ contrat.sitesClient.client.nom }} — {{ contrat.sitesClient.nom }}</p>
         </div>
         <div class="btn-group">
+            <a href="{{ path('app_client_show', {'id': contrat.sitesClient.client.id}) }}" class="btn btn-secondary">← Retour au client</a>
             {% if app.user and is_granted('ROLE_ADMIN') %}
                 <a href="{{ path('app_contrat_edit', {'id': contrat.id}) }}" class="btn btn-secondary">✏️ Modifier</a>
             {% endif %}
