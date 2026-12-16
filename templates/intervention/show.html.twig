@@ -23,6 +23,23 @@
     padding: 10px 10px 44px;
     position: relative;
 }
+/* Chaque page = une feuille A4 (largeur 980px → hauteur 980 × 297/210 ≈ 1386px),
+   contenu centré avec une marge tout autour, pied de page en bas de feuille.
+   La même géométrie est reprise à l'impression (zoom 210mm / 980px). */
+.fiche-wrap { width: 980px; max-width: none; }
+.fiche-page {
+    width: 980px;
+    height: 1386px;
+    padding: 30px 32px 64px;
+    margin: 0 auto 24px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+}
+.fiche-page .fi-page-footer {
+    left: 32px;
+    right: 32px;
+    bottom: 26px;
+}
 
 /* ============================================================
    BLOC 1 — EN-TÊTE (tableau fidèle au document Excel)
@@ -475,6 +492,11 @@
     align-items: start;
 }
 
+/* Pages de cartes : 9 cartes = 3 lignes de 3, espacées verticalement */
+.fiche-page--cartes .fi-cards-grid {
+    row-gap: 28px;
+}
+
 /* Carte : rectangle portrait — 3 lignes fixes */
 .fi-card {
     border: 2px solid #333;
@@ -819,14 +841,14 @@
         max-width: none !important;
         margin: 0 !important;
         padding: 0 !important;
-        zoom: 0.78;
+        zoom: 0.81; /* 980px × 0.81 ≈ 794px = largeur A4 */
     }
 
     /* Chaque fiche = une page A4. On laisse la largeur naturelle 980px, le zoom du wrap fait le reste. */
     .fiche-page {
         border: none !important;
+        box-shadow: none !important;
         margin: 0 !important;
-        padding: 8mm !important;
         width: 980px !important;
         box-sizing: border-box !important;
         page-break-after: always;
@@ -834,6 +856,12 @@
     }
     .fiche-page:last-child {
         page-break-after: auto;
+    }
+
+    /* Hauteur fixe = une feuille A4 (1386px × 0.81 ≈ 1123px = 297mm), légèrement
+       réduite pour éviter qu'un arrondi ne crée une page blanche. */
+    .fiche-page {
+        height: 1384px !important;
     }
 
     /* Forcer l'impression des couleurs de fond (cases bleues, couleurs produits, badges) */
@@ -1172,9 +1200,9 @@
     </div>{# /fi-schema-row #}
 
     {# ---- BLOC 6 : 3 premières cartes action sur la page 1 ---- #}
-    {% if cardPages|length > 0 and cardPages[0]|length > 0 %}
+    {% if firstPageCards|length > 0 %}
         <div class="fi-cards-grid" style="margin-top:16px;">
-            {% for card in cardPages[0]|slice(0, 3) %}
+            {% for card in firstPageCards %}
                 {{ include('intervention/_card.html.twig') }}
             {% endfor %}
         </div>
@@ -1189,27 +1217,22 @@
 </div>{# /fiche-page 1 #}
 
 {# ============================================================ #}
-{# PAGES SUIVANTES : CARTES ACTION (rectangles portrait, 3/ligne)#}
+{# PAGES SUIVANTES : 9 CARTES ACTION PAR PAGE (3 lignes de 3)   #}
 {# ============================================================ #}
 {% for pageCards in cardPages %}
-    {% set pageNum = loop.index + 1 %}
-    {# Première page de cartes : on saute les 3 déjà affichées sur page 1 #}
-    {% set displayCards = loop.index == 1 ? pageCards|slice(3) : pageCards %}
-    {% if displayCards|length > 0 %}
-        <div class="fiche-page">
-            <div class="fi-cards-grid">
-                {% for card in displayCards %}
-                    {{ include('intervention/_card.html.twig') }}
-                {% endfor %}
-            </div>
-
-            <div class="fi-page-footer">
-                <span>{{ client.nom }}</span>
-                <span>{{ zone.nom }}</span>
-                <span>{{ pageNum }}/{{ totalPages }}</span>
-            </div>
+    <div class="fiche-page fiche-page--cartes">
+        <div class="fi-cards-grid">
+            {% for card in pageCards %}
+                {{ include('intervention/_card.html.twig') }}
+            {% endfor %}
         </div>
-    {% endif %}
+
+        <div class="fi-page-footer">
+            <span>{{ client.nom }}</span>
+            <span>{{ zone.nom }}</span>
+            <span>{{ loop.index + 1 }}/{{ totalPages }}</span>
+        </div>
+    </div>
 {% endfor %}
 
 </div>{# /fiche-wrap #}
