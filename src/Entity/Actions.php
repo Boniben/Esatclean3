@@ -6,6 +6,7 @@ use App\Repository\ActionsRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ActionsRepository::class)]
 class Actions
@@ -16,6 +17,7 @@ class Actions
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'actions')]
+    #[Assert\NotNull(message: 'Choisissez un produit (ou « Pas de produit »).')]
     private ?MeoProduit $meo_produit = null;
 
     /**

@@ -196,9 +196,8 @@ export default class extends Controller {
     }
 
     casesDuType(type) {
-        return [...this.element.querySelectorAll(`.ac-tile[data-type="${type}"]`)]
-            .map((t) => this.caseNecessaire(t.dataset.id))
-            .filter(Boolean);
+        // Toutes les cases du type, y compris un élément désactivé déjà sur l'action
+        return [...this.element.querySelectorAll(`input[type="checkbox"][name$="[necessaire][]"][data-type="${type}"]`)];
     }
 
     choixDe(zone) {
