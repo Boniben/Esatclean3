@@ -10,6 +10,9 @@
     .boutons-empiles .btn-group { flex-direction: column; align-items: stretch; gap: 4px; }
     .boutons-empiles .btn-group .btn, .boutons-empiles .btn-group form { width: 100%; white-space: nowrap; }
     .boutons-empiles .btn-group form .btn { width: 100%; }
+    .table-actions-inactives th, .table-actions-inactives td { padding-left: 6px !important; padding-right: 6px !important; }
+    .date-desact { font-size: .75rem; color: #6b7280; margin-top: 4px; white-space: nowrap; }
+    .boutons-empiles > .btn, .boutons-empiles > form, .boutons-empiles > form .btn { width: 100%; white-space: nowrap; }
 </style>
     <div class="page-header">
         <h1>Actions désactivées</h1>
@@ -28,14 +31,19 @@
             <span class="text-muted text-sm">Cochez les lignes à réactiver puis cliquez sur le bouton.</span>
         </div>
 
-        <table class="table">
+        <table class="table table-actions-inactives">
             <thead>
                 <tr>
                     <th style="width:40px; text-align:center;">
                         <input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
                     </th>
-                    <th>Désactivé le</th>
-                    <th>Nécessaires</th>
+                    <th>Picto</th>
+                    <th>Tache</th>
+                    <th>Support</th>
+                    <th>Matériel</th>
+                    <th>Reutilisable</th>
+                    <th>Accessoire</th>
+                    <th>Consommable</th>
                     <th>Code Produit</th>
                     <th>Id Contenant</th>
                     <th>Code Moyen Dilution</th>
@@ -47,26 +55,19 @@
                 <tr>
                     <td style="text-align:center;">
                         <input type="checkbox" name="ids[]" value="{{ action.id }}" class="bulk-row-check">
+                        <div class="date-desact" title="Désactivée le">{{ action.dateDesactivation ? action.dateDesactivation|date('d/m/y') : '—' }}</div>
                     </td>
-                    <td>{{ action.dateDesactivation ? action.dateDesactivation|date('d/m/Y') : '—' }}</td>
+                    {{ include('actions/_ligne_colonnes.html.twig') }}
                     <td>
-                        {% for necessaire in action.necessaire %}
-                            {{ necessaire.code }}{% if not loop.last %}, {% endif %}
-                        {% endfor %}
-                    </td>
-                    <td>{{ action.meoProduit ? action.meoProduit.produit.code : '-' }}</td>
-                    <td>{{ action.meoProduit ? (action.meoProduit.contenant ? action.meoProduit.contenant.id : '0') : '-' }}</td>
-                    <td>{{ action.meoProduit ? (action.meoProduit.moyenDosage ? action.meoProduit.moyenDosage.code : '0') : '-' }}</td>
-                    <td>
-                        <div class="btn-group">
-                            <div class="boutons-empiles">{{ lignes.boutons_ligne(action, 'app_actions', 'actions', true) }}</div>
-							{{ suppr.bouton(action, 'app_actions_delete', action.label) }}
+                        <div class="boutons-empiles" style="display:flex; flex-direction:column; gap:4px;">
+                            {{ lignes.boutons_ligne(action, 'app_actions', 'actions', true) }}
+                            {{ suppr.bouton(action, 'app_actions_delete', action.label) }}
                         </div>
                     </td>
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="7">Aucune action désactivée</td>
+                    <td colspan="12">Aucune action désactivée</td>
                 </tr>
             {% endfor %}
             </tbody>
