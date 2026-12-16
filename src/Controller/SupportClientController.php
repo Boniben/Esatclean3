@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\SupportClient;
+use App\Entity\TypeSupport;
 use App\Entity\ZonesClient;
 use App\Form\SupportClientType;
 use App\Repository\SupportClientRepository;
@@ -60,11 +61,10 @@ final class SupportClientController extends AbstractController
                 $this->addFlash('warning', 'Zone introuvable, aucun support ajouté.');
             }
 
-            // Redirection systématique après POST vers la page du client
+            // Redirection après POST vers la page de la zone
             $targetZone = $postZone ?? $zone;
             if ($targetZone) {
-                $clientId = $targetZone->getSitesClient()->getClient()->getId();
-                return $this->redirectToRoute('app_client_show', ['id' => $clientId], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('app_zones_client_show', ['id' => $targetZone->getId()], Response::HTTP_SEE_OTHER);
             }
             return $this->redirectToRoute('app_client_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -82,9 +82,59 @@ final class SupportClientController extends AbstractController
         $availableTypeSupports = array_filter($allTypeSupports, fn($ts) => !in_array($ts->getId(), $assignedIds));
 
         return $this->render('support_client/new.html.twig', [
-            'zone'                 => $zone,
+            'zone'                  => $zone,
             'availableTypeSupports' => array_values($availableTypeSupports),
+            'blocs'                 => self::grouperParDescription(array_values($availableTypeSupports)),
         ]);
+    }
+
+    /**
+     * Blocs de la page « Ajouter des supports », repérés par un mot de la description du type :
+     * l'ordre compte (un type va dans le premier bloc dont le mot est trouvé).
+     */
+    public const BLOCS = [
+        'partout'    => ['titre' => '1 · Partout (présélectionnés)', 'mot' => 'partout'],
+        'sol'        => ['titre' => '2 · Sols', 'mot' => 'sol'],
+        'structure'  => ['titre' => '3 · Détails de structure', 'mot' => 'structure'],
+        'vitre'      => ['titre' => '4 · Surfaces vitrées', 'mot' => 'vitr'],
+        'sanitaire'  => ['titre' => 'Ameublement sanitaire', 'mot' => 'sanitaire'],
+        'ameublement'=> ['titre' => 'Ameublement', 'mot' => 'ameublement'],
+        'objet'      => ['titre' => '6 · Objets', 'mot' => 'objet'],
+    ];
+
+    /**
+     * @param TypeSupport[] $types
+     * @return array<string, TypeSupport[]> clés de BLOCS + 'autres'
+     */
+    public static function grouperParDescription(array $types): array
+    {
+        $blocs = array_fill_keys([...array_keys(self::BLOCS), 'autres'], []);
+        foreach ($types as $ts) {
+            $texte = self::normaliser((string) $ts->getDescription());
+            $cle = 'autres';
+            foreach (self::BLOCS as $k => $b) {
+                // mot en début de mot (« vitr » trouve « vitre », « vitrée »… ; « sol » ne trouve pas « console »)
+                $motif = $b['mot'] === 'sol' ? '/\\bsols?\\b/u' : '/\\b'.preg_quote($b['mot'], '/').'/u';
+                if (preg_match($motif, $texte)) {
+                    $cle = $k;
+                    break;
+                }
+            }
+            $blocs[$cle][] = $ts;
+        }
+        foreach ($blocs as &$liste) {
+            usort($liste, fn ($a, $b) => strcasecmp(self::normaliser((string) $a->getNom()), self::normaliser((string) $b->getNom())));
+        }
+
+        return $blocs;
+    }
+
+    private static function normaliser(string $t): string
+    {
+        $t = mb_strtolower($t);
+
+        return strtr($t, ['à' => 'a', 'â' => 'a', 'ä' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+            'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'œ' => 'oe']);
     }
 
     #[Route('/{id}', name: 'app_support_client_show', methods: ['GET'])]
