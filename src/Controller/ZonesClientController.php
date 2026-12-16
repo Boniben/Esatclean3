@@ -44,8 +44,10 @@ final class ZonesClientController extends AbstractController
             $entityManager->persist($zonesClient);
             $entityManager->flush();
 
-            $clientId = $zonesClient->getSitesClient()->getClient()->getId();
-            return $this->redirectToRoute('app_client_show', ['id' => $clientId], Response::HTTP_SEE_OTHER);
+            // Une zone sans support n'a pas de sens : on enchaîne sur sa page, prête à ajouter les supports
+            $this->addFlash('success', sprintf('Zone « %s » créée : ajoutez maintenant ses supports.', $zonesClient->getNom()));
+
+            return $this->redirectToRoute('app_zones_client_show', ['id' => $zonesClient->getId()], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('zones_client/new.html.twig', [

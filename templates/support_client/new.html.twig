@@ -84,34 +84,23 @@
                 </div>
             </div>
             <p id="support-search-empty" class="text-muted text-sm" style="display:none; margin:0 0 1rem 0;">Aucun support ne correspond à la recherche.</p>
-            <div id="support-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem;">
-                {% for ts in availableTypeSupports %}
-                    <div class="support-tile"
-                         data-id="{{ ts.id }}"
-                         data-nom="{{ ts.nom }}"
-                         data-recherche="{{ (ts.nom ~ ' ' ~ (ts.description ?? ''))|lower }}"
-                         title="{{ ts.description ?? ts.nom }}"
-                         style="
-                            display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
-                            padding: 0.75rem 0.5rem;
-                            border: 2px solid var(--color-border);
-                            border-radius: var(--radius-lg);
-                            background: white;
-                            cursor: pointer;
-                            transition: all 0.2s ease;
-                            text-align: center;
-                         ">
-                        {% if ts.picto %}
-                            <img src="{{ asset('PictoTypeSupportPNG/' ~ ts.picto) }}"
-                                 alt="{{ ts.nom }}"
-                                 style="width: 52px; height: 52px; object-fit: contain; pointer-events: none;">
-                        {% else %}
-                            <div style="width:52px;height:52px;background:var(--color-primary-light);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.5rem;pointer-events:none;">🪣</div>
-                        {% endif %}
-                        <span style="font-size: 0.78rem; font-weight: 600; color: var(--color-primary-hover); pointer-events: none;">{{ ts.nom }}</span>
-                    </div>
-                {% endfor %}
-            </div>
+            {% import _self as m %}
+            {{ m.bloc('1 · Partout', 'partout', blocs.partout, true) }}
+            {{ m.bloc('2 · Sols', 'sol', blocs.sol, false) }}
+            {{ m.bloc('3 · Détails de structure', 'structure', blocs.structure, false) }}
+            {{ m.bloc('4 · Surfaces vitrées', 'vitre', blocs.vitre, false) }}
+
+            {% if blocs.ameublement|length > 0 or blocs.sanitaire|length > 0 %}
+                <h3 style="margin:0.5rem 0 0.5rem;">5 · Ameublement</h3>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:1rem; align-items:start;">
+                    <div>{{ m.bloc('Ameublement', null, blocs.ameublement, false, 'description contient « ameublement » sans « sanitaire »') }}</div>
+                    <div>{{ m.bloc('Ameublement sanitaire', 'sanitaire', blocs.sanitaire, false) }}</div>
+                </div>
+            {% endif %}
+
+            {{ m.bloc('6 · Objets', 'objet', blocs.objet, false) }}
+            {{ m.bloc('Autres supports', null, blocs.autres, false, 'aucun mot-clé reconnu dans la description') }}
+            <div style="margin-bottom:1.5rem;"></div>
         {% else %}
             <p class="text-muted text-sm" style="margin-bottom: 1.5rem;">Tous les types de support sont déjà assignés à cette zone.</p>
         {% endif %}
@@ -160,6 +149,9 @@
         });
     });
 
+    // Bloc « Partout » : présélectionné (on peut décocher)
+    document.querySelectorAll('.support-tile[data-preselect="1"]').forEach(t => t.click());
+
     // Recherche instantanée dans le nom et la description (sans tenir compte des accents)
     (function () {
         const input = document.getElementById('support-search');
@@ -178,6 +170,9 @@
                 t.style.display = ok ? '' : 'none';
                 if (ok) visibles++;
             });
+            document.querySelectorAll('.support-bloc').forEach(b => {
+                b.style.display = b.querySelector('.support-tile:not([style*="display: none"])') ? '' : 'none';
+            });
             count.textContent = mots.length ? visibles + ' / ' + tiles.length : '';
             empty.style.display = (mots.length && visibles === 0) ? '' : 'none';
         }
@@ -187,3 +182,48 @@
     })();
     </script>
 {% endblock %}
+
+            {% macro tuile(ts, preselect) %}
+                <div class="support-tile"
+                     data-id="{{ ts.id }}"
+                     data-nom="{{ ts.nom }}"
+                     data-recherche="{{ (ts.nom ~ ' ' ~ (ts.description ?? ''))|lower }}"
+                     {% if preselect %}data-preselect="1"{% endif %}
+                     title="{{ ts.description ?? ts.nom }}"
+                     style="
+                        display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+                        padding: 0.75rem 0.5rem;
+                        border: 2px solid var(--color-border);
+                        border-radius: var(--radius-lg);
+                        background: white;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        text-align: center;
+                     ">
+                    {% if ts.picto %}
+                        <img src="{{ asset('PictoTypeSupportPNG/' ~ ts.picto) }}"
+                             alt="{{ ts.nom }}"
+                             style="width: 52px; height: 52px; object-fit: contain; pointer-events: none;">
+                    {% else %}
+                        <div style="width:52px;height:52px;background:var(--color-primary-light);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.5rem;pointer-events:none;">🪣</div>
+                    {% endif %}
+                    <span style="font-size: 0.78rem; font-weight: 600; color: var(--color-primary-hover); pointer-events: none;">{{ ts.nom }}</span>
+                </div>
+            {% endmacro %}
+
+            {% macro bloc(titre, mot, types, preselect, aide) %}
+                {% import _self as m %}
+                {% if types|length > 0 %}
+                <div class="support-bloc card" style="margin-bottom:1rem; padding:0.9rem 1rem;">
+                    <div style="display:flex; align-items:baseline; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.6rem;">
+                        <h3 style="margin:0; font-size:1.05rem;">{{ titre }}</h3>
+                        <span class="text-muted text-sm" style="border:1px dashed var(--color-border); border-radius:6px; padding:0.1rem 0.5rem;">
+                            {% if mot %}description contient « {{ mot }} »{% else %}{{ aide }}{% endif %}
+                        </span>
+                    </div>
+                    <div class="support-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 0.75rem;">
+                        {% for ts in types %}{{ m.tuile(ts, preselect) }}{% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            {% endmacro %}
