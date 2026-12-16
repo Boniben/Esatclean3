@@ -163,110 +163,97 @@
 }
 
 /* ============================================================
-   BLOC 2 — PLANNING
+   BLOC 2 — PLANNING (présentation de l'ancien modèle Excel)
    ============================================================ */
 .fi-planning {
-    border: 1px solid #555;
     margin-bottom: 16px;
 }
-.fi-planning-table {
+.fi-plan {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
+    border: 2px solid #222;
+    font-size: 12px;
 }
-.fi-planning-table th,
-.fi-planning-table td {
-    border: 1px solid #999;
-    padding: 3px 5px;
+.fi-plan td {
+    border: 1px solid #888;
     text-align: center;
-    font-size: 9px;
-}
-.fi-planning-table th {
-    background: #fff;
-    font-weight: 700;
-    font-size: 9px;
-}
-/* Colonne bonhomme */
-.fi-col-bonhomme {
-    width: 60px;
-    background: #f8f8f8;
     vertical-align: middle;
-    text-align: center;
-    border: 1px solid #999;
-    padding: 4px 2px !important;
+    padding: 0;
+    height: 24px;
 }
-.fi-bonhomme-grid {
+/* Séparations épaisses entre les zones (bonhommes | durée | planning | fréquences) */
+.fi-plan .fi-plan-bonhommes,
+.fi-plan .fi-plan-duree { border-right: 3px double #222; }
+.fi-plan .fi-plan-freq-head,
+.fi-plan .fi-plan-freq { border-left: 3px double #222; }
+
+/* Bonhommes : grille 3 × 2 en pointillés */
+.fi-plan-bonhommes { padding: 0 !important; }
+.fi-plan-bh-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 2px;
-    justify-items: center;
+    grid-template-rows: repeat(2, 1fr);
+    height: 100%;
+    min-height: 120px;
 }
-.fi-bonhomme-grid img {
-    height: 20px;
-    width: auto;
-    object-fit: contain;
-    display: block;
+.fi-plan-bh-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px dashed #999;
+    border-bottom: 1px dashed #999;
 }
-/* Colonne Durée */
-.fi-col-duree {
-    width: 58px;
-    background: #f8f8f8;
-    vertical-align: middle;
-    text-align: center;
-    border: 1px solid #999;
-    padding: 2px !important;
+.fi-plan-bh-cell:nth-child(3n) { border-right: none; }
+.fi-plan-bh-cell:nth-child(n+4) { border-bottom: none; }
+.fi-plan-bh-cell img { height: 44px; width: auto; object-fit: contain; }
+
+/* Durée : libellé, valeur sur fond vert, chronomètre */
+.fi-plan-duree { padding: 0 !important; vertical-align: top !important; }
+.fi-plan-duree-lbl {
+    font-size: 13px;
+    padding: 2px 0;
+    border-bottom: 1px solid #888;
 }
-.fi-duree-label {
-    font-size: 8px;
-    font-weight: 700;
-    border-bottom: 1px solid #bbb;
-    padding-bottom: 2px;
-    margin-bottom: 2px;
+.fi-plan-duree-val {
+    background: #E2EFD9;
+    font-size: 15px;
+    padding: 10px 0;
+    border-bottom: 1px solid #888;
 }
-.fi-duree-label img {
-    height: 28px;
-    display: block;
-    margin: 0 auto 1px;
-    object-fit: contain;
-}
-.fi-duree-val {
-    font-size: 18px;
-    font-weight: 900;
-    background: #D9EAD3;
-    padding: 3px 0;
-    display: block;
-}
-/* Colonne picto plage (matin / apm) */
-.fi-col-plage-picto {
-    width: 38px;
-    text-align: center;
-    vertical-align: middle;
-    padding: 3px !important;
-    border: 1px solid #999;
-}
-.fi-col-plage-picto img {
-    height: 22px;
-    width: auto;
-    object-fit: contain;
-    display: block;
-    margin: 0 auto;
-}
-/* Colonnes jours */
-.fi-col-jour { width: 68px; }
-/* Colonne autres fréquences */
-.fi-col-autrefreq {
-    width: 130px;
-    font-size: 8px;
-    color: #003399;
-    font-weight: 700;
-    background: #fff;
-    vertical-align: top;
-    padding: 4px 5px !important;
-}
-.fi-autrefreq-body {
-    font-weight: 400;
-    color: #111;
+.fi-plan-duree-picto img { height: 44px; margin: 4px auto; display: block; }
+
+/* Colonne des pictos (calendrier, matin, après-midi) */
+.fi-plan-picto img { height: 30px; width: auto; object-fit: contain; display: block; margin: 0 auto; }
+.fi-plan-cal { font-size: 26px; line-height: 1; }
+
+/* En-têtes des jours */
+.fi-plan-jour { font-size: 12px; height: 34px !important; }
+
+/* Heures : début sur fond vert, fin sur fond orange, cases vides en blanc */
+.fi-plan-h { font-weight: 700; font-size: 12px; }
+.fi-plan-h--debut { background: #A9D08E; }
+.fi-plan-h--fin   { background: #FFC000; }
+/* Matin début / fin : trait fin entre les deux, trait plein entre matin et après-midi */
+.fi-plan .fi-plan-l-debut td.fi-plan-h { border-bottom-color: #ccc; }
+.fi-plan .fi-plan-l-apm td { border-top: 2px solid #555; }
+
+/* Autres fréquences */
+.fi-plan-freq-head {
+    background: #DDE5F5;
     font-style: italic;
+    text-decoration: underline;
+    font-size: 12px;
 }
+.fi-plan-freq { padding: 0 !important; vertical-align: top !important; }
+.fi-plan-freq-item {
+    padding: 6px 6px;
+    font-size: 11px;
+    line-height: 1.35;
+    border-bottom: 1px solid #888;
+}
+.fi-plan-freq-item:last-child { border-bottom: none; }
+.fi-plan-freq-vide { color: #bbb; }
 
 /* ============================================================
    BLOC 3 — SCHÉMA + VIGILANCES
@@ -772,11 +759,6 @@
 .fi-zone-lbl { font-size: 10px; }
 .fi-zone-nom-txt { font-size: 18px; }
 
-/* Bloc 2 — Planning */
-.fi-planning-table th,
-.fi-planning-table td { font-size: 11px; }
-.fi-duree-label { font-size: 9px; }
-.fi-duree-val { font-size: 20px; }
 
 /* Bloc 3 — Fréquences / plages */
 .fi-freq-cell { font-size: 10px; }
@@ -972,113 +954,93 @@
         </tr>
     </table>{# /fi-entete-table #}
 
-    {# ---- BLOC 2 : PLANNING ---- #}
+    {# ---- BLOC 2 : PLANNING (présentation de l'ancien modèle Excel) ---- #}
+    {# Lignes : en-têtes | matin début | matin fin | après-midi début | après-midi fin #}
+    {% set matinParJour = {} %}
+    {% set apmParJour = {} %}
+    {% for jour in jours %}
+        {% if plagesByDay[jour.id] is defined %}
+            {% for p in plagesByDay[jour.id] %}
+                {% if p.heureDebut.format('H') < 12 %}
+                    {% if matinParJour['j' ~ jour.id] is not defined %}{% set matinParJour = matinParJour|merge({('j' ~ jour.id): p}) %}{% endif %}
+                {% else %}
+                    {% if apmParJour['j' ~ jour.id] is not defined %}{% set apmParJour = apmParJour|merge({('j' ~ jour.id): p}) %}{% endif %}
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endfor %}
     <div class="fi-planning">
-        <table class="fi-planning-table" style="border-collapse:collapse;width:100%;">
+        <table class="fi-plan">
             <colgroup>
-                <col style="width:52px"> {# Bonhommes #}
-                <col style="width:58px"> {# Durée #}
-                <col style="width:38px"> {# Picto plage #}
-                <col>                    {# Lundi #}
-                <col>                    {# Mardi #}
-                <col>                    {# Mercredi #}
-                <col>                    {# Jeudi #}
-                <col>                    {# Vendredi #}
-                <col style="width:130px">{# Autres fréquences #}
+                <col style="width:126px"> {# Bonhommes #}
+                <col style="width:66px">  {# Durée #}
+                <col style="width:56px">  {# Picto plage #}
+                <col><col><col><col><col>  {# Lundi → Vendredi #}
+                <col style="width:170px"> {# Autres fréquences #}
             </colgroup>
             <tbody>
-
-                {# ---- Ligne 1 : en-têtes jours ---- #}
-                <tr>
-                    {# Bonhommes — rowspan 3, grille 3 colonnes max 2 lignes #}
-                    <td rowspan="3" class="fi-col-bonhomme">
-                        <div class="fi-bonhomme-grid">
-                            {% for i in 1..intervention.nbTravailleur %}
-                                <img src="{{ asset('PictoDiversPNG/bonhomme.png') }}" alt="travailleur">
-                            {% endfor %}
-                        </div>
-                    </td>
-                    {# Durée — rowspan 3, horloge picto + valeur jaune #}
-                    <td rowspan="3" class="fi-col-duree">
-                        <div class="fi-duree-label">
-                            <img src="{{ asset('PictoDiversPNG/horlogeDuréeIntervention.png') }}" alt="durée">
-                            Durée
-                        </div>
-                        <span class="fi-duree-val">
-                            {% if intervention.dureeMinute > 0 %}
-                                {{ intervention.dureeHeure }}h{{ '%02d'|format(intervention.dureeMinute) }}
-                            {% else %}
-                                {{ intervention.dureeHeure }}h
-                            {% endif %}
-                        </span>
-                    </td>
-                    {# Cellule picto vide (header) #}
-                    <td style="background:#f0f0f0;border:1px solid #999;"></td>
-                    {# En-têtes jours #}
-                    {% for jour in jours %}
-                        <td style="border:1px solid #999;background:#f0f0f0;font-weight:700;font-size:9px;text-align:center;padding:3px 4px;">
-                            {{ jour.nom }}
-                        </td>
-                    {% endfor %}
-                    {# Autres fréquences — rowspan 3 #}
-                    <td rowspan="3" class="fi-col-autrefreq">
-                        <div style="color:#003399;font-weight:700;font-style:italic;margin-bottom:4px;border-bottom:1px solid #ddd;padding-bottom:2px;">Autres fréquences :</div>
-                        {% if autresFrequences|length > 0 %}
-                            {% for freq in autresFrequences %}
-                                <div style="margin-bottom:5px;padding-bottom:3px;border-bottom:1px solid #eee;">
-                                    <div style="font-weight:700;color:#111;">{{ freq.tache }}</div>
-                                    <div style="color:#555;font-size:7px;">{{ freq.supports|join(', ') }}</div>
-                                    <div style="color:#003399;font-style:italic;">{{ freq.frequence }}</div>
+                <tr class="fi-plan-head">
+                    <td rowspan="5" class="fi-plan-bonhommes">
+                        <div class="fi-plan-bh-grid">
+                            {% for i in 1..6 %}
+                                <div class="fi-plan-bh-cell">
+                                    {% if i <= intervention.nbTravailleur %}
+                                        <img src="{{ asset('PictoDiversPNG/bonhomme.png') }}" alt="travailleur">
+                                    {% endif %}
                                 </div>
                             {% endfor %}
-                        {% else %}
-                            <div class="fi-autrefreq-body" style="color:#bbb;font-style:italic;">—</div>
+                        </div>
+                    </td>
+                    <td rowspan="5" class="fi-plan-duree">
+                        <div class="fi-plan-duree-lbl">Durée :</div>
+                        <div class="fi-plan-duree-val">
+                            {% if intervention.dureeHeure > 0 %}
+                                {{ intervention.dureeHeure }}h{% if intervention.dureeMinute > 0 %}{{ '%02d'|format(intervention.dureeMinute) }}{% endif %}
+                            {% else %}
+                                {{ intervention.dureeMinute }}
+                            {% endif %}
+                        </div>
+                        <div class="fi-plan-duree-picto">
+                            <img src="{{ asset('PictoDiversPNG/horlogeDuréeIntervention.png') }}" alt="durée">
+                        </div>
+                    </td>
+                    <td class="fi-plan-picto fi-plan-cal">📅</td>
+                    {% for jour in jours %}
+                        <td class="fi-plan-jour">{{ jour.nom }}</td>
+                    {% endfor %}
+                    <td class="fi-plan-freq-head">Autres fréquences :</td>
+                </tr>
+                {% for ligne in [
+                    {plages: matinParJour, champ: 'heureDebut', picto: 'tasseCroissantMatin.png', alt: 'matin', debut: true},
+                    {plages: matinParJour, champ: 'heureFin', picto: null, debut: false},
+                    {plages: apmParJour, champ: 'heureDebut', picto: 'litApresMidiPlanning.png', alt: 'après-midi', debut: true},
+                    {plages: apmParJour, champ: 'heureFin', picto: null, debut: false}
+                ] %}
+                    <tr class="{{ ligne.debut ? 'fi-plan-l-debut' : 'fi-plan-l-fin' }}{{ loop.index == 3 ? ' fi-plan-l-apm' : '' }}">
+                        {% if ligne.picto %}
+                            <td rowspan="2" class="fi-plan-picto">
+                                <img src="{{ asset('PictoDiversPNG/' ~ ligne.picto) }}" alt="{{ ligne.alt }}">
+                            </td>
                         {% endif %}
-                    </td>
-                </tr>
-
-                {# ---- Ligne 2 : Matin (fond vert #A8D08D) — début–fin combinés ---- #}
-                <tr>
-                    <td class="fi-col-plage-picto" style="background:#A8D08D;">
-                        <img src="{{ asset('PictoDiversPNG/tasseCroissantMatin.png') }}" alt="matin">
-                    </td>
-                    {% for jour in jours %}
-                        <td style="border:1px solid #999;background:#A8D08D;padding:0 !important;font-size:8px;font-weight:700;text-align:center;">
-                            {% set mat = null %}
-                            {% if plagesByDay[jour.id] is defined %}
-                                {% for p in plagesByDay[jour.id] %}
-                                    {% if p.heureDebut.format('H') < 12 and mat is null %}{% set mat = p %}{% endif %}
+                        {% for jour in jours %}
+                            {% set p = ligne.plages['j' ~ jour.id] ?? null %}
+                            <td class="fi-plan-h{{ p ? (ligne.debut ? ' fi-plan-h--debut' : ' fi-plan-h--fin') : '' }}">
+                                {% if p %}{{ attribute(p, ligne.champ)|date('G:i') }}{% endif %}
+                            </td>
+                        {% endfor %}
+                        {% if loop.first %}
+                            <td rowspan="4" class="fi-plan-freq">
+                                {% for freq in autresFrequences %}
+                                    <div class="fi-plan-freq-item">
+                                        {{ freq.tache|lower|capitalize }}{% if freq.supports|length > 0 %} {{ freq.supports|join(', ') }}{% endif %} {{ freq.frequence }}
+                                    </div>
+                                {% else %}
+                                    <div class="fi-plan-freq-item fi-plan-freq-vide">—</div>
                                 {% endfor %}
-                            {% endif %}
-                            {% if mat %}
-                                <div style="padding:2px 0;border-bottom:1px solid #7aaa6a;">{{ mat.heureDebut|date('H:i') }}</div>
-                                <div style="padding:2px 0;">{{ mat.heureFin|date('H:i') }}</div>
-                            {% endif %}
-                        </td>
-                    {% endfor %}
-                </tr>
-
-                {# ---- Ligne 3 : Après-midi (fond orange #FFC000) — début–fin avec trait ---- #}
-                <tr>
-                    <td class="fi-col-plage-picto" style="background:#FFC000;">
-                        <img src="{{ asset('PictoDiversPNG/litApresMidiPlanning.png') }}" alt="après-midi">
-                    </td>
-                    {% for jour in jours %}
-                        <td style="border:1px solid #999;background:#FFC000;padding:0 !important;font-size:8px;font-weight:700;text-align:center;">
-                            {% set apm = null %}
-                            {% if plagesByDay[jour.id] is defined %}
-                                {% for p in plagesByDay[jour.id] %}
-                                    {% if p.heureDebut.format('H') >= 12 and apm is null %}{% set apm = p %}{% endif %}
-                                {% endfor %}
-                            {% endif %}
-                            {% if apm %}
-                                <div style="padding:2px 0;border-bottom:1px solid #cc9900;">{{ apm.heureDebut|date('H:i') }}</div>
-                                <div style="padding:2px 0;">{{ apm.heureFin|date('H:i') }}</div>
-                            {% endif %}
-                        </td>
-                    {% endfor %}
-                </tr>
-
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>{# /fi-planning #}
