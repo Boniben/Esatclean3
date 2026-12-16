@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\Actions;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
+use App\Repository\MeoProduitRepository;
 use App\Repository\TypeNecessaireRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -16,8 +17,10 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class ActionsType extends AbstractType
 {
-    public function __construct(private TypeNecessaireRepository $typeNecessaireRepository)
-    {
+    public function __construct(
+        private TypeNecessaireRepository $typeNecessaireRepository,
+        private MeoProduitRepository $meoProduitRepository,
+    ) {
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -50,8 +53,45 @@ class ActionsType extends AbstractType
                 'label' => false,
                 'error_bubbling' => true,
             ])
+            ->addEventListener(FormEvents::SUBMIT, [$this, 'preremplirFacultatifs'])
             ->addEventListener(FormEvents::POST_SUBMIT, [$this, 'verifierRegles'])
         ;
+    }
+
+    /**
+     * Types facultatifs laissés vides (matériel, réutilisable, accessoire,
+     * consommable) → leur élément « 00 » ; produit vide → « Pas de produit » (P.00).
+     * Les types obligatoires (Tâche, Support) ne sont jamais préremplis.
+     */
+    public function preremplirFacultatifs(FormEvent $event): void
+    {
+        /** @var Actions $action */
+        $action = $event->getData();
+
+        $typesPresents = [];
+        foreach ($action->getNecessaire() as $nec) {
+            $typesPresents[$nec->getTypeNecessaire()?->getId()] = true;
+        }
+        foreach ($this->typeNecessaireRepository->findAll() as $type) {
+            if ($type->isObligatoire() || isset($typesPresents[$type->getId()])) {
+                continue;
+            }
+            foreach ($type->getNecessaires() as $nec) {
+                if (str_ends_with((string) $nec->getCode(), '.00') && $nec->isActif()) {
+                    $action->addNecessaire($nec);
+                    break;
+                }
+            }
+        }
+
+        if (!$action->getMeoProduit()) {
+            foreach ($this->meoProduitRepository->findBy(['actif' => true]) as $meo) {
+                if ($meo->getProduit()?->getCode() === 'P.00') {
+                    $action->setMeoProduit($meo);
+                    break;
+                }
+            }
+        }
     }
 
     /**

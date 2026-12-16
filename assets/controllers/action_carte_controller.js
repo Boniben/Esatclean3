@@ -23,6 +23,8 @@ const NOMS_ZONES = {
     produit: 'Produit',
 };
 const ZONES_OBLIGATOIRES = ['4', '5'];
+// Zones facultatives : vides → préremplies avec leur « 00 » (MAT.00, REU.00, ACC.00, CON.00, P.00)
+const ZONES_FACULTATIVES = ['1', '2', '3', '6'];
 
 const COULEURS = {
     vert: '#22c55e', green: '#22c55e',
@@ -95,11 +97,10 @@ export default class extends Controller {
     }
 
     retirer() {
+        // Zone facultative : revient à son « 00 » (fait par rafraichir)
         const zone = this.zoneActive;
         if (zone === 'produit') {
-            // « Pas de produit » (P.00) s'il existe, sinon rien
-            const p00 = this.meosValue.find((m) => m.produit && m.produit.code === 'P.00');
-            this.meoSelectTarget.value = p00 ? String(p00.id) : '';
+            this.meoSelectTarget.value = '';
         } else {
             this.casesDuType(zone).forEach((c) => { c.checked = false; });
         }
@@ -142,8 +143,23 @@ export default class extends Controller {
     }
 
     rafraichir() {
+        this.preremplir();
         Object.keys(NOMS_ZONES).forEach((zone) => this.dessinerZone(zone));
         this.marquerSelection();
+    }
+
+    /** Zones facultatives et produit vides → leur valeur « 00 ». */
+    preremplir() {
+        ZONES_FACULTATIVES.forEach((zone) => {
+            if (this.choixDe(zone)) return;
+            const zero = this.element.querySelector(`.ac-tile[data-type="${zone}"][data-code$=".00"]`);
+            const caseNec = zero ? this.caseNecessaire(zero.dataset.id) : null;
+            if (caseNec) caseNec.checked = true;
+        });
+        if (!this.meosParId[this.meoSelectTarget.value]) {
+            const p00 = this.meosValue.find((m) => m.actif && m.produit && m.produit.code === 'P.00');
+            if (p00) this.meoSelectTarget.value = String(p00.id);
+        }
     }
 
     dessinerZone(zone) {
@@ -184,8 +200,12 @@ export default class extends Controller {
         });
         const zone = this.zoneActive;
         if (zone && this.hasRetirerTarget) {
-            this.retirerTarget.hidden = !this.choixDe(zone)
-                || (zone === 'produit' && this.meosParId[this.choixDe(zone)]?.produit?.code === 'P.00');
+            // Rien à retirer sur une zone obligatoire vide ou une zone déjà à « 00 »
+            const id = this.choixDe(zone);
+            const estZero = zone === 'produit'
+                ? this.meosParId[id]?.produit?.code === 'P.00'
+                : !!this.element.querySelector(`.ac-tile[data-type="${zone}"][data-id="${id}"][data-code$=".00"]`);
+            this.retirerTarget.hidden = !id || estZero;
         }
     }
 
