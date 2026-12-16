@@ -56,43 +56,11 @@ final class ActionsController extends AbstractController
             return $this->redirectToRoute('app_actions_index', [], Response::HTTP_SEE_OTHER);
         }
 
-        $typesNecessaires = $typeNecessaireRepository->findAll();
-        
-        // Récupérer tous les MEO produits actifs avec leurs relations
-        $meoProduits = $meoProduitRepository->findBy(['actif' => true]);
-        $meoProduitsData = [];
-        foreach ($meoProduits as $meo) {
-            $meoProduitsData[$meo->getId()] = [
-                'id' => $meo->getId(),
-                'volume' => $meo->getVolumeProduit(),
-                'uniteVolume' => $meo->getUniteVolume() ? $meo->getUniteVolume()->getNom() : null,
-                'produit' => $meo->getProduit() ? [
-                    'code' => $meo->getProduit()->getCode(),
-                    'nom' => $meo->getProduit()->getNom(),
-                    'couleur' => $meo->getProduit()->getCouleur()
-                ] : null,
-                'contenant' => $meo->getContenant() ? [
-                    'id' => $meo->getContenant()->getId(),
-                    'nom' => $meo->getContenant()->getNom(),
-                    'volumeEau' => $meo->getContenant()->getVolumeEau(),
-                    'uniteVolumeEau' => $meo->getContenant()->getUniteVolume() ? $meo->getContenant()->getUniteVolume()->getNom() : null
-                ] : null,
-                'moyenDosage' => $meo->getMoyenDosage() ? [
-                    'id' => $meo->getMoyenDosage()->getId(),
-                    'code' => $meo->getMoyenDosage()->getCode()
-                ] : null,
-                'tempsContact' => $meo->getTempsContact() ? [
-                    'id' => $meo->getTempsContact()->getId(),
-                    'temps' => $meo->getTempsContact()->getTempsContact()
-                ] : null,
-            ];
-        }
-
         return $this->render('actions/new.html.twig', [
             'action' => $action,
             'form' => $form,
-            'typesNecessaires' => $typesNecessaires,
-            'meoProduitsData' => json_encode($meoProduitsData),
+            'typesNecessaires' => $typeNecessaireRepository->findAll(),
+            'meoProduits' => $this->donneesMeo($meoProduitRepository, $action),
         ]);
     }
 
@@ -117,43 +85,11 @@ final class ActionsController extends AbstractController
             return $this->redirectToRoute('app_actions_index', [], Response::HTTP_SEE_OTHER);
         }
 
-        $typesNecessaires = $typeNecessaireRepository->findAll();
-        
-        // Récupérer tous les MEO produits actifs avec leurs relations
-        $meoProduits = $meoProduitRepository->findBy(['actif' => true]);
-        $meoProduitsData = [];
-        foreach ($meoProduits as $meo) {
-            $meoProduitsData[$meo->getId()] = [
-                'id' => $meo->getId(),
-                'volume' => $meo->getVolumeProduit(),
-                'uniteVolume' => $meo->getUniteVolume() ? $meo->getUniteVolume()->getNom() : null,
-                'produit' => $meo->getProduit() ? [
-                    'code' => $meo->getProduit()->getCode(),
-                    'nom' => $meo->getProduit()->getNom(),
-                    'couleur' => $meo->getProduit()->getCouleur()
-                ] : null,
-                'contenant' => $meo->getContenant() ? [
-                    'id' => $meo->getContenant()->getId(),
-                    'nom' => $meo->getContenant()->getNom(),
-                    'volumeEau' => $meo->getContenant()->getVolumeEau(),
-                    'uniteVolumeEau' => $meo->getContenant()->getUniteVolume() ? $meo->getContenant()->getUniteVolume()->getNom() : null
-                ] : null,
-                'moyenDosage' => $meo->getMoyenDosage() ? [
-                    'id' => $meo->getMoyenDosage()->getId(),
-                    'code' => $meo->getMoyenDosage()->getCode()
-                ] : null,
-                'tempsContact' => $meo->getTempsContact() ? [
-                    'id' => $meo->getTempsContact()->getId(),
-                    'temps' => $meo->getTempsContact()->getTempsContact()
-                ] : null,
-            ];
-        }
-
         return $this->render('actions/edit.html.twig', [
             'action' => $action,
             'form' => $form,
-            'typesNecessaires' => $typesNecessaires,
-            'meoProduitsData' => json_encode($meoProduitsData),
+            'typesNecessaires' => $typeNecessaireRepository->findAll(),
+            'meoProduits' => $this->donneesMeo($meoProduitRepository, $action),
         ]);
     }
 
@@ -210,5 +146,54 @@ final class ActionsController extends AbstractController
 
         $this->addFlash('success', sprintf('%d action(s) réactivée(s).', $count));
         return $this->redirectToRoute('app_actions_inactif');
+    }
+
+    /**
+     * Mises en œuvre produit proposées dans l'écran de création/modification :
+     * les actives, plus celle de l'action si elle a été désactivée depuis.
+     */
+    private function donneesMeo(MeoProduitRepository $meoProduitRepository, Actions $action): array
+    {
+        $meos = $meoProduitRepository->findBy(['actif' => true]);
+        $actuelle = $action->getMeoProduit();
+        if ($actuelle && !in_array($actuelle, $meos, true)) {
+            $meos[] = $actuelle;
+        }
+
+        $donnees = [];
+        foreach ($meos as $meo) {
+            $produit = $meo->getProduit();
+            $contenant = $meo->getContenant();
+            $donnees[] = [
+                'id' => $meo->getId(),
+                'actif' => (bool) $meo->isActif(),
+                'volume' => $meo->getVolumeProduit(),
+                'uniteVolume' => $meo->getUniteVolume()?->getNom(),
+                'produit' => $produit ? [
+                    'code' => $produit->getCode(),
+                    'nom' => $produit->getNom(),
+                    'couleur' => $produit->getCouleur(),
+                ] : null,
+                'contenant' => $contenant ? [
+                    'id' => $contenant->getId(),
+                    'nom' => $contenant->getNom(),
+                    'volumeEau' => $contenant->getVolumeEau(),
+                    'uniteVolumeEau' => $contenant->getUniteVolume()?->getNom(),
+                ] : null,
+                'moyenDosage' => $meo->getMoyenDosage() ? [
+                    'id' => $meo->getMoyenDosage()->getId(),
+                    'code' => $meo->getMoyenDosage()->getCode(),
+                ] : null,
+                'tempsContact' => $meo->getTempsContact() ? [
+                    'id' => $meo->getTempsContact()->getId(),
+                    'temps' => $meo->getTempsContact()->getTempsContact(),
+                ] : null,
+            ];
+        }
+
+        // « Pas de produit » (P.00) en premier, puis par code produit
+        usort($donnees, fn ($a, $b) => strnatcmp($a['produit']['code'] ?? '', $b['produit']['code'] ?? '') ?: $a['id'] <=> $b['id']);
+
+        return $donnees;
     }
 }
