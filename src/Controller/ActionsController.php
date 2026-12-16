@@ -149,8 +149,9 @@ final class ActionsController extends AbstractController
     }
 
     /**
-     * Mises en œuvre produit proposées dans l'écran de création/modification :
-     * les actives, plus celle de l'action si elle a été désactivée depuis.
+     * Mises en œuvre produit de l'écran de création/modification. Seules les
+     * actives sont proposées au choix ; celle de l'action, si elle a été
+     * désactivée depuis, est ajoutée uniquement pour dessiner la carte actuelle.
      */
     private function donneesMeo(MeoProduitRepository $meoProduitRepository, Actions $action): array
     {

@@ -144,7 +144,6 @@
     }
     .ac-tile-nom { font-size: .8rem; line-height: 1.15; color: #222; }
     .ac-tile-code { font-size: .72rem; font-weight: 700; color: #3d5a80; }
-    .ac-tile-desactive { font-size: .68rem; color: #b45309; }
     .ac-tile-meo { width: 96px; height: 96px; border: 1px solid #999; border-radius: 3px; overflow: hidden; }
     .ac-tile-meo .meo-mini-col { font-size: 8px; padding: 1px; }
     .ac-tile-meo .meo-mini-col img { max-height: 26px; }
@@ -247,12 +246,11 @@
             </div>
             <div class="ac-grid" data-action-carte-target="grille">
 
-                {% set idsAction = action.necessaire|map(n => n.id) %}
                 {% for type in typesNecessaires %}
                     {% set tid = '' ~ type.id %}
                     <div class="ac-group" data-groupe="{{ tid }}" hidden>
                         {% for nec in type.necessaires|sort((a, b) => a.code <=> b.code) %}
-                            {% if nec.actif or nec.id in idsAction %}
+                            {% if nec.actif %}
                                 {% set fichier = (type.nom|lower == 'consommable') ? '_' ~ nec.code : nec.code %}
                                 <button type="button" class="ac-tile"
                                         data-type="{{ tid }}" data-id="{{ nec.id }}"
@@ -267,7 +265,6 @@
                                     {% endif %}
                                     <span class="ac-tile-nom">{{ nec.nom }}</span>
                                     <span class="ac-tile-code">{{ nec.code }}</span>
-                                    {% if not nec.actif %}<span class="ac-tile-desactive">désactivé</span>{% endif %}
                                 </button>
                             {% endif %}
                         {% endfor %}
@@ -275,7 +272,7 @@
                 {% endfor %}
 
                 <div class="ac-group" data-groupe="produit" hidden>
-                    {% for meo in meoProduits %}
+                    {% for meo in meoProduits|filter(m => m.actif) %}
                         <button type="button" class="ac-tile"
                                 data-type="produit" data-id="{{ meo.id }}"
                                 data-cherche="{{ ((meo.produit.code ?? '') ~ ' ' ~ (meo.produit.nom ?? '') ~ ' ' ~ (meo.contenant.nom ?? '') ~ ' ' ~ (meo.moyenDosage.code ?? ''))|lower }}"
@@ -287,7 +284,6 @@
                                 {{ meo.produit.code ?? '' }}{% if meo.moyenDosage %}.{{ meo.moyenDosage.code }}{% endif %}
                                 {% if meo.contenant %} · {{ meo.contenant.nom }}{% if meo.contenant.volumeEau is not null %} {{ meo.contenant.volumeEau }} {{ meo.contenant.uniteVolumeEau }}{% endif %}{% endif %}
                             </span>
-                            {% if not meo.actif %}<span class="ac-tile-desactive">désactivé</span>{% endif %}
                         </button>
                     {% endfor %}
                 </div>
