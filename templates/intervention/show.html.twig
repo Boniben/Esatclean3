@@ -472,7 +472,8 @@
     flex-direction: column;
 }
 .fiche-page--p1 > * { flex-shrink: 0; }
-.fi-p1-row { height: 430px; }
+.fi-p1-row { height: 430px; grid-template-rows: minmax(0, 1fr); }
+.fi-p1-row > .fi-schema-box { min-height: 0; overflow: hidden; }
 .fi-p1-head {
     background: #e8e8e8;
     padding: 6px 8px;
@@ -503,23 +504,33 @@
     align-items: center;
     justify-content: center;
 }
+.fi-zone-photo-img { position: relative; }
 .fi-zone-photo-img img {
-    max-width: 100%;
-    max-height: 100%;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
     display: block;
 }
-.fi-fleche-zero img { height: 44px; }
-.fi-fleche-zero .fi-fleche-num { font-size: 18px; }
 
 /* Gyrophares autour du titre « Points de vigilance » */
 .fi-vig-header { min-height: 46px; }
 .fi-giro { height: 32px; width: auto; object-fit: contain; }
 
 /* Supports + flèches : 4 colonnes × 5 lignes = 20 supports, occupent le bas de la page 1 */
-.fiche-page--p1 > .fi-supports { flex: 1 1 auto; min-height: 0; }
+.fi-p1-row { margin-bottom: 16px; }
+.fiche-page--p1 > .fi-ordre {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border: 2px solid #000;
+}
+.fi-ordre > .fi-p1-head { min-height: 40px; }
 .fi-supports {
-    border: 1px solid #555;
+    flex: 1;
+    min-height: 0;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: minmax(0, 1fr);
@@ -538,9 +549,12 @@
     flex: 0 0 auto;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     height: 100%;
 }
+/* Flèches retournées : elles pointent vers la droite, vers le picto */
+.fi-fleche-droite img { transform: scaleX(-1); }
+.fi-fleche-droite .fi-fleche-num { left: 56%; }
 .fi-supports-picto img { max-height: 56px; max-width: 80px; object-fit: contain; }
 .fi-supports .fi-fleche-wrap img { height: 38px; }
 .fi-supports .fi-fleche-num { font-size: 15px; }
@@ -549,32 +563,12 @@
 .fi-entete-table,
 .fi-plan,
 .fi-schema-box,
-.fi-supports,
+.fi-ordre,
 .fi-card {
     border: 2px solid #000 !important;
 }
 .fi-p1-head,
 .fi-vig-header { border-bottom: 2px solid #000 !important; }
-
-/* Bloc en L : « Schéma de la zone » (gauche) se prolonge dans le bloc des supports.
-   Le cadre de gauche n'a pas de trait en bas, le bloc du bas n'a de trait en haut
-   que sous les vigilances ; les vigilances s'arrêtent un peu au-dessus. */
-.fi-p1-row { margin-bottom: 0; }
-.fi-p1-row > .fi-schema-box:first-child { border-bottom: none !important; }
-.fi-p1-row > .fi-schema-box:last-child { margin-bottom: 16px; }
-.fiche-page--p1 > .fi-supports {
-    position: relative;
-    border-top: none !important;
-}
-.fiche-page--p1 > .fi-supports::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: calc(50% - 6px);   /* bord droit du cadre « Schéma de la zone » */
-    right: -2px;
-    height: 2px;
-    background: #000;
-}
 
 /* En-tête et planning légèrement agrandis, textes plus gros ;
    libellés et valeurs de l'en-tête centrés */
@@ -1232,9 +1226,9 @@
     {# ---- BLOC 3 : PHOTO DE LA ZONE (gauche) + POINTS DE VIGILANCE (droite) ---- #}
     <div class="fi-schema-row fi-p1-row">
 
-        {# Gauche : photo du type de zone + flèche 0 (Sécuriser) #}
+        {# Gauche : « Zone à réaliser » = photo du type de zone #}
         <div class="fi-schema-box">
-            <div class="fi-p1-head">Schéma de la zone</div>
+            <div class="fi-p1-head">Zone à réaliser</div>
             <div class="fi-zone-photo">
                 <div class="fi-zone-photo-img">
                     {% if zone.typeZone %}
@@ -1243,11 +1237,6 @@
                              alt="{{ zone.typeZone.nom }}"
                              onerror="this.style.display='none'">
                     {% endif %}
-                </div>
-                <div class="fi-fleche-wrap fi-fleche-zero">
-                    {# Flèche 0 en rouge : rappelle l'action « Sécuriser » (étape 0) #}
-                    <img src="{{ asset('PictoDiversPNG/PICTOFLECHECOURTE_ROUGE.png') }}" alt="0">
-                    <span class="fi-fleche-num fi-fleche-num--zero">0</span>
                 </div>
             </div>
         </div>
@@ -1292,26 +1281,41 @@
 
     </div>{# /fi-schema-row #}
 
-    {# ---- BLOC 4 : SUPPORTS + FLÈCHES (bas de page, à la place des cartes, 20 max) ---- #}
-    <div class="fi-supports">
-        {% for si in sortedSuppInters|slice(0, 20) %}
-            {% set sc = si.supportClient %}
+    {# ---- BLOC 4 : ORDRE DE RÉALISATION DES ACTIONS (bas de page 1) ---- #}
+    {# 1re case = flèche rouge 0 → Sécuriser, puis chaque support avec ses numéros d'actions.
+       Flèche pointant vers la droite, picto à droite. 20 cases (4 × 5). #}
+    <div class="fi-ordre">
+        <div class="fi-p1-head">Ordre de réalisation des actions</div>
+        <div class="fi-supports">
             <div class="fi-supports-item">
-                <div class="fi-supports-picto">
-                    {% if sc.typeSupport and sc.typeSupport.picto %}
-                        <img src="{{ asset('PictoTypeSupportPNG/' ~ sc.typeSupport.picto) }}"
-                             alt="{{ sc.typeSupport.nom }}"
-                             onerror="this.style.display='none'">
-                    {% endif %}
+                <div class="fi-fleche-wrap fi-fleche-droite">
+                    <img src="{{ asset('PictoDiversPNG/PICTOFLECHECOURTE_ROUGE.png') }}" alt="">
+                    <span class="fi-fleche-num fi-fleche-num--zero">0</span>
                 </div>
-                <div class="fi-fleche-wrap">
-                    <img src="{{ asset('PictoDiversPNG/PICTOFLECHE.png') }}" alt="">
-                    {% if suppInterCardNums[si.id] is defined and suppInterCardNums[si.id]|length > 0 %}
-                        <span class="fi-fleche-num">{{ suppInterCardNums[si.id]|join('-') }}</span>
-                    {% endif %}
+                <div class="fi-supports-picto">
+                    <img src="{{ asset('PictoNecessairePNG/T.21.png') }}" alt="Sécuriser"
+                         onerror="this.style.display='none'">
                 </div>
             </div>
-        {% endfor %}
+            {% for si in sortedSuppInters|slice(0, 19) %}
+                {% set sc = si.supportClient %}
+                <div class="fi-supports-item">
+                    <div class="fi-fleche-wrap fi-fleche-droite">
+                        <img src="{{ asset('PictoDiversPNG/PICTOFLECHE.png') }}" alt="">
+                        {% if suppInterCardNums[si.id] is defined and suppInterCardNums[si.id]|length > 0 %}
+                            <span class="fi-fleche-num">{{ suppInterCardNums[si.id]|join('-') }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="fi-supports-picto">
+                        {% if sc.typeSupport and sc.typeSupport.picto %}
+                            <img src="{{ asset('PictoTypeSupportPNG/' ~ sc.typeSupport.picto) }}"
+                                 alt="{{ sc.typeSupport.nom }}"
+                                 onerror="this.style.display='none'">
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
     </div>
 
     <div class="fi-page-footer">
