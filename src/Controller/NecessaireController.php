@@ -71,9 +71,18 @@ final class NecessaireController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_necessaire_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, NecessaireRepository $necessaireRepository, TypeNecessaireRepository $typeRepository): Response
     {
         $necessaire = new Necessaire();
+        $suggestions = $this->suggestionsCodes($necessaireRepository, $typeRepository);
+
+        // ?type=ID (depuis la liste d'un type) : type déjà choisi et code pré-rempli
+        $typeDemande = $request->query->getInt('type');
+        if ($typeDemande && ($type = $typeRepository->find($typeDemande))) {
+            $necessaire->setTypeNecessaire($type);
+            $necessaire->setCode($suggestions[$type->getId()]['code']);
+        }
+
         $form = $this->createForm(NecessaireType::class, $necessaire);
         $form->handleRequest($request);
 
@@ -82,12 +91,14 @@ final class NecessaireController extends AbstractController
             $entityManager->flush();
             $this->enregistrerPicto($form->get('pictoFile')->getData(), $necessaire, null);
 
-            return $this->redirectToRoute('app_necessaire_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_necessaire_index', ['type' => $necessaire->getTypeNecessaire()?->getId()], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('necessaire/new.html.twig', [
             'necessaire' => $necessaire,
             'form' => $form,
+            'suggestions' => $suggestions,
+            'codes_existants' => $this->codesExistants($necessaireRepository, null),
         ]);
     }
 
@@ -101,8 +112,10 @@ final class NecessaireController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_necessaire_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager, NecessaireRepository $necessaireRepository, TypeNecessaireRepository $typeRepository): Response
     {
+        $ancienType = $necessaire->getTypeNecessaire()?->getId();
+        $ancienCode = $necessaire->getCode();
         $ancienPicto = $necessaire->getPictoFichier();
         $form = $this->createForm(NecessaireType::class, $necessaire);
         $form->handleRequest($request);
@@ -117,6 +130,10 @@ final class NecessaireController extends AbstractController
         return $this->render('necessaire/edit.html.twig', [
             'necessaire' => $necessaire,
             'form' => $form,
+            'suggestions' => $this->suggestionsCodes($necessaireRepository, $typeRepository),
+            'codes_existants' => $this->codesExistants($necessaireRepository, $necessaire),
+            'type_origine' => $ancienType,
+            'code_origine' => $ancienCode,
         ]);
     }
 
@@ -207,6 +224,62 @@ final class NecessaireController extends AbstractController
      * de l'application (CODE.png, ou _CODE.png pour un consommable).
      * Si le code ou le type change sans nouveau fichier, l'ancien picto est renommé.
      */
+    /**
+     * Pour chaque type : préfixe de code utilisé en base (le plus fréquent,
+     * ex. MAT, REU, ACC, T, SUP, CON) et prochain code libre = plus grand numéro + 1
+     * (ex. MAT.37). Désactivés compris, pour ne jamais réutiliser un numéro.
+     * Type sans code encore : 3 premières lettres du nom, numéro 01.
+     *
+     * @return array<int, array{prefixe: string, code: string, nom: string}>
+     */
+    private function suggestionsCodes(NecessaireRepository $necessaireRepository, TypeNecessaireRepository $typeRepository): array
+    {
+        $stats = [];
+        foreach ($necessaireRepository->findAll() as $n) {
+            $typeId = $n->getTypeNecessaire()?->getId();
+            if (!$typeId || !preg_match('/^([A-Za-z]+)\.(\d+)$/', trim((string) $n->getCode()), $m)) {
+                continue;
+            }
+            $prefixe = strtoupper($m[1]);
+            $s = $stats[$typeId][$prefixe] ?? ['nb' => 0, 'max' => -1, 'chiffres' => 2];
+            $s['nb']++;
+            $s['max'] = max($s['max'], (int) $m[2]);
+            $s['chiffres'] = max($s['chiffres'], strlen($m[2]));
+            $stats[$typeId][$prefixe] = $s;
+        }
+
+        $suggestions = [];
+        foreach ($typeRepository->findAll() as $type) {
+            $parPrefixe = $stats[$type->getId()] ?? [];
+            if ($parPrefixe) {
+                uasort($parPrefixe, fn ($a, $b) => $b['nb'] <=> $a['nb']);
+                $prefixe = array_key_first($parPrefixe);
+                $s = $parPrefixe[$prefixe];
+                $numero = str_pad((string) ($s['max'] + 1), $s['chiffres'], '0', STR_PAD_LEFT);
+            } else {
+                $sansAccents = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', (string) $type->getNom()) ?: (string) $type->getNom();
+                $prefixe = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $sansAccents), 0, 3)) ?: 'NEC';
+                $numero = '01';
+            }
+            $suggestions[$type->getId()] = ['prefixe' => $prefixe, 'code' => $prefixe . '.' . $numero, 'nom' => (string) $type->getNom()];
+        }
+
+        return $suggestions;
+    }
+
+    /** Codes déjà pris (en majuscules), sauf celui du nécessaire modifié. @return string[] */
+    private function codesExistants(NecessaireRepository $necessaireRepository, ?Necessaire $sauf): array
+    {
+        $codes = [];
+        foreach ($necessaireRepository->findAll() as $n) {
+            if ($n !== $sauf && $n->getCode()) {
+                $codes[] = strtoupper(trim($n->getCode()));
+            }
+        }
+
+        return array_values(array_unique($codes));
+    }
+
     private function enregistrerPicto(?UploadedFile $fichier, Necessaire $necessaire, ?string $ancienNom): void
     {
         $dossier = $this->getParameter('kernel.project_dir') . '/public/PictoNecessairePNG';
