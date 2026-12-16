@@ -475,6 +475,11 @@
     align-items: start;
 }
 
+/* Pages de cartes : 9 cartes = 3 lignes de 3, espacées verticalement */
+.fiche-page--cartes .fi-cards-grid {
+    row-gap: 28px;
+}
+
 /* Carte : rectangle portrait — 3 lignes fixes */
 .fi-card {
     border: 2px solid #333;
@@ -836,6 +841,13 @@
         page-break-after: auto;
     }
 
+    /* Hauteur fixe = une feuille A4 (297mm / zoom 0.78 ≈ 1440px) : le pied de page
+       tombe en bas de chaque feuille, comme sur l'ancien modèle Excel. */
+    .fiche-page {
+        height: 1430px !important;
+        overflow: hidden;
+    }
+
     /* Forcer l'impression des couleurs de fond (cases bleues, couleurs produits, badges) */
     *, *::before, *::after {
         -webkit-print-color-adjust: exact !important;
@@ -1172,9 +1184,9 @@
     </div>{# /fi-schema-row #}
 
     {# ---- BLOC 6 : 3 premières cartes action sur la page 1 ---- #}
-    {% if cardPages|length > 0 and cardPages[0]|length > 0 %}
+    {% if firstPageCards|length > 0 %}
         <div class="fi-cards-grid" style="margin-top:16px;">
-            {% for card in cardPages[0]|slice(0, 3) %}
+            {% for card in firstPageCards %}
                 {{ include('intervention/_card.html.twig') }}
             {% endfor %}
         </div>
@@ -1189,27 +1201,22 @@
 </div>{# /fiche-page 1 #}
 
 {# ============================================================ #}
-{# PAGES SUIVANTES : CARTES ACTION (rectangles portrait, 3/ligne)#}
+{# PAGES SUIVANTES : 9 CARTES ACTION PAR PAGE (3 lignes de 3)   #}
 {# ============================================================ #}
 {% for pageCards in cardPages %}
-    {% set pageNum = loop.index + 1 %}
-    {# Première page de cartes : on saute les 3 déjà affichées sur page 1 #}
-    {% set displayCards = loop.index == 1 ? pageCards|slice(3) : pageCards %}
-    {% if displayCards|length > 0 %}
-        <div class="fiche-page">
-            <div class="fi-cards-grid">
-                {% for card in displayCards %}
-                    {{ include('intervention/_card.html.twig') }}
-                {% endfor %}
-            </div>
-
-            <div class="fi-page-footer">
-                <span>{{ client.nom }}</span>
-                <span>{{ zone.nom }}</span>
-                <span>{{ pageNum }}/{{ totalPages }}</span>
-            </div>
+    <div class="fiche-page fiche-page--cartes">
+        <div class="fi-cards-grid">
+            {% for card in pageCards %}
+                {{ include('intervention/_card.html.twig') }}
+            {% endfor %}
         </div>
-    {% endif %}
+
+        <div class="fi-page-footer">
+            <span>{{ client.nom }}</span>
+            <span>{{ zone.nom }}</span>
+            <span>{{ loop.index + 1 }}/{{ totalPages }}</span>
+        </div>
+    </div>
 {% endfor %}
 
 </div>{# /fiche-wrap #}
