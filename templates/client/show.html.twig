@@ -238,6 +238,23 @@
         color: var(--color-primary-hover);
         transform: translateX(3px);
     }
+    .client-ligne {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+    }
+    .client-ligne .client-hero-card { margin: 0; }
+    .client-ligne__actions {
+        display: flex;
+        flex-direction: column;
+        gap: .6rem;
+        align-items: stretch;
+    }
+    .client-ligne__actions form { margin: 0; }
+    .client-ligne__actions .btn, .client-ligne__actions form .btn { width: 100%; }
     .resource-card__footer {
         padding: 0.5rem 1rem 0.75rem;
         text-align: right;
@@ -247,7 +264,8 @@
 
 {% block body %}
 
-    {# ---- En-tête client : card identique à /client pour créer le lien visuel ---- #}
+    {# ---- Ligne « données du client » : card + boutons Modifier / Désactiver à droite ---- #}
+    <div class="client-ligne">
     <div class="client-hero-card">
         <div class="client-hero-card__photo">
             {% if client.picto %}
@@ -260,6 +278,13 @@
         </div>
         <div class="client-hero-card__title">{{ client.nom }} {{ include('_partials/statut_actif.html.twig', {'element': client}) }}</div>
     </div>
+        {% if app.user and is_granted('ROLE_ADMIN') %}
+            <div class="client-ligne__actions">
+                <a href="{{ path('app_client_edit', {'id': client.id}) }}" class="btn btn-secondary">✏️ Modifier le client</a>
+                {{ include('_partials/bouton_desactivation.html.twig', {'element': client, 'type': 'client', 'prefixe': 'app_client'}) }}
+            </div>
+        {% endif %}
+    </div>
 
     {% if not client.actif %}
         <div class="bandeau-archive" style="text-align:center; margin-bottom:1rem;">
@@ -269,14 +294,8 @@
     {% endif %}
 
     {% if app.user and is_granted('ROLE_ADMIN') %}
-        <div class="btn-group" style="margin-bottom: 1.25rem; justify-content:center; display:flex;">
-            {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_sites_client_new', {'client_id': client.id}) }}" class="btn btn-primary btn-sm">+ Ajouter un site</a>
-            {% endif %}
-            {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_client_edit', {'id': client.id}) }}" class="btn btn-secondary btn-sm">✏️ Modifier le client</a>
-            {% endif %}
-            {{ include('_partials/bouton_desactivation.html.twig', {'element': client, 'type': 'client', 'prefixe': 'app_client'}) }}
+        <div style="display:flex; justify-content:center; margin-bottom: 1.25rem;">
+            <a href="{{ path('app_sites_client_new', {'client_id': client.id}) }}" class="btn btn-success">+ Ajouter un site</a>
         </div>
     {% endif %}
 
