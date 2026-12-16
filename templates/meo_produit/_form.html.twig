@@ -1,26 +1,224 @@
-﻿{{ form_start(form, {'attr': {'id': 'meoForm'}}) }}
-    {% if meo_produit.produit %}
-        <div class="form-group">
-            <label>Nom du produit</label>
-            <p>{{ meo_produit.produit.nom }}</p>
-        </div>
-    {% endif %}
-    {{ form_row(form.produit) }}
-    {{ form_row(form.contenant) }}
-    <div class="mb-3" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: nowrap;">
-        <div style="flex: 1 1 auto;">
-            {{ form_label(form.volumeProduit) }}
-            {{ form_widget(form.volumeProduit) }}
-            {{ form_errors(form.volumeProduit) }}
-        </div>
-        <div style="flex: 0 0 220px;">
-            {{ form_label(form.uniteVolume) }}
-            {{ form_widget(form.uniteVolume) }}
-            {{ form_errors(form.uniteVolume) }}
+﻿{#
+    Création / modification d'une mise en œuvre produit.
+    Le picto MEO (même dessin que sur la carte action, en grand) est cliquable :
+    chaque case ouvre à droite la liste de ses choix (picto + nom, recherche).
+    Les vraies listes Symfony restent présentes mais cachées : le contrôleur
+    Stimulus « meo-carte » les sélectionne.
+#}
+{{ include('actions/_carte_style.html.twig') }}
+<style>
+    .mc-meo {
+        width: 380px; height: 380px; border: 2px solid #333; background: #fff;
+        display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden;
+    }
+    .mc-cell { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+    .mc-cell + .mc-cell { }
+    .mc-a { border-right: 1px solid #999; border-bottom: 1px solid #999; }
+    .mc-b { border-bottom: 1px solid #999; }
+    .mc-c { border-right: 1px solid #999; }
+    .mc-cell > .ac-zone { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+    .mc-cell > .ac-zone + .ac-zone { border-top: 1px dashed #c3c9d2; }
+    .mc-a > .ac-zone[data-zone="contenant"] { flex: 3; }
+    .mc-a > .ac-zone[data-zone="produit"] { flex: 2; }
+    .mc-cell .ac-vide { font-size: 15px; }
+    .mc-cell img.ac-plein { max-width: 80%; max-height: 80%; object-fit: contain; }
+    .mc-code { font-size: 26px; font-weight: 800; color: #111; }
+    .mc-eau-lbl { font-size: 14px; color: #888; }
+    .mc-eau-val { font-size: 26px; font-weight: 800; }
+    .mc-volume { font-size: 26px; font-weight: 800; }
+    .mc-eau-note { font-size: 11px; color: #999; text-align: center; padding: 0 6px; }
+
+    .ac-tile-pastille {
+        width: 72px; height: 72px; border-radius: 8px; border: 1px solid #999;
+        display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; color: #111;
+    }
+    .ac-tile-valeur { font-size: 1.4rem; font-weight: 800; color: #1f2d3d; }
+    .mc-volume-saisie { padding: 14px 12px 4px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .mc-volume-saisie label { font-weight: 700; color: #1f2d3d; margin: 0; }
+    .mc-volume-saisie input { width: 140px; font-size: 1.4rem; font-weight: 700; padding: 6px 10px; border: 2px solid #3d5a80; border-radius: 6px; }
+    .mc-volume-saisie[hidden] { display: none; }
+    .mc-sous-titre { grid-column: 1 / -1; font-weight: 700; color: #1f2d3d; margin: 2px 0 -2px; }
+</style>
+
+{% set couleurs = {
+    'vert': '#22c55e', 'green': '#22c55e', 'rouge': '#ef4444', 'red': '#ef4444',
+    'bleu': '#3b82f6', 'blue': '#3b82f6', 'jaune': '#f4d40b', 'yellow': '#f4d40b',
+    'orange': '#fb923c', 'violet': '#a855f7', 'purple': '#a855f7', 'rose': '#ec4899', 'pink': '#ec4899',
+    'noir': '#111827', 'black': '#111827', 'blanc': '#ffffff', 'white': '#ffffff',
+    'gris': '#9ca3af', 'gray': '#9ca3af', 'grey': '#9ca3af', 'marron': '#92400e', 'brown': '#92400e'
+} %}
+
+<div data-controller="meo-carte"
+     data-meo-carte-contenant-value="{{ asset('PictoContenantPNG/') }}"
+     data-meo-carte-dosage-value="{{ asset('PictoMoyenDosagePNG/') }}"
+     data-meo-carte-contact-value="{{ asset('PictoTempContactPNG/') }}"
+     data-meo-carte-couleurs-value="{{ couleurs|json_encode|e('html_attr') }}">
+
+{{ form_start(form, {'attr': {'id': 'meoForm'}}) }}
+
+{% if form.vars.errors|length > 0 or not form.vars.valid %}
+    <div class="ac-erreurs" role="alert">
+        <strong>La mise en œuvre n'est pas enregistrée :</strong>
+        <ul>
+            {% for erreur in form.vars.errors.form.getErrors(true) %}<li>{{ erreur.message }}</li>{% endfor %}
+        </ul>
+    </div>
+{% endif %}
+
+<div class="ac-champs-caches" aria-hidden="true">
+    {{ form_widget(form.produit, {attr: {'data-meo-carte-champ': 'produit'}}) }}
+    {{ form_widget(form.contenant, {attr: {'data-meo-carte-champ': 'contenant'}}) }}
+    {{ form_widget(form.moyenDosage, {attr: {'data-meo-carte-champ': 'dosage'}}) }}
+    {{ form_widget(form.tempsContact, {attr: {'data-meo-carte-champ': 'contact'}}) }}
+    {{ form_widget(form.uniteVolume, {attr: {'data-meo-carte-champ': 'unite'}}) }}
+</div>
+
+<div class="ac-layout">
+
+    {# ── Picto MEO cliquable ── #}
+    <div class="ac-left">
+        <p class="ac-hint">Cliquez sur une case du picto pour la remplir.</p>
+        <div class="mc-meo">
+            <div class="mc-cell mc-a" data-fond>
+                <div class="ac-zone" data-zone="contenant" data-action="click->meo-carte#ouvrir" tabindex="0" role="button">
+                    <span class="ac-vide">Contenant</span>
+                    <img class="ac-plein" data-plein="contenant" alt="">
+                    <span class="ac-tag">Contenant</span>
+                </div>
+                <div class="ac-zone" data-zone="produit" data-action="click->meo-carte#ouvrir" tabindex="0" role="button">
+                    <span class="ac-vide">Produit</span>
+                    <span class="ac-plein mc-code" data-plein="produit"></span>
+                    <span class="ac-tag">Produit</span>
+                </div>
+            </div>
+            <div class="mc-cell mc-b">
+                <div class="ac-zone" data-zone="contenant" data-action="click->meo-carte#ouvrir">
+                    <span class="mc-eau-lbl">Eau</span>
+                    <span class="mc-eau-val" data-plein="eau"></span>
+                    <span class="mc-eau-note">selon le contenant</span>
+                </div>
+            </div>
+            <div class="mc-cell mc-c">
+                <div class="ac-zone" data-zone="dosage" data-action="click->meo-carte#ouvrir" tabindex="0" role="button">
+                    <span class="ac-vide">Moyen de dosage</span>
+                    <img class="ac-plein" data-plein="dosage" alt="">
+                    <span class="ac-tag">Moyen de dosage</span>
+                </div>
+            </div>
+            <div class="mc-cell">
+                <div class="ac-zone" data-zone="volume" data-action="click->meo-carte#ouvrir" tabindex="0" role="button">
+                    <span class="ac-vide">Volume</span>
+                    <span class="ac-plein mc-volume" data-plein="volume"></span>
+                    <span class="ac-tag">Volume de produit</span>
+                </div>
+                <div class="ac-zone" data-zone="contact" data-action="click->meo-carte#ouvrir" tabindex="0" role="button">
+                    <span class="ac-vide">Temps de contact</span>
+                    <img class="ac-plein" data-plein="contact" alt="">
+                    <span class="ac-tag">Temps de contact</span>
+                </div>
+            </div>
         </div>
     </div>
-    {{ form_row(form.moyenDosage) }}
-    {{ form_row(form.tempsContact) }}
-    {{ form_rest(form) }}
-    <button type="submit" class="btn btn-primary" onclick="return confirm('Ce n\'est pas une bonne pratique. Voulez-vous continuer ?');">{{ button_label|default('Enregistrer') }}</button>
+
+    {# ── Panneau de sélection ── #}
+    <div class="ac-right">
+        <div class="ac-panel">
+            <div class="ac-panel-head">
+                <h3 class="ac-panel-title" data-meo-carte-target="titre">Produit</h3>
+                <input type="search" class="ac-search" data-meo-carte-target="recherche"
+                       data-action="input->meo-carte#filtrer" placeholder="Rechercher par nom ou code…">
+                <button type="button" class="btn btn-outline-secondary btn-sm ac-retirer"
+                        data-meo-carte-target="retirer" data-action="meo-carte#retirer">✖ Retirer</button>
+            </div>
+
+            <div class="mc-volume-saisie" data-groupe-entete="volume" hidden>
+                {{ form_label(form.volumeProduit, 'Volume de produit') }}
+                {{ form_widget(form.volumeProduit, {attr: {'data-meo-carte-target': 'volume', 'data-action': 'input->meo-carte#rafraichir', 'inputmode': 'decimal', 'placeholder': 'ex. 30'}}) }}
+                <span class="text-muted">puis choisissez l'unité ci-dessous</span>
+            </div>
+
+            <div class="ac-grid" data-meo-carte-target="grille">
+
+                <div class="ac-group" data-groupe="produit" hidden>
+                    {% for choix in form.produit.vars.choices %}
+                        {% set p = choix.data %}
+                        {% set c = (p.couleur ?? '')|lower|trim %}
+                        {% set fond = c starts with '#' ? c : (couleurs[c] ?? '#ffffff') %}
+                        <button type="button" class="ac-tile" data-type="produit" data-id="{{ choix.value }}"
+                                data-code="{{ p.code }}" data-couleur="{{ fond }}"
+                                data-cherche="{{ (p.code ~ ' ' ~ p.nom)|lower }}" data-action="meo-carte#choisir">
+                            <span class="ac-tile-check">✓</span>
+                            <span class="ac-tile-pastille" style="background:{{ fond }};">{{ p.code }}</span>
+                            <span class="ac-tile-nom">{{ p.nom }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <div class="ac-group" data-groupe="contenant" hidden>
+                    {% for choix in form.contenant.vars.choices %}
+                        {% set ct = choix.data %}
+                        {% set eau = ct.volumeEau is not null ? ct.volumeEau ~ (ct.uniteVolume ? ' ' ~ ct.uniteVolume.nom : '') : '' %}
+                        <button type="button" class="ac-tile" data-type="contenant" data-id="{{ choix.value }}"
+                                data-eau="{{ eau }}"
+                                data-cherche="{{ (ct.nom ~ ' ' ~ eau)|lower }}" data-action="meo-carte#choisir">
+                            <span class="ac-tile-check">✓</span>
+                            <img class="ac-tile-img" src="{{ asset('PictoContenantPNG/' ~ ct.id ~ '.png') }}" alt="" loading="lazy"
+                                 onerror="this.outerHTML='<span class=&quot;ac-tile-sans-picto&quot;>sans picto</span>'">
+                            <span class="ac-tile-nom">{{ ct.nom }}</span>
+                            <span class="ac-tile-code">{{ eau ? 'Eau : ' ~ eau : 'sans eau' }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <div class="ac-group" data-groupe="dosage" hidden>
+                    {% for choix in form.moyenDosage.vars.choices %}
+                        {% set md = choix.data %}
+                        <button type="button" class="ac-tile" data-type="dosage" data-id="{{ choix.value }}"
+                                data-code="{{ md.code }}"
+                                data-cherche="{{ (md.code ~ ' ' ~ md.nom)|lower }}" data-action="meo-carte#choisir">
+                            <span class="ac-tile-check">✓</span>
+                            <img class="ac-tile-img" src="{{ asset('PictoMoyenDosagePNG/' ~ md.id ~ '.png') }}" alt="" loading="lazy"
+                                 onerror="this.outerHTML='<span class=&quot;ac-tile-sans-picto&quot;>sans picto</span>'">
+                            <span class="ac-tile-nom">{{ md.nom }}</span>
+                            <span class="ac-tile-code">{{ md.code }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <div class="ac-group" data-groupe="contact" hidden>
+                    {% for choix in form.tempsContact.vars.choices %}
+                        {% set tc = choix.data %}
+                        <button type="button" class="ac-tile" data-type="contact" data-id="{{ choix.value }}"
+                                data-cherche="{{ tc.tempsContact }} min" data-action="meo-carte#choisir">
+                            <span class="ac-tile-check">✓</span>
+                            <img class="ac-tile-img" src="{{ asset('PictoTempContactPNG/' ~ tc.id ~ '.png') }}" alt="" loading="lazy"
+                                 onerror="this.outerHTML='<span class=&quot;ac-tile-sans-picto&quot;>sans picto</span>'">
+                            <span class="ac-tile-valeur">{{ tc.tempsContact }} min</span>
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <div class="ac-group" data-groupe="volume" hidden>
+                    <div class="mc-sous-titre">Unité</div>
+                    {% for choix in form.uniteVolume.vars.choices %}
+                        <button type="button" class="ac-tile" data-type="unite" data-id="{{ choix.value }}"
+                                data-nom="{{ choix.data.nom }}"
+                                data-cherche="{{ choix.data.nom|lower }}" data-action="meo-carte#choisir">
+                            <span class="ac-tile-check">✓</span>
+                            <span class="ac-tile-valeur">{{ choix.data.nom }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <div class="ac-empty" data-meo-carte-target="vide" hidden>Aucun élément ne correspond.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{ form_rest(form) }}
+<div style="margin-top: 20px;">
+    <button type="submit" class="btn btn-primary btn-lg" onclick="return confirm('Ce n\'est pas une bonne pratique. Voulez-vous continuer ?');">{{ button_label|default('Enregistrer') }}</button>
+</div>
 {{ form_end(form, {'render_rest': false}) }}
+</div>
