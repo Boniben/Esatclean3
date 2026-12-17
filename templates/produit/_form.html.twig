@@ -17,7 +17,7 @@
 </style>
 {{ include('produit/_pictos_style.html.twig') }}
 
-{% macro grille(champ, dossier, vide, lien_admin) %}
+{% macro grille(champ, dossier, vide, lien_admin, picto_necessaire = false) %}
     {% if champ.children|length %}
         <p class="picto-aide">Cliquez sur un picto pour le choisir ou le retirer (aucun, un ou plusieurs).</p>
         <div class="picto-grille">
@@ -26,7 +26,7 @@
                 <label class="picto-tuile" title="{{ el.nom }}">
                     {{ form_widget(case) }}
                     <span class="picto-coche">✓</span>
-                    <img src="{{ asset(dossier ~ '/' ~ (el.picto ?: el.id ~ '.png')) }}" alt="" onerror="this.style.opacity='0.2'">
+                    <img src="{{ asset(dossier ~ '/' ~ (picto_necessaire ? el.pictoFichier : (el.picto ?: el.id ~ '.png'))) }}" alt="" onerror="this.style.opacity='0.2'">
                     <span>{{ el.nom }}</span>
                 </label>
             {% endfor %}
@@ -107,7 +107,7 @@
     {# ── Actions chimiques ── #}
     <div class="form-group">
         <label>Actions chimiques</label>
-        {{ _self.grille(form.actionsChimiques, 'PictoActionChimiquePNG', 'Aucune action chimique active pour l\'instant.', path('app_action_chimique_index')) }}
+        {{ _self.grille(form.actionsChimiques, 'PictoNecessairePNG', 'Aucune tâche cochée « action chimique » pour l\'instant.', path('app_necessaire_index'), true) }}
     </div>
 
     {# ── Températures ── #}

@@ -16,6 +16,15 @@ class NecessaireRepository extends ServiceEntityRepository
         parent::__construct($registry, Necessaire::class);
     }
 
+    /** Tâches actives cochées « action chimique », proposées dans les produits. @return Necessaire[] */
+    public function findActionsChimiquesActives(): array
+    {
+        return array_values(array_filter(
+            $this->findBy(['actif' => true, 'actionChimique' => true], ['nom' => 'ASC']),
+            fn (Necessaire $n) => $n->isTache()
+        ));
+    }
+
     public function findAllActif(): array
     {
         return $this->createQueryBuilder('n')

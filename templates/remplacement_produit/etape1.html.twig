@@ -91,13 +91,13 @@
                     <label class="picto-tuile" title="{{ a.nom }}">
                         <input type="checkbox" name="actionsChimiques[]" value="{{ a.id }}" {{ a.id in (choix.actionsChimiques ?? []) ? 'checked' }}>
                         <span class="picto-coche">✓</span>
-                        <img src="{{ asset('PictoActionChimiquePNG/' ~ (a.picto ?: a.id ~ '.png')) }}" alt="" onerror="this.style.opacity='0.2'">
+                        <img src="{{ asset('PictoNecessairePNG/' ~ a.pictoFichier) }}" alt="" onerror="this.style.opacity='0.2'">
                         <span>{{ a.nom }}</span>
                     </label>
                 {% endfor %}
                 </div>
             {% else %}
-                <p class="text-muted text-sm">Aucune action chimique active.</p>
+                <p class="text-muted text-sm">Aucune tâche cochée « action chimique ».</p>
             {% endif %}
         </div>
 

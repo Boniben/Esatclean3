@@ -75,11 +75,11 @@ class Produit
     #[ORM\JoinColumn(name: 'surface_application_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?SurfaceApplication $surfaceApplication = null;
 
-    /** @var Collection<int, ActionChimique> */
-    #[ORM\ManyToMany(targetEntity: ActionChimique::class, inversedBy: 'produits')]
+    /** @var Collection<int, Necessaire> tâches cochées « action chimique » */
+    #[ORM\ManyToMany(targetEntity: Necessaire::class)]
     #[ORM\JoinTable(name: 'produit_action_chimique')]
     #[ORM\JoinColumn(name: 'produit_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
-    #[ORM\InverseJoinColumn(name: 'action_chimique_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'necessaire_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     private Collection $actionsChimiques;
 
     /** @var Collection<int, Temperature> */
@@ -198,13 +198,13 @@ class Produit
         return $txt;
     }
 
-    /** @return Collection<int, ActionChimique> */
+    /** @return Collection<int, Necessaire> */
     public function getActionsChimiques(): Collection
     {
         return $this->actionsChimiques;
     }
 
-    public function addActionChimique(ActionChimique $actionChimique): static
+    public function addActionChimique(Necessaire $actionChimique): static
     {
         if (!$this->actionsChimiques->contains($actionChimique)) {
             $this->actionsChimiques->add($actionChimique);
@@ -213,7 +213,7 @@ class Produit
         return $this;
     }
 
-    public function removeActionChimique(ActionChimique $actionChimique): static
+    public function removeActionChimique(Necessaire $actionChimique): static
     {
         $this->actionsChimiques->removeElement($actionChimique);
 

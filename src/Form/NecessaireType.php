@@ -6,7 +6,10 @@ use App\Entity\Necessaire;
 use App\Entity\TypeNecessaire;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
@@ -26,6 +29,11 @@ class NecessaireType extends AbstractType
             ])
             ->add('code', null, ['label' => 'Code'])
             ->add('nom')
+            // Seulement pour une tâche : la rend sélectionnable comme action chimique d'un produit.
+            ->add('actionChimique', CheckboxType::class, [
+                'required' => false,
+                'label' => 'Action chimique (sélectionnable dans les produits)',
+            ])
             // Les actions qui utilisent ce nécessaire se choisissent depuis la fiche de l'action.
             ->add('pictoFile', FileType::class, [
                 'mapped' => false,
@@ -40,6 +48,14 @@ class NecessaireType extends AbstractType
                 ],
             ])
         ;
+
+        // Une case cochée sur un autre type que Tâche n'a pas de sens : on la remet à non.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) {
+            $necessaire = $event->getData();
+            if ($necessaire instanceof Necessaire && !$necessaire->isTache()) {
+                $necessaire->setActionChimique(false);
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

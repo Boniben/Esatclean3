@@ -37,6 +37,10 @@ class Necessaire
     #[ORM\Column(type: 'boolean', options: ['default' => true])]
     private ?bool $actif = true;
 
+    /** Tâche qui est une action chimique : proposée dans les produits (ne concerne que le type Tâche). */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $actionChimique = false;
+
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $dateDesactivation = null;
 
@@ -110,6 +114,26 @@ class Necessaire
         }
 
         return $this;
+    }
+
+    public function isActionChimique(): bool
+    {
+        return $this->actionChimique;
+    }
+
+    public function setActionChimique(bool $actionChimique): static
+    {
+        $this->actionChimique = $actionChimique;
+
+        return $this;
+    }
+
+    /** Vrai pour un nécessaire de type « Tâche ». */
+    public function isTache(): bool
+    {
+        $nom = mb_strtolower((string) $this->type_necessaire?->getNom());
+
+        return in_array($nom, ['tâche', 'tache', 'tâches', 'taches'], true);
     }
 
     public function getTypeNecessaire(): ?TypeNecessaire
