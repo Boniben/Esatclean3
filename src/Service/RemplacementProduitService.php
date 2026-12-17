@@ -427,6 +427,49 @@ class RemplacementProduitService
         return null;
     }
 
+    /** Par défaut : on réactive ce que le remplacement avait désactivé. */
+    public function selectionParDefaut(RemplacementProduit $r): array
+    {
+        $c = $r->getCorrespondances();
+
+        return ['meos' => $c['desactives']['meos'] ?? [], 'actions' => $c['desactives']['actions'] ?? []];
+    }
+
+    /**
+     * MEO et actions désactivées de l'ancien produit, proposées à la réactivation.
+     * « parRemplacement » : désactivée par ce remplacement (sinon : désactivée avant, à la main).
+     *
+     * @return array<int, array{meo: MeoProduit, inactive: bool, parRemplacement: bool, actions: array}>
+     */
+    public function candidatsReactivation(RemplacementProduit $r): array
+    {
+        $c       = $r->getCorrespondances();
+        $desMeos = array_flip($c['desactives']['meos'] ?? []);
+        $desAct  = array_flip($c['desactives']['actions'] ?? []);
+        $retours = [];
+        foreach ($c['actions'] ?? [] as $old => $new) { $retours[$new][] = (int) $old; }
+        $out = [];
+        $meos = $r->getAncienProduit()?->getMeoProduits()->toArray() ?? [];
+        usort($meos, fn ($a, $b) => $a->getId() <=> $b->getId());
+        foreach ($meos as $m) {
+            $actions = [];
+            $liste = $m->getActions()->toArray();
+            usort($liste, fn ($a, $b) => $a->getId() <=> $b->getId());
+            foreach ($liste as $a) {
+                if ($a->isActif()) { continue; }
+                $actions[] = ['action' => $a, 'parRemplacement' => isset($desAct[$a->getId()]),
+                              'nbLignes' => $a->getSuppInterActions()->count()
+                                  + array_sum(array_map(fn ($new) => in_array($a->getId(), $retours[$new] ?? [], true)
+                                      ? ($this->em->find(Actions::class, $new)?->getSuppInterActions()->count() ?? 0) : 0, array_keys($retours)))];
+            }
+            if (!$m->isActif() || $actions) {
+                $out[] = ['meo' => $m, 'inactive' => !$m->isActif(), 'parRemplacement' => isset($desMeos[$m->getId()]), 'actions' => $actions];
+            }
+        }
+
+        return $out;
+    }
+
     /**
      * Ce que fera l'annulation (rien n'est écrit).
      *
@@ -438,25 +481,33 @@ class RemplacementProduitService
      *   lignesPerdues: int
      * }
      */
-    public function planAnnulation(RemplacementProduit $r): array
+    public function planAnnulation(RemplacementProduit $r, ?array $selection = null): array
     {
         $c       = $r->getCorrespondances();
         $nouveau = $r->getNouveauProduit();
         $plan    = ['reactiverMeos' => [], 'reactiverActions' => [], 'desactiverMeos' => [], 'desactiverActions' => [],
-                    'ajoutsMeos' => [], 'ajoutsActions' => [], 'lignes' => [], 'fiches' => [], 'lignesPerdues' => 0];
+                    'ajoutsMeos' => [], 'ajoutsActions' => [], 'lignes' => [], 'fiches' => [], 'lignesPerdues' => 0,
+                    'restentDesactivees' => []];
 
-        foreach ($c['desactives']['meos'] ?? [] as $id) {
-            $m = $this->em->find(MeoProduit::class, $id);
-            if ($m && !$m->isActif()) { $plan['reactiverMeos'][] = $m; }
-        }
+        $selection ??= $this->selectionParDefaut($r);
+        $choixMeos    = array_flip(array_map('intval', $selection['meos'] ?? []));
+        $choixActions = array_flip(array_map('intval', $selection['actions'] ?? []));
         $anciennes = [];
-        foreach ($c['desactives']['actions'] ?? [] as $id) {
-            $a = $this->em->find(Actions::class, $id);
-            if ($a) {
-                $anciennes[$id] = $a;
-                if (!$a->isActif()) { $plan['reactiverActions'][] = $a; }
+        foreach ($r->getAncienProduit()?->getMeoProduits() ?? [] as $m) {
+            $meoVoulue = isset($choixMeos[$m->getId()]);
+            foreach ($m->getActions() as $a) {
+                $anciennes[$a->getId()] = $a;
+                if (!$a->isActif() && isset($choixActions[$a->getId()])) {
+                    $plan['reactiverActions'][] = $a;
+                    $meoVoulue = true; // une action réactivée a besoin de sa MEO
+                }
+            }
+            if ($meoVoulue && !$m->isActif()) {
+                $plan['reactiverMeos'][] = $m;
             }
         }
+        $reactivees = [];
+        foreach ($plan['reactiverActions'] as $a) { $reactivees[$a->getId()] = true; }
 
         // Éléments du nouveau produit : ceux créés par le remplacement et ceux ajoutés depuis
         $creesMeos    = array_flip($c['nouvelles_meos'] ?? []);
@@ -515,6 +566,9 @@ class RemplacementProduitService
                     if ($deja) { $etat = 'doublon'; $cible = null; }
                     else { $pris[$si][$cible->getId()] = true; }
                 }
+                if ($cible && !$cible->isActif() && !isset($reactivees[$cible->getId()])) {
+                    $etat = 'non_reactivee'; // la ligne revient sur une action que l'on garde désactivée
+                }
                 $fid = $fiche->getId();
                 $plan['fiches'][$fid] ??= ['fiche' => $fiche, 'archivee' => $fiche->isContratDesactive(), 'retours' => 0, 'aVerifier' => [], 'bloquees' => []];
                 if ($etat === 'retour') {
@@ -523,7 +577,7 @@ class RemplacementProduitService
                     $plan['fiches'][$fid]['retours']++;
                     $plan['fiches'][$fid]['aVerifier'][] = $sia;
                 } else {
-                    $plan['fiches'][$fid]['bloquees'][] = ['sia' => $sia, 'etat' => $etat];
+                    $plan['fiches'][$fid]['bloquees'][] = ['sia' => $sia, 'etat' => $etat, 'cible' => $cible];
                 }
                 $plan['lignes'][] = ['sia' => $sia, 'cible' => $cible, 'etat' => $etat];
             }
@@ -540,12 +594,12 @@ class RemplacementProduitService
     }
 
     /** Annule un remplacement validé (une seule transaction). */
-    public function annuler(RemplacementProduit $r, ?string $auteur = null): void
+    public function annuler(RemplacementProduit $r, ?string $auteur = null, ?array $selection = null): void
     {
         if ($raison = $this->blocageAnnulation($r)) {
             throw new \LogicException($raison);
         }
-        $plan = $this->planAnnulation($r);
+        $plan = $this->planAnnulation($r, $selection);
 
         $this->em->wrapInTransaction(function () use ($r, $plan, $auteur): void {
             $now     = new \DateTime();
@@ -590,6 +644,12 @@ class RemplacementProduitService
                         $prefixe, $this->nomSupport($sia), $sia->getAction()->getLabel()));
                 }
                 foreach ($f['bloquees'] as $b) {
+                    if ($b['etat'] === 'non_reactivee') {
+                        $fiche->ajouterAlerteRemplacement('rouge', $r->getId(), sprintf(
+                            '%s : l\'action « %s » (support « %s ») n\'a pas été réactivée. Il faut la remplacer.',
+                            $prefixe, $b['cible']->getLabel(), $this->nomSupport($b['sia'])), $b['cible']->getId());
+                        continue;
+                    }
                     $fiche->ajouterAlerteRemplacement('rouge', $r->getId(), sprintf(
                         $b['etat'] === 'doublon'
                             ? '%s : sur le support « %s », l\'action « %s » ferait doublon avec une ligne existante. Supprimez la ligne en trop.'

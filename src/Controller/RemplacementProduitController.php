@@ -204,6 +204,11 @@ final class RemplacementProduitController extends AbstractController
     public function annuler(RemplacementProduit $r, Request $request): Response
     {
         $blocage = $this->service->blocageAnnulation($r);
+        // Choix des MEO / actions à réactiver (cases cochées) ; par défaut, ce que le remplacement avait désactivé
+        $source    = $request->isMethod('POST') ? $request->request : $request->query;
+        $selection = $source->getBoolean('choix')
+            ? ['meos' => array_map('intval', $source->all('meos')), 'actions' => array_map('intval', $source->all('actions'))]
+            : null;
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('annuler' . $r->getId(), $request->request->getString('_token'))) {
@@ -212,7 +217,7 @@ final class RemplacementProduitController extends AbstractController
             if ($blocage) {
                 $this->addFlash('danger', $blocage);
             } else {
-                $this->service->annuler($r, $this->getUser()?->getUserIdentifier());
+                $this->service->annuler($r, $this->getUser()?->getUserIdentifier(), $selection);
                 $this->addFlash('success', sprintf('Remplacement annulé : %s est de nouveau actif, %s est désactivé.',
                     $r->getAncienLibelle(), $r->getNouveauLibelle()));
             }
@@ -223,8 +228,10 @@ final class RemplacementProduitController extends AbstractController
         return $this->render('remplacement_produit/annuler.html.twig', [
             'r'       => $r,
             'blocage' => $blocage,
-            'plan'    => $blocage ? null : $this->service->planAnnulation($r),
-            'service' => $this->service,
+            'plan'      => $blocage ? null : $this->service->planAnnulation($r, $selection),
+            'candidats' => $blocage ? [] : $this->service->candidatsReactivation($r),
+            'selection' => $selection ?? $this->service->selectionParDefaut($r),
+            'service'   => $this->service,
         ]);
     }
 
