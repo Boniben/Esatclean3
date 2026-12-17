@@ -59,6 +59,26 @@
                 {% endfor %}
             </div>
         </div>
+
+        <div class="form-group">
+            <label>Temps de contact</label>
+            <div class="picto-grille">
+                <label class="picto-tuile">
+                    <input type="radio" name="tempsContact" value="" {{ (choix.tempsContact ?? null) is null ? 'checked' }}>
+                    <span class="picto-coche">✓</span>
+                    <span class="surface-pastille aucune" style="width:64px; height:64px;"></span>
+                    <span>Aucun</span>
+                </label>
+                {% for tc in tempsContacts %}
+                    <label class="picto-tuile">
+                        <input type="radio" name="tempsContact" value="{{ tc.id }}" {{ tc.id == (choix.tempsContact ?? null) ? 'checked' }}>
+                        <span class="picto-coche">✓</span>
+                        <img src="{{ asset('PictoTempContactPNG/' ~ tc.id ~ '.png') }}" alt="" onerror="this.style.opacity='0.2'">
+                        <span>{{ tc.tempsContact }} min</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
         <div class="form-group">
             <label for="rp-precisions">Précisions d'utilisation</label>
             <textarea id="rp-precisions" name="precisionsUtilisation" class="form-control" rows="3" maxlength="500" placeholder="Facultatif, environ 3 lignes" style="width:100%;">{{ choix.precisionsUtilisation ?? '' }}</textarea>

@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\Necessaire;
 use App\Entity\Fournisseur;
 use App\Entity\SurfaceApplication;
+use App\Entity\TempsContact;
 use App\Entity\Produit;
 use App\Entity\Temperature;
 use App\Repository\NecessaireRepository;
@@ -56,6 +57,16 @@ class ProduitType extends AbstractType
                 'choice_attr' => fn (?SurfaceApplication $s) => $s ? ['data-couleur' => $s->getCouleur() ?? ''] : [],
                 'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('s')
                     ->andWhere('s.actif = true')->orderBy('s.nom', 'ASC'),
+            ])
+            ->add('tempsContact', EntityType::class, [
+                'class' => TempsContact::class,
+                'label' => 'Temps de contact',
+                'required' => false,
+                'placeholder' => 'Aucun',
+                'expanded' => true,
+                'choice_label' => fn (TempsContact $t) => $t->getTempsContact().' min',
+                'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('t')
+                    ->andWhere('t.actif = true')->orderBy('t.tempsContact', 'ASC'),
             ])
             ->add('fournisseurs', EntityType::class, [
                 'class' => Fournisseur::class,

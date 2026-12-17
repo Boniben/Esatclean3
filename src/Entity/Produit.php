@@ -75,6 +75,11 @@ class Produit
     #[ORM\JoinColumn(name: 'surface_application_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?SurfaceApplication $surfaceApplication = null;
 
+    /** Temps de contact du produit (facultatif). */
+    #[ORM\ManyToOne(targetEntity: TempsContact::class)]
+    #[ORM\JoinColumn(name: 'temps_contact_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?TempsContact $tempsContact = null;
+
     /** @var Collection<int, Necessaire> tâches cochées « action chimique » */
     #[ORM\ManyToMany(targetEntity: Necessaire::class)]
     #[ORM\JoinTable(name: 'produit_action_chimique')]
@@ -127,6 +132,18 @@ class Produit
     public function removeFournisseur(Fournisseur $fournisseur): static
     {
         $this->fournisseurs->removeElement($fournisseur);
+
+        return $this;
+    }
+
+    public function getTempsContact(): ?TempsContact
+    {
+        return $this->tempsContact;
+    }
+
+    public function setTempsContact(?TempsContact $tempsContact): static
+    {
+        $this->tempsContact = $tempsContact;
 
         return $this;
     }

@@ -15,6 +15,7 @@ use App\Entity\UniteVolume;
 use App\Repository\NecessaireRepository;
 use App\Repository\FournisseurRepository;
 use App\Repository\SurfaceApplicationRepository;
+use App\Repository\TempsContactRepository;
 use App\Repository\ProduitRepository;
 use App\Repository\TemperatureRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -50,6 +51,7 @@ class RemplacementProduitService
         private TemperatureRepository $temperatures,
         private FournisseurRepository $fournisseurs,
         private SurfaceApplicationRepository $surfaces,
+        private TempsContactRepository $tempsContacts,
         #[Autowire('%kernel.project_dir%')]
         private string $projectDir,
     ) {
@@ -333,6 +335,7 @@ class RemplacementProduitService
                 ->setPh($choix['ph'] ?? null)
                 ->setPrecisionsUtilisation($choix['precisionsUtilisation'] ?? null)
                 ->setSurfaceApplication(!empty($choix['surfaceApplication']) ? $this->surfaces->findOneBy(['id' => $choix['surfaceApplication'], 'actif' => true]) : null)
+                ->setTempsContact(!empty($choix['tempsContact']) ? $this->tempsContacts->findOneBy(['id' => $choix['tempsContact'], 'actif' => true]) : null)
                 ->setActif(true);
             foreach ($this->necessaires->findActionsChimiquesActives() as $ac) {
                 if (in_array($ac->getId(), $choix['actionsChimiques'] ?? [], true)) {

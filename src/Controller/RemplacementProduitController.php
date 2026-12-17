@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use App\Repository\NecessaireRepository;
 use App\Repository\FournisseurRepository;
 use App\Repository\SurfaceApplicationRepository;
+use App\Repository\TempsContactRepository;
 use App\Repository\TemperatureRepository;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -72,7 +73,7 @@ final class RemplacementProduitController extends AbstractController
     }
 
     #[Route('/{id}/etape/{n}', name: 'app_remplacement_produit_etape', methods: ['GET', 'POST'], requirements: ['id' => '\d+', 'n' => '[1-4]'])]
-    public function etape(RemplacementProduit $r, int $n, Request $request, NecessaireRepository $necessaires, TemperatureRepository $temperatures, FournisseurRepository $fournisseurs, SurfaceApplicationRepository $surfaces): Response
+    public function etape(RemplacementProduit $r, int $n, Request $request, NecessaireRepository $necessaires, TemperatureRepository $temperatures, FournisseurRepository $fournisseurs, SurfaceApplicationRepository $surfaces, TempsContactRepository $tempsContacts): Response
     {
         if (!$r->isBrouillon()) {
             return $this->redirectToRoute('app_remplacement_produit_show', ['id' => $r->getId()]);
@@ -122,6 +123,7 @@ final class RemplacementProduitController extends AbstractController
                     $erreurs[] = 'Un produit a au plus 3 fournisseurs.';
                 }
                 $choix['surfaceApplication'] = $request->request->getInt('surfaceApplication') ?: null;
+                $choix['tempsContact'] = $request->request->getInt('tempsContact') ?: null;
                 $precisions = trim($request->request->getString('precisionsUtilisation'));
                 if (mb_strlen($precisions) > 500) {
                     $erreurs[] = 'Les précisions d\'utilisation font au plus 500 caractères (environ 3 lignes).';
@@ -207,6 +209,7 @@ final class RemplacementProduitController extends AbstractController
             'temperatures'     => $n === 1 || $n === 4 ? $temperatures->findAllActif() : [],
             'fournisseurs'     => $n === 1 || $n === 4 ? $fournisseurs->findAllActif() : [],
             'surfaces'         => $n === 1 || $n === 4 ? $surfaces->findAllActif() : [],
+            'tempsContacts'    => $n === 1 || $n === 4 ? $tempsContacts->findAllActif() : [],
         ]);
     }
 

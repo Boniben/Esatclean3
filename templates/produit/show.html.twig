@@ -59,6 +59,17 @@
                 </td>
             </tr>
             <tr>
+                <th>Temps de contact</th>
+                <td>
+                    {% if produit.tempsContact and produit.tempsContact.actif %}
+                        <span style="display:inline-flex; align-items:center; gap:10px;">
+                            <img src="{{ asset('PictoTempContactPNG/' ~ produit.tempsContact.id ~ '.png') }}" alt="" style="width:48px; height:48px; object-fit:contain;" onerror="this.style.display='none'">
+                            {{ produit.tempsContact.tempsContact }} min
+                        </span>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            <tr>
                 <th>Fournisseurs</th>
                 <td>{{ produit.fournisseurs.toArray|filter(f => f.actif)|map(f => f.nom)|join(', ') ?: '—' }}</td>
             </tr>

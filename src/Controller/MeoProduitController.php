@@ -68,6 +68,10 @@ final class MeoProduitController extends AbstractController
             $produitDepart = $produitRepository->find($idProduit);
             if ($produitDepart && $produitDepart->isActif()) {
                 $meoProduit->setProduit($produitDepart);
+                // Temps de contact du produit proposé par défaut (modifiable).
+                if ($produitDepart->getTempsContact()?->isActif()) {
+                    $meoProduit->setTempsContact($produitDepart->getTempsContact());
+                }
             } else {
                 $produitDepart = null;
             }
