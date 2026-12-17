@@ -17,6 +17,7 @@ use App\Form\InterventionType;
 use App\Repository\ActionsRepository;
 use App\Repository\ElementSecuriteRepository;
 use App\Repository\InterventionRepository;
+use App\Repository\RemplacementProduitRepository;
 use App\Repository\JourDeLaSemaineRepository;
 use App\Repository\VigilanceRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,7 +31,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class InterventionController extends AbstractController
 {
     #[Route(name: 'app_intervention_index', methods: ['GET'])]
-    public function index(Request $request, InterventionRepository $interventionRepository): Response
+    public function index(Request $request, InterventionRepository $interventionRepository, RemplacementProduitRepository $remplacementRepository): Response
     {
         $toutes = $interventionRepository->findAll();
         // Tri : client, site, zone
@@ -43,15 +44,45 @@ final class InterventionController extends AbstractController
             return $cle($a) <=> $cle($b);
         });
 
-        // Les fiches d'un contrat désactivé sont archivées : rien à mettre à jour
-        $aCorriger = array_values(array_filter($toutes, fn(Intervention $i) => !$i->isContratDesactive() && $i->getIncoherences() !== []));
+        // Les fiches d'un contrat désactivé sont archivées : rien à mettre à jour.
+        // Rouge = à corriger, orange = mise à jour automatique (remplacement de produit) à vérifier.
+        $rouges  = array_values(array_filter($toutes, fn(Intervention $i) => $i->getEtatVoyant() === 'rouge'));
+        $oranges = array_values(array_filter($toutes, fn(Intervention $i) => $i->getEtatVoyant() === 'orange'));
         $afficherTout = $request->query->getBoolean('tout');
+        $voir = $request->query->getString('voir'); // '', 'rouge' ou 'orange'
+
+        // Filtre « Remplacement P.07 → P.21 » : fiches qui ont encore une alerte de ce remplacement
+        $remplacements = [];
+        foreach ($remplacementRepository->findValides() as $r) {
+            $nb = count(array_filter(array_merge($rouges, $oranges), fn(Intervention $i) => in_array($r->getId(), $i->getRemplacementsConcernes(), true)));
+            if ($nb > 0) {
+                $remplacements[] = ['r' => $r, 'nb' => $nb];
+            }
+        }
+        $remplacementId = $request->query->getInt('remplacement');
+
+        if ($afficherTout) {
+            $liste = $toutes;
+        } elseif ($voir === 'rouge') {
+            $liste = $rouges;
+        } elseif ($voir === 'orange') {
+            $liste = $oranges;
+        } else {
+            $liste = array_merge($rouges, $oranges); // les rouges d'abord
+        }
+        if ($remplacementId) {
+            $liste = array_values(array_filter($liste, fn(Intervention $i) => in_array($remplacementId, $i->getRemplacementsConcernes(), true)));
+        }
 
         return $this->render('intervention/index.html.twig', [
-            'interventions' => $afficherTout ? $toutes : $aCorriger,
-            'afficherTout'  => $afficherTout,
-            'nbTotal'       => count($toutes),
-            'nbACorriger'   => count($aCorriger),
+            'interventions'  => $liste,
+            'afficherTout'   => $afficherTout,
+            'voir'           => $voir,
+            'nbTotal'        => count($toutes),
+            'nbACorriger'    => count($rouges),
+            'nbAVerifier'    => count($oranges),
+            'remplacements'  => $remplacements,
+            'remplacementId' => $remplacementId,
         ]);
     }
 
@@ -279,6 +310,8 @@ final class InterventionController extends AbstractController
             $this->appliquerRedacteur($intervention);
             // La fiche est revue : on efface la mention des éléments supprimés par l'admin
             $intervention->viderElementsSupprimes();
+            // … et les alertes laissées par un remplacement de produit (voyant orange / rouge)
+            $intervention->viderAlertesRemplacement();
 
             // Éléments de sécurité traités après le flush, via persistElementSecuriteData
 

@@ -39,27 +39,20 @@ class ProduitRepository extends ServiceEntityRepository
         ;
     }
 
+    /**
+     * Prochain code produit : « P. » + (plus grand numéro existant, désactivés compris) + 1,
+     * au format des codes en base (P.07, P.21…).
+     */
     public function getNextCode(): string
     {
-        $result = $this->createQueryBuilder('p')
-            ->select('p.code')
-            ->orderBy('p.code', 'DESC')
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult();
-
-        if (!$result) {
-            return 'P. 01';
+        $max = 0;
+        foreach ($this->createQueryBuilder('p')->select('p.code')->getQuery()->getSingleColumnResult() as $code) {
+            if (preg_match('/^\s*P\.\s*(\d+)/i', (string) $code, $m)) {
+                $max = max($max, (int) $m[1]);
+            }
         }
 
-        $code = $result['code'];
-        if (preg_match('/P\.\s*(\d+)/', $code, $matches)) {
-            $number = (int)$matches[1];
-            $nextNumber = $number + 1;
-            return sprintf('P. %02d', $nextNumber);
-        }
-
-        return 'P. 01';
+        return sprintf('P.%02d', $max + 1);
     }
 
     //    /**

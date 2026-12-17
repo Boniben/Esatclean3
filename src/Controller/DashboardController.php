@@ -15,12 +15,10 @@ final class DashboardController extends AbstractController
     public function index(InterventionRepository $interventionRepository): Response
     {
         if($this->isGranted('ROLE_ADMIN')) {
-            $nbACorriger = count(array_filter(
-                $interventionRepository->findAll(),
-                fn($i) => !$i->isContratDesactive() && $i->getIncoherences() !== []
-            ));
+            $etats = array_count_values(array_map(fn($i) => $i->getEtatVoyant(), $interventionRepository->findAll()));
             return $this->render('dashboard/admin_index.html.twig', [
-                'nbFichesACorriger' => $nbACorriger,
+                'nbFichesACorriger' => $etats['rouge'] ?? 0,
+                'nbFichesAVerifier' => $etats['orange'] ?? 0,
             ]);
         }
         return $this->render('dashboard/index.html.twig');

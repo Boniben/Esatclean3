@@ -1,0 +1,41 @@
+<style>
+    .rp-etapes { display:flex; gap:6px; margin:0 0 1.2rem; flex-wrap:wrap; }
+    .rp-etapes a, .rp-etapes span { flex:1 1 150px; text-align:center; padding:.55rem .6rem; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc; color:#64748b; text-decoration:none; font-weight:600; font-size:.92rem; }
+    .rp-etapes .is-faite { background:#e6eef9; color:#3d5a80; border-color:#9fb6d6; }
+    .rp-etapes .is-courante { background:#3d5a80; color:#fff; border-color:#3d5a80; }
+    .rp-bandeau { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; padding:.7rem 1rem; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; margin-bottom:1rem; }
+    .rp-fleche { font-size:1.6rem; color:#9a3412; }
+    .rp-meo { border:1px solid #4b5563; border-radius:4px; overflow:hidden; background:#fff; flex-shrink:0; }
+    .rp-meo__c { width:50%; min-height:40px; padding:4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center; }
+    .rp-meo__c:first-child { border-right:1px solid #4b5563; }
+    .rp-meo__c img { max-width:28px; max-height:28px; }
+    .rp-meo__code { font-size:10px; font-weight:700; color:#111; }
+    .rp-meo__petit { font-size:9px; color:#6b7280; }
+    .rp-meo__val { font-size:10px; font-weight:700; }
+    .rp-bloc { border:1px solid #d6dbe3; border-radius:8px; padding:1rem; margin-bottom:1rem; background:#fff; }
+    .rp-bloc--off { background:#f3f4f6; opacity:.75; }
+    .rp-bloc__tete { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+    .rp-modes { display:flex; gap:.5rem; flex-wrap:wrap; margin-left:auto; }
+    .rp-modes input, .rp-avert input[type=checkbox] { width:auto; margin:0; }
+    .rp-avert label { flex-direction:row; }
+    .rp-modes label { flex-direction:row; white-space:nowrap; display:inline-flex; align-items:center; gap:.3rem; padding:.4rem .7rem; border:1px solid #cbd5e1; border-radius:6px; cursor:pointer; font-weight:600; background:#fff; }
+    .rp-modes label:has(input:checked) { background:#3d5a80; border-color:#3d5a80; color:#fff; }
+    .rp-champs { display:none; gap:.8rem; flex-wrap:wrap; margin-top:.8rem; padding-top:.8rem; border-top:1px dashed #cbd5e1; }
+    .rp-bloc:has(input[value="modifier"]:checked) .rp-champs { display:flex; }
+    .rp-champs label { display:block; font-size:.85rem; font-weight:600; margin-bottom:.2rem; }
+    .rp-action { display:flex; align-items:center; gap:1rem; flex:1; }
+    .rp-action__tache { display:flex; align-items:center; gap:.6rem; min-width:240px; }
+    .rp-action__tache img { width:48px; height:48px; object-fit:contain; }
+    .rp-action__nec { display:flex; gap:4px; flex-wrap:wrap; }
+    .rp-action__nec img { width:34px; height:34px; object-fit:contain; border:1px solid #ccc; }
+    .rp-ligne { display:flex; align-items:center; gap:1rem; padding:.5rem .6rem; border-top:1px solid #eef0f3; }
+    .rp-ligne:has(input[type=checkbox]:not(:checked)) { background:#fdecee; }
+    .rp-ligne input[type=checkbox] { width:22px; height:22px; }
+    .rp-avert { background:#fff7ed; border:2px solid #fb923c; border-radius:8px; padding:1rem 1.2rem; margin:1rem 0; color:#7c2d12; }
+    .rp-avert h3 { margin:0 0 .5rem; font-size:1.05rem; }
+    .rp-rouge { background:#fdecee; border:1px solid #f1a7b0; border-radius:8px; padding:1rem 1.2rem; margin:1rem 0; color:#7a1420; }
+    .rp-chiffres { display:flex; gap:.8rem; flex-wrap:wrap; margin:1rem 0; }
+    .rp-chiffres div { flex:1 1 160px; border:1px solid #d6dbe3; border-radius:8px; padding:.7rem; text-align:center; background:#fff; }
+    .rp-chiffres strong { display:block; font-size:1.6rem; }
+    .rp-pied { display:flex; justify-content:space-between; gap:.6rem; flex-wrap:wrap; margin-top:1.2rem; }
+</style>

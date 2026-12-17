@@ -1,0 +1,26 @@
+{# En-tête commun de l'assistant : titre, ancien → nouveau, étapes. Paramètres : r, n, choix #}
+{{ include('remplacement_produit/_style.html.twig') }}
+<div class="page-header">
+    <div><h1>🔁 Remplacer un produit</h1>
+        <p class="text-muted text-sm" style="margin:0;">Brouillon enregistré à chaque étape : rien ne change dans l'application avant « Valider le remplacement ».</p></div>
+    <div class="btn-group">
+        <form method="post" action="{{ path('app_remplacement_produit_abandonner', {id: r.id}) }}" onsubmit="return confirm('Abandonner ce remplacement ? Vos choix seront perdus (rien n\'a été modifié dans l\'application).');">
+            <input type="hidden" name="_token" value="{{ csrf_token('remplacement' ~ r.id) }}">
+            <button class="btn btn-secondary">✖ Abandonner</button>
+        </form>
+    </div>
+</div>
+<div class="rp-bandeau">
+    <strong>{{ r.ancienLibelle }}</strong>
+    <span class="rp-fleche">➜</span>
+    <strong>{{ choix.code ?? '?' }}{{ choix.nom ? ' - ' ~ choix.nom : '' }}</strong>
+</div>
+{% set titres = {1: '1. Nouveau produit', 2: '2. Mises en œuvre', 3: '3. Actions', 4: '4. Récapitulatif'} %}
+<nav class="rp-etapes">
+    {% for i, t in titres %}
+        {% if i == n %}<span class="is-courante">{{ t }}</span>
+        {% elseif i <= r.etape %}<a class="is-faite" href="{{ path('app_remplacement_produit_etape', {id: r.id, n: i}) }}">{{ t }}</a>
+        {% else %}<span>{{ t }}</span>{% endif %}
+    {% endfor %}
+</nav>
+{% for e in erreurs|default([]) %}<div class="alert alert-flash alert-flash--danger">{{ e }}</div>{% endfor %}

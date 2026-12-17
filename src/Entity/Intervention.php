@@ -62,6 +62,16 @@ class Intervention
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $elementsSupprimes = null;
 
+    /**
+     * Alertes laissées par un remplacement de produit, effacées à la mise à jour de la fiche.
+     * Chaque entrée : ['niveau' => 'orange'|'rouge', 'remplacement' => id, 'message' => texte,
+     * 'action' => id de l'ancienne action concernée (rouge) ou null].
+     *
+     * @var array<int, array{niveau: string, remplacement: int, message: string, action: ?int}>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $alertesRemplacement = null;
+
     #[ORM\ManyToOne(inversedBy: 'interventions')]
     private ?Contrat $contrat = null;
 
@@ -379,6 +389,64 @@ class Intervention
         return $this;
     }
 
+    /** @return array<int, array{niveau: string, remplacement: int, message: string, action: ?int}> */
+    public function getAlertesRemplacement(): array
+    {
+        return $this->alertesRemplacement ?? [];
+    }
+
+    public function ajouterAlerteRemplacement(string $niveau, int $remplacementId, string $message, ?int $actionId = null): static
+    {
+        $liste   = $this->getAlertesRemplacement();
+        $liste[] = ['niveau' => $niveau, 'remplacement' => $remplacementId, 'message' => $message, 'action' => $actionId];
+        $this->alertesRemplacement = $liste;
+
+        return $this;
+    }
+
+    public function viderAlertesRemplacement(): static
+    {
+        $this->alertesRemplacement = null;
+
+        return $this;
+    }
+
+    /** Ids des remplacements de produit qui ont laissé une alerte sur la fiche. */
+    public function getRemplacementsConcernes(): array
+    {
+        return array_values(array_unique(array_map(fn (array $a) => (int) $a['remplacement'], $this->getAlertesRemplacement())));
+    }
+
+    /**
+     * Points à vérifier (voyant orange) : travail fait automatiquement, à contrôler par le moniteur.
+     *
+     * @return array<int, array{type: string, message: string}>
+     */
+    public function getVerifications(): array
+    {
+        $out = [];
+        foreach ($this->getAlertesRemplacement() as $a) {
+            if (($a['niveau'] ?? '') === 'orange') {
+                $out[] = ['type' => 'remplacement_auto', 'message' => $a['message']];
+            }
+        }
+
+        return $out;
+    }
+
+    /** État du voyant : 'archive' (gris), 'rouge', 'orange' ou 'vert'. Le rouge l'emporte sur l'orange. */
+    public function getEtatVoyant(): string
+    {
+        if ($this->isContratDesactive()) {
+            return 'archive';
+        }
+        if ($this->getIncoherences() !== []) {
+            return 'rouge';
+        }
+
+        return $this->getVerifications() !== [] ? 'orange' : 'vert';
+    }
+
     /** @return ElementSecurite[] éléments de sécurité de la fiche qui ont été désactivés */
     public function getElementsSecuriteDesactives(): array
     {
@@ -435,7 +503,22 @@ class Intervention
             }
         }
 
+        // Alertes rouges d'un remplacement de produit (elles remplacent le message générique
+        // « action désactivée » pour les actions qu'elles expliquent).
+        $expliquees = [];
+        foreach ($this->getAlertesRemplacement() as $a) {
+            if (($a['niveau'] ?? '') === 'rouge') {
+                $out[] = ['type' => 'remplacement_produit', 'message' => $a['message']];
+                if (!empty($a['action'])) {
+                    $expliquees[(int) $a['action']] = true;
+                }
+            }
+        }
+
         foreach ($this->getActionsDesactivees() as $action) {
+            if (isset($expliquees[$action->getId()])) {
+                continue;
+            }
             $out[] = ['type' => 'action_desactivee', 'message' => sprintf('L\'action « %s » a été désactivée.', $action->getLabel())];
         }
 

@@ -9,6 +9,7 @@
         <div style="display:flex; justify-content:flex-end; gap:8px;">
             <a href="{{ path('app_produit_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;font-size:16px;padding:10px 20px;">Éléments désactivés</a>
             {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_remplacement_produit_index') }}" class="btn btn-secondary">🔁 Remplacements</a>
             <a href="{{ path('app_produit_new') }}" class="btn btn-success">+ Ajouter un produit</a>
             {% endif %}
         </div>
@@ -45,7 +46,12 @@
                 <td>
 
 
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                     {{ boutons_ligne(produit, 'app_produit', 'produit') }}
+                    {% if is_granted('ROLE_ADMIN') and produit.code != 'P.00' %}
+                        <a href="{{ path('app_remplacement_produit_demarrer', {id: produit.id}) }}" class="btn btn-sm" style="background:#fff7ed; color:#9a3412; border:1px solid #fdba74;" title="Remplacer ce produit par celui d'un nouveau fournisseur">🔁 Remplacer</a>
+                    {% endif %}
+                    </div>
 
 
                 </td>

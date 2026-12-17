@@ -1,0 +1,405 @@
+<?php
+
+namespace App\Service;
+
+use App\Entity\Actions;
+use App\Entity\Contenant;
+use App\Entity\Intervention;
+use App\Entity\MeoProduit;
+use App\Entity\MoyenDosage;
+use App\Entity\Produit;
+use App\Entity\RemplacementProduit;
+use App\Entity\SuppInterActions;
+use App\Entity\TempsContact;
+use App\Entity\UniteVolume;
+use App\Repository\ProduitRepository;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Remplacement d'un produit par un nouveau (changement de fournisseur).
+ *
+ * L'assistant enregistre ses choix dans un brouillon (RemplacementProduit::choix) ;
+ * plan() calcule, sans rien écrire, ce que donnera le remplacement ; appliquer() l'exécute
+ * en une seule transaction :
+ *   1. crée le nouveau produit (couleur recopiée) ;
+ *   2. crée les nouvelles MEO (une seule si plusieurs anciennes deviennent identiques) ;
+ *   3. crée les nouvelles actions : mêmes nécessaires, nouvelle MEO ;
+ *   4. rebranche chaque ligne de fiche (ordre et fréquence gardés) → fiche orange ;
+ *   5. ligne qui ferait doublon sur un même support → laissée sur l'ancienne action, fiche rouge ;
+ *   6. action non gardée → laissée sur la fiche (désactivée), fiche rouge ;
+ *   7. désactive l'ancien produit, ses MEO et ses actions (même date) ;
+ *   8. passe le journal au statut « validé » avec toutes les correspondances.
+ */
+class RemplacementProduitService
+{
+    public const GARDER     = 'garder';
+    public const MODIFIER   = 'modifier';
+    public const ABANDONNER = 'abandonner';
+
+    public function __construct(
+        private EntityManagerInterface $em,
+        private ProduitRepository $produits,
+    ) {
+    }
+
+    /** Prochain code produit libre : « P. » + (plus grand numéro, désactivés compris) + 1. */
+    public function prochainCode(): string
+    {
+        return $this->produits->getNextCode();
+    }
+
+    /** Vrai si le code est déjà utilisé par un produit (actif ou non). */
+    public function codePris(string $code): bool
+    {
+        $norm = fn (string $c) => mb_strtolower(preg_replace('/\s+/', '', $c));
+        foreach ($this->produits->findAll() as $p) {
+            if ($norm((string) $p->getCode()) === $norm($code)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Valeurs proposées à l'étape 1 quand le brouillon est neuf. */
+    public function initialiser(RemplacementProduit $r): void
+    {
+        $ancien = $r->getAncienProduit();
+        $r->setChoix([
+            'etape'   => 1,
+            'nom'     => '',
+            'code'    => $this->prochainCode(),
+            'couleur' => $ancien?->getCouleur(),
+            'meos'    => [],
+            'actions' => [],
+        ]);
+    }
+
+    /** @return MeoProduit[] MEO actives du produit remplacé */
+    public function meosSource(Produit $produit): array
+    {
+        $meos = array_values(array_filter($produit->getMeoProduits()->toArray(), fn (MeoProduit $m) => $m->isActif()));
+        usort($meos, fn ($a, $b) => $a->getId() <=> $b->getId());
+
+        return $meos;
+    }
+
+    /** @return Actions[] actions actives d'une MEO (les actions déjà désactivées sont ignorées) */
+    public function actionsSource(MeoProduit $meo): array
+    {
+        $actions = array_values(array_filter($meo->getActions()->toArray(), fn (Actions $a) => $a->isActif()));
+        usort($actions, fn ($a, $b) => $a->getId() <=> $b->getId());
+
+        return $actions;
+    }
+
+    /** Valeurs d'une MEO existante, au format des choix. */
+    public function valeursDe(MeoProduit $m): array
+    {
+        return [
+            'contenant' => $m->getContenant()?->getId(),
+            'volume'    => $m->getVolumeProduit(),
+            'unite'     => $m->getUniteVolume()?->getId(),
+            'dosage'    => $m->getMoyenDosage()?->getId(),
+            'temps'     => $m->getTempsContact()?->getId(),
+        ];
+    }
+
+    /** Choix (mode + valeurs) pour une ancienne MEO : « garder » par défaut. */
+    public function choixMeo(RemplacementProduit $r, MeoProduit $m): array
+    {
+        $c    = $r->getChoix()['meos'][$m->getId()] ?? [];
+        $mode = $c['mode'] ?? self::GARDER;
+        $vals = $mode === self::MODIFIER ? array_merge($this->valeursDe($m), array_intersect_key($c, $this->valeursDe($m))) : $this->valeursDe($m);
+
+        return ['mode' => $mode] + $vals;
+    }
+
+    /** L'action est-elle gardée ? (cochée par défaut) */
+    public function actionGardee(RemplacementProduit $r, Actions $a): bool
+    {
+        return (bool) ($r->getChoix()['actions'][$a->getId()] ?? true);
+    }
+
+    private function cleMeo(array $v): string
+    {
+        $vol = $v['volume'] === null || $v['volume'] === '' ? '' : (string) (float) $v['volume'];
+
+        return implode('|', [$v['contenant'] ?? '', $vol, $v['unite'] ?? '', $v['dosage'] ?? '', $v['temps'] ?? '']);
+    }
+
+    private function cleAction(string $cleMeo, Actions $a): string
+    {
+        $ids = array_map(fn ($n) => $n->getId(), $a->getNecessaire()->toArray());
+        sort($ids);
+
+        return $cleMeo . '#' . implode(',', $ids);
+    }
+
+    /** Nom du support d'une ligne de fiche. */
+    public function nomSupport(SuppInterActions $sia): string
+    {
+        $support = $sia->getSuppInter()?->getSupportClient();
+
+        return (string) ($support?->getTypeSupport()?->getNom() ?? ('support #' . $support?->getId()));
+    }
+
+    /**
+     * Ce que donnera le remplacement avec les choix actuels (rien n'est écrit).
+     *
+     * @return array{
+     *   meos: array<int, array{ancienne: MeoProduit, choix: array, cle: ?string, actions: array}>,
+     *   groupesMeo: array<string, array{valeurs: array, anciennes: MeoProduit[]}>,
+     *   fusions: array<int, array{anciennes: MeoProduit[], fiches: Intervention[]}>,
+     *   groupesActions: array<string, array{cleMeo: string, modele: Actions, anciennes: Actions[]}>,
+     *   lignes: array<int, array{sia: SuppInterActions, etat: string, cle: ?string}>,
+     *   fiches: array<int, array{fiche: Intervention, archivee: bool, bascules: int, conflits: array, retirees: array}>,
+     *   nbActionsGardees: int, nbActionsAbandonnees: int
+     * }
+     */
+    public function plan(RemplacementProduit $r): array
+    {
+        $ancien = $r->getAncienProduit();
+        $plan   = ['meos' => [], 'groupesMeo' => [], 'fusions' => [], 'groupesActions' => [], 'lignes' => [], 'fiches' => [],
+                   'nbActionsGardees' => 0, 'nbActionsAbandonnees' => 0];
+        if (!$ancien) {
+            return $plan;
+        }
+
+        foreach ($this->meosSource($ancien) as $m) {
+            $choix   = $this->choixMeo($r, $m);
+            $garde   = $choix['mode'] !== self::ABANDONNER;
+            $cle     = $garde ? $this->cleMeo($choix) : null;
+            $actions = [];
+            foreach ($this->actionsSource($m) as $a) {
+                $gardee  = $garde && $this->actionGardee($r, $a);
+                $cleA    = $gardee ? $this->cleAction($cle, $a) : null;
+                $fiches  = [];
+                foreach ($a->getSuppInterActions() as $sia) {
+                    $f = $sia->getSuppInter()?->getIntervention();
+                    if ($f) { $fiches[$f->getId()] = $f; }
+                }
+                $actions[] = ['action' => $a, 'gardee' => $gardee, 'cle' => $cleA, 'nbFiches' => count($fiches)];
+                if ($gardee) {
+                    $plan['nbActionsGardees']++;
+                    $plan['groupesActions'][$cleA] ??= ['cleMeo' => $cle, 'modele' => $a, 'anciennes' => []];
+                    $plan['groupesActions'][$cleA]['anciennes'][] = $a;
+                } else {
+                    $plan['nbActionsAbandonnees']++;
+                }
+            }
+            $plan['meos'][] = ['ancienne' => $m, 'choix' => $choix, 'cle' => $cle, 'actions' => $actions];
+            if ($garde) {
+                $plan['groupesMeo'][$cle] ??= ['valeurs' => $choix, 'anciennes' => []];
+                $plan['groupesMeo'][$cle]['anciennes'][] = $m;
+            }
+        }
+
+        // Lignes de fiche : triées par support de fiche puis ordre, la 1re ligne l'emporte en cas de doublon.
+        $toutes = [];
+        foreach ($plan['meos'] as $pm) {
+            foreach ($pm['actions'] as $pa) {
+                foreach ($pa['action']->getSuppInterActions() as $sia) {
+                    $toutes[] = [$sia, $pa['cle']];
+                }
+            }
+        }
+        usort($toutes, fn ($x, $y) => [$x[0]->getSuppInter()?->getId(), $x[0]->getOrdre() ?? 0, $x[0]->getId()]
+                                   <=> [$y[0]->getSuppInter()?->getId(), $y[0]->getOrdre() ?? 0, $y[0]->getId()]);
+        $pris = [];
+        foreach ($toutes as [$sia, $cleA]) {
+            $fiche = $sia->getSuppInter()?->getIntervention();
+            if (!$fiche) {
+                continue;
+            }
+            $fid = $fiche->getId();
+            $plan['fiches'][$fid] ??= ['fiche' => $fiche, 'archivee' => $fiche->isContratDesactive(), 'bascules' => 0, 'conflits' => [], 'retirees' => []];
+            if ($cleA === null) {
+                $etat = 'retiree';
+                $plan['fiches'][$fid]['retirees'][] = $sia;
+            } elseif (isset($pris[$sia->getSuppInter()->getId()][$cleA])) {
+                $etat = 'conflit';
+                $plan['fiches'][$fid]['conflits'][] = $sia;
+            } else {
+                $etat = 'bascule';
+                $pris[$sia->getSuppInter()->getId()][$cleA] = true;
+                $plan['fiches'][$fid]['bascules']++;
+            }
+            $plan['lignes'][] = ['sia' => $sia, 'etat' => $etat, 'cle' => $cleA];
+        }
+
+        // Fusions de MEO (anciennes MEO devenues identiques) et fiches où elles créent un doublon
+        foreach ($plan['groupesMeo'] as $cle => $g) {
+            if (count($g['anciennes']) < 2) {
+                continue;
+            }
+            $fiches = [];
+            foreach ($plan['lignes'] as $l) {
+                if ($l['etat'] === 'conflit' && str_starts_with((string) $l['cle'], $cle . '#')) {
+                    $f = $l['sia']->getSuppInter()->getIntervention();
+                    $fiches[$f->getId()] = $f;
+                }
+            }
+            $plan['fusions'][] = ['anciennes' => $g['anciennes'], 'fiches' => array_values($fiches)];
+        }
+
+        uasort($plan['fiches'], fn ($a, $b) => (count($b['conflits']) + count($b['retirees'])) <=> (count($a['conflits']) + count($a['retirees'])));
+
+        return $plan;
+    }
+
+    /** Fiches qui passeront au rouge (conflit ou action retirée), hors fiches archivées. */
+    public function fichesRouges(array $plan): array
+    {
+        return array_filter($plan['fiches'], fn ($f) => !$f['archivee'] && ($f['conflits'] || $f['retirees']));
+    }
+
+    /** Fiches qui passeront à l'orange seulement. */
+    public function fichesOranges(array $plan): array
+    {
+        return array_filter($plan['fiches'], fn ($f) => !$f['archivee'] && !$f['conflits'] && !$f['retirees'] && $f['bascules'] > 0);
+    }
+
+    /**
+     * Applique le remplacement (une seule transaction : tout ou rien).
+     */
+    public function appliquer(RemplacementProduit $r): Produit
+    {
+        $ancien = $r->getAncienProduit();
+        if (!$ancien || !$r->isBrouillon()) {
+            throw new \LogicException('Ce remplacement ne peut plus être validé.');
+        }
+        $choix = $r->getChoix();
+        $plan  = $this->plan($r);
+
+        return $this->em->wrapInTransaction(function () use ($r, $ancien, $choix, $plan): Produit {
+            $now = new \DateTime();
+
+            // 1. Nouveau produit
+            $nouveau = (new Produit())
+                ->setNom(trim((string) $choix['nom']))
+                ->setCode(trim((string) $choix['code']))
+                ->setCouleur(($choix['couleur'] ?? null) ?: null)
+                ->setActif(true);
+            $this->em->persist($nouveau);
+
+            // 2. Nouvelles MEO
+            $nouvellesMeo = [];
+            $corrMeo      = [];
+            foreach ($plan['groupesMeo'] as $cle => $g) {
+                $v   = $g['valeurs'];
+                $meo = (new MeoProduit())
+                    ->setProduit($nouveau)
+                    ->setVolumeProduit($v['volume'] === null || $v['volume'] === '' ? null : (float) $v['volume'])
+                    ->setContenant($v['contenant'] ? $this->em->find(Contenant::class, $v['contenant']) : null)
+                    ->setUniteVolume($v['unite'] ? $this->em->find(UniteVolume::class, $v['unite']) : null)
+                    ->setMoyenDosage($v['dosage'] ? $this->em->find(MoyenDosage::class, $v['dosage']) : null)
+                    ->setTempsContact($v['temps'] ? $this->em->find(TempsContact::class, $v['temps']) : null)
+                    ->setActif(true);
+                $this->em->persist($meo);
+                $nouvellesMeo[$cle] = $meo;
+                foreach ($g['anciennes'] as $old) {
+                    $corrMeo[$old->getId()] = $meo;
+                }
+            }
+
+            // 3. Nouvelles actions (mêmes nécessaires, nouvelle MEO)
+            $nouvellesActions = [];
+            $corrActions      = [];
+            foreach ($plan['groupesActions'] as $cleA => $g) {
+                $action = (new Actions())->setMeoProduit($nouvellesMeo[$g['cleMeo']])->setActif(true);
+                foreach ($g['modele']->getNecessaire() as $n) {
+                    $action->addNecessaire($n);
+                }
+                $this->em->persist($action);
+                $nouvellesActions[$cleA] = $action;
+                foreach ($g['anciennes'] as $old) {
+                    $corrActions[$old->getId()] = $action;
+                }
+            }
+            $this->em->flush(); // ids des nouveaux éléments
+
+            // 4-6. Lignes de fiche
+            $ancienCode  = (string) $ancien->getCode();
+            $nouveauCode = (string) $nouveau->getCode();
+            $prefixe     = sprintf('Remplacement de %s par %s', $ancienCode, $nouveauCode);
+            $lignes      = [];
+            foreach ($plan['lignes'] as $l) {
+                /** @var SuppInterActions $sia */
+                $sia    = $l['sia'];
+                $old    = $sia->getAction();
+                $fiche  = $sia->getSuppInter()->getIntervention();
+                $label  = $old->getLabel();
+                $support = $this->nomSupport($sia);
+                $lignes[] = ['ligne' => $sia->getId(), 'fiche' => $fiche->getId(), 'ancienne' => $old->getId(),
+                             'nouvelle' => $l['etat'] === 'bascule' ? $nouvellesActions[$l['cle']]->getId() : null, 'etat' => $l['etat']];
+                if ($l['etat'] === 'bascule') {
+                    $sia->setAction($nouvellesActions[$l['cle']]);
+                    continue;
+                }
+                if ($fiche->isContratDesactive()) {
+                    continue;
+                }
+                $message = $l['etat'] === 'conflit'
+                    ? sprintf('%s : sur le support « %s », l\'action « %s » se retrouve en double. Une seule ligne a été basculée : supprimez la ligne en trop.', $prefixe, $support, $label)
+                    : sprintf('%s : l\'action « %s » (support « %s ») n\'existe plus. Il faut la remplacer.', $prefixe, $label, $support);
+                $fiche->ajouterAlerteRemplacement('rouge', $r->getId(), $message, $old->getId());
+            }
+            $fichesIds = [];
+            foreach ($plan['fiches'] as $fid => $f) {
+                $fichesIds[$fid] = $f['archivee'] ? 'archivee' : (($f['conflits'] || $f['retirees']) ? 'rouge' : 'orange');
+                if (!$f['archivee'] && $f['bascules'] > 0) {
+                    $f['fiche']->ajouterAlerteRemplacement('orange', $r->getId(), sprintf(
+                        '%s le %s : %d action(s) basculée(s) automatiquement sur le nouveau produit, à vérifier.',
+                        $prefixe, $now->format('d/m/Y'), $f['bascules']
+                    ));
+                }
+            }
+
+            // 7. Désactivation de l'ancien produit, de ses MEO et de ses actions
+            $desMeos = [];
+            $desActions = [];
+            foreach ($ancien->getMeoProduits() as $m) {
+                if ($m->isActif()) {
+                    $m->setActif(false)->setDateDesactivation($now);
+                    $desMeos[] = $m->getId();
+                }
+                foreach ($m->getActions() as $a) {
+                    if ($a->isActif() && !in_array($a, $nouvellesActions, true)) {
+                        $a->setActif(false)->setDateDesactivation($now);
+                        $desActions[] = $a->getId();
+                    }
+                }
+            }
+            $ancien->setActif(false)->setDateDesactivation($now)->setRemplacePar($nouveau);
+
+            // 8. Journal
+            $abandonnees = [];
+            foreach ($plan['meos'] as $pm) {
+                foreach ($pm['actions'] as $pa) {
+                    if (!$pa['gardee']) {
+                        $abandonnees[] = $pa['action']->getId();
+                    }
+                }
+            }
+            $r->setNouveauProduit($nouveau)
+              ->setStatut(RemplacementProduit::VALIDE)
+              ->setDateValidation($now)
+              ->setCorrespondances([
+                  'produit'              => ['ancien' => $ancien->getId(), 'nouveau' => $nouveau->getId()],
+                  'meos'                 => array_map(fn (MeoProduit $m) => $m->getId(), $corrMeo),
+                  'actions'              => array_map(fn (Actions $a) => $a->getId(), $corrActions),
+                  'nouvelles_meos'       => array_values(array_map(fn (MeoProduit $m) => $m->getId(), $nouvellesMeo)),
+                  'nouvelles_actions'    => array_values(array_map(fn (Actions $a) => $a->getId(), $nouvellesActions)),
+                  'actions_abandonnees'  => $abandonnees,
+                  'lignes'               => $lignes,
+                  'fiches'               => $fichesIds,
+                  'desactives'           => ['meos' => $desMeos, 'actions' => $desActions],
+              ]);
+
+            $this->em->flush();
+
+            return $nouveau;
+        });
+    }
+}

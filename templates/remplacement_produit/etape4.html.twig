@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+{% block title %}Remplacer un produit{% endblock %}
+{% block body %}
+    {{ include('remplacement_produit/_entete.html.twig') }}
+    <h2 style="margin-top:0;">Récapitulatif</h2>
+    <div class="rp-chiffres">
+        <div><strong>{{ choix.code }}</strong>{{ choix.nom }}<br><span class="text-sm text-muted">Couleur : {{ choix.couleur ?: '-' }}</span></div>
+        <div><strong>{{ plan.groupesMeo|length }}</strong>mise(s) en œuvre créée(s)<br><span class="text-sm text-muted">{{ plan.meos|length }} désactivée(s)</span></div>
+        <div><strong>{{ plan.groupesActions|length }}</strong>action(s) créée(s)<br><span class="text-sm text-muted">{{ plan.nbActionsAbandonnees }} non reprise(s)</span></div>
+        <div><strong>{{ oranges|length + rouges|length }}</strong>fiche(s) touchée(s)<br><span class="text-sm"><span style="color:#c2410c;">🟠 {{ oranges|length }}</span> · <span style="color:#b91c1c;">🔴 {{ rouges|length }}</span></span></div>
+    </div>
+
+    {% for pm in plan.meos %}
+        {% set m = pm.ancienne %}
+        <div class="rp-bloc {{ pm.choix.mode == 'abandonner' ? 'rp-bloc--off' }}" style="padding:.7rem 1rem;">
+            <div class="rp-bloc__tete">
+                {{ include('remplacement_produit/_meo_mini.html.twig', {v: {code: m.produit.code, couleur: m.produit.couleur, contenant: m.contenant, volume: m.volumeProduit, unite: m.uniteVolume, dosage: m.moyenDosage, temps: m.tempsContact}}) }}
+                <span class="rp-fleche">➜</span>
+                {% if pm.choix.mode == 'abandonner' %}<span>Non reprise ({{ pm.actions|length }} action(s) désactivée(s))</span>
+                {% else %}
+                    {{ include('remplacement_produit/_meo_mini.html.twig', {v: vues[m.id]}) }}
+                    <span>{{ pm.choix.mode == 'modifier' ? '✏️ Modifiée' : '✓ Gardée' }} ·
+                        {{ pm.actions|filter(a => a.gardee)|length }} action(s) recréée(s){% set ab = pm.actions|filter(a => not a.gardee)|length %}{% if ab %}, <span style="color:#b91c1c;">{{ ab }} non reprise(s)</span>{% endif %}</span>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+
+    {% if plan.fusions is not empty %}
+        <div class="rp-avert">
+            <h3>⚠️ À régler après le remplacement : mises en œuvre fusionnées</h3>
+            {% for f in plan.fusions %}
+                <p style="margin:.3rem 0;">Les mises en œuvre {% for m in f.anciennes %}n°{{ m.id }}{{ not loop.last ? ', ' }}{% endfor %} deviennent une seule.
+                {{ f.fiches is empty ? 'Aucune fiche n\'a de ligne en double.' : f.fiches|length ~ ' fiche(s) auront une ligne en double (listées en rouge ci-dessous).' }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if rouges is not empty %}
+        <div class="rp-rouge">
+            <h3 style="margin:0 0 .5rem; font-size:1.05rem;">🔴 {{ rouges|length }} fiche(s) passeront au rouge (à corriger)</h3>
+            <ul style="margin:0; padding-left:1.2rem;">
+                {% for f in rouges %}
+                    <li style="margin-bottom:.4rem;">{{ include('remplacement_produit/_fiche_ligne.html.twig', {fiche: f.fiche}) }}
+                        <ul class="text-sm">
+                            {% for sia in f.retirees %}<li>Action « {{ sia.action.label }} » (support « {{ service.nomSupport(sia) }} ») non reprise : à remplacer.</li>{% endfor %}
+                            {% for sia in f.conflits %}<li>Action « {{ sia.action.label }} » en double sur le support « {{ service.nomSupport(sia) }} » : ligne en trop à supprimer.</li>{% endfor %}
+                        </ul>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if oranges is not empty %}
+        <div class="rp-avert" style="border-width:1px;">
+            <h3>🟠 {{ oranges|length }} fiche(s) passeront à l'orange (à vérifier puis réenregistrer)</h3>
+            <ul style="margin:0; padding-left:1.2rem;">
+                {% for f in oranges %}<li>{{ include('remplacement_produit/_fiche_ligne.html.twig', {fiche: f.fiche}) }} · {{ f.bascules }} action(s) basculée(s)</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    {% if rouges is empty and oranges is empty %}
+        <p class="text-muted">Aucune fiche d'intervention n'utilise les actions de ce produit.</p>
+    {% endif %}
+
+    <p class="text-sm text-muted">En validant : le produit {{ r.ancienLibelle }}, ses mises en œuvre et ses actions seront désactivés (ils restent dans les éléments désactivés, avec « Remplacé par {{ choix.code }} »).</p>
+
+    <div class="rp-pied">
+        <a href="{{ path('app_remplacement_produit_etape', {id: r.id, n: 3}) }}" class="btn btn-secondary">← Actions</a>
+        <form method="post" action="{{ path('app_remplacement_produit_valider', {id: r.id}) }}" onsubmit="return confirm('Valider le remplacement de {{ r.ancienLibelle|e('js') }} par {{ choix.code|e('js') }} ?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('remplacement' ~ r.id) }}">
+            <button class="btn btn-success" style="font-size:1.05rem; padding:.7rem 1.4rem;">✔ Valider le remplacement</button>
+        </form>
+    </div>
+{% endblock %}

@@ -7,10 +7,22 @@
     'support_autre_zone': "Il sera retiré automatiquement en cliquant sur « Mettre a jour ». Ajoutez si besoin le bon support de la zone.",
     'action_desactivee':  "Elle sera retirée automatiquement en cliquant sur « Mettre a jour ». Choisissez si besoin une action de remplacement sur les supports concernés.",
     'vigilance_desactivee': "Elle sera retirée automatiquement en cliquant sur « Mettre a jour ». Choisissez si besoin une autre vigilance.",
+    'remplacement_produit': "Remplacement de produit : sur le support concerné, supprimez la ligne en trop ou choisissez une action de remplacement, puis cliquez sur « Mettre a jour ».",
     'element_supprime':   "Cet élément a déjà été retiré de la fiche. Vérifiez si un remplacement est nécessaire, puis cliquez sur « Mettre a jour ».",
     'contrat_autre_site': "Choisissez un contrat du même site que la zone (ou la bonne zone) dans le formulaire."
 } %}
-{% if incoherences is empty %}
+{% if incoherences is empty and intervention.verifications is not empty %}
+    <div class="rappel-coherence rappel-coherence--orange">
+        <div class="rappel-coherence__titre">
+            <span class="fiche-voyant fiche-voyant--orange" style="cursor:default"></span>
+            <strong>Voyant orange : fiche mise à jour automatiquement, à vérifier</strong>
+        </div>
+        <ul>
+            {% for v in intervention.verifications %}<li>{{ v.message }}</li>{% endfor %}
+        </ul>
+        <p class="rappel-coherence__pied">Vérifiez les supports et les actions (produit, dosage), puis cliquez sur « Mettre a jour » : le voyant repasse au vert.</p>
+    </div>
+{% elseif incoherences is empty %}
     <div class="rappel-coherence rappel-coherence--ok">
         <span class="fiche-voyant fiche-voyant--ok"></span>
         <strong>Fiche cohérente</strong> : le voyant est vert. Pensez simplement à vérifier les supports et les actions avant de mettre à jour.
@@ -35,6 +47,8 @@
 <style>
     .rappel-coherence { border-radius:6px; padding:.9rem 1.2rem; margin-bottom:1.5rem; border:1px solid; }
     .rappel-coherence--ok { background:#eaf7ee; border-color:#9fd8ae; color:#1c5e2c; display:flex; align-items:center; gap:.6rem; }
+    .rappel-coherence--orange { background:#fff7ed; border-color:#fdba74; color:#7c2d12; }
+    .rappel-coherence ul { margin:.3rem 0 .5rem 1.5rem; padding:0; }
     .rappel-coherence--ko { background:#fdecee; border-color:#f1a7b0; color:#7a1420; }
     .rappel-coherence__titre { display:flex; align-items:center; gap:.6rem; margin-bottom:.5rem; }
     .rappel-coherence ol { margin:.3rem 0 .5rem 1.5rem; padding:0; }
