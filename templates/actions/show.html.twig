@@ -35,7 +35,7 @@
     {% macro picto(n) %}{% if n %}{{ asset('PictoNecessairePNG/' ~ (n.typeNecessaire.id == 6 ? '_' : '') ~ n.code ~ '.png') }}{% endif %}{% endmacro %}
     {% macro dessin_meo(meo, couleur, sansProduit) %}
         {% if sansProduit %}
-            <div class="meo-mini-aucun">Pas de produit</div>
+            <div class="meo-mini-aucun">Pas de MEO produit</div>
         {% else %}
             <div class="meo-mini">
                 <div class="meo-mini-col" style="background:{{ couleur }};">
@@ -122,7 +122,7 @@
 
                 <div class="ac-detail" data-detail="produit" hidden>
                     {% if sansProduit %}
-                        <p class="ac-detail-vide">Pas de produit (P.00).</p>
+                        <p class="ac-detail-vide">Pas de MEO produit (P.00).</p>
                     {% else %}
                         <div class="ac-detail-meo">{{ _self.dessin_meo(meo, couleur, sansProduit) }}</div>
                         <div>

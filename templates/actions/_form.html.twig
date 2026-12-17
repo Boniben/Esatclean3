@@ -118,7 +118,7 @@
                                 data-action="action-carte#choisir">
                             <span class="ac-tile-check">✓</span>
                             <span class="ac-tile-meo" data-meo-dessin="{{ meo.id }}"></span>
-                            <span class="ac-tile-nom">{{ meo.produit.nom ?? '—' }}</span>
+                            <span class="ac-tile-nom">{{ (meo.produit.code ?? '') == 'P.00' ? 'Pas de MEO produit' : (meo.produit.nom ?? '—') }}</span>
                             <span class="ac-tile-code">
                                 {{ meo.produit.code ?? '' }}{% if meo.moyenDosage %}.{{ meo.moyenDosage.code }}{% endif %}
                                 {% if meo.contenant %} · {{ meo.contenant.nom }}{% if meo.contenant.volumeEau is not null %} {{ meo.contenant.volumeEau }} {{ meo.contenant.uniteVolumeEau }}{% endif %}{% endif %}

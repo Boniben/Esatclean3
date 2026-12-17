@@ -235,7 +235,7 @@ export default class extends Controller {
     dessinMeo(meo) {
         if (!meo) return '';
         if (!meo.produit || meo.produit.code === 'P.00') {
-            return '<div class="meo-mini-aucun">Pas de produit</div>';
+            return '<div class="meo-mini-aucun">Pas de MEO produit</div>';
         }
         let couleur = '#ffffff';
         const c = (meo.produit.couleur || '').toLowerCase().trim();
