@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Entity\ActionChimique;
 use App\Entity\Actions;
 use App\Entity\Temperature;
 use App\Entity\Fournisseur;
@@ -56,7 +55,6 @@ final class ImpactDesactivationController extends AbstractController
         'temps_contact'    => [TempsContact::class, 'app_temps_contact', 'le temps de contact'],
         'element_securite' => [ElementSecurite::class, 'app_element_securite', 'l\'élément de sécurité'],
         'redacteur'        => [Redacteur::class, 'app_redacteur', 'le rédacteur'],
-        'action_chimique'  => [ActionChimique::class, 'app_action_chimique', 'l\'action chimique'],
         'temperature'      => [Temperature::class, 'app_temperature', 'la température'],
         'fournisseur'      => [Fournisseur::class, 'app_fournisseur', 'le fournisseur'],
         'surface_application' => [SurfaceApplication::class, 'app_surface_application', 'la surface d\'application préférentielle'],

@@ -2,11 +2,12 @@
 
 namespace App\Form;
 
-use App\Entity\ActionChimique;
+use App\Entity\Necessaire;
 use App\Entity\Fournisseur;
 use App\Entity\SurfaceApplication;
 use App\Entity\Produit;
 use App\Entity\Temperature;
+use App\Repository\NecessaireRepository;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -24,6 +25,10 @@ use Symfony\Component\Validator\Constraints\File;
 
 class ProduitType extends AbstractType
 {
+    public function __construct(private NecessaireRepository $necessaires)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -84,16 +89,16 @@ class ProduitType extends AbstractType
                 'label' => 'Retirer la photo',
             ])
             // Seules les données actives sont proposées (comme partout ailleurs).
+            // Actions chimiques = tâches (nécessaires) cochées « action chimique », actives.
             ->add('actionsChimiques', EntityType::class, [
-                'class' => ActionChimique::class,
+                'class' => Necessaire::class,
                 'label' => 'Actions chimiques',
                 'multiple' => true,
                 'expanded' => true,
                 'required' => false,
                 'by_reference' => false,
                 'choice_label' => 'nom',
-                'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('a')
-                    ->andWhere('a.actif = true')->orderBy('a.nom', 'ASC'),
+                'choices' => $this->necessaires->findActionsChimiquesActives(),
             ])
             ->add('temperatures', EntityType::class, [
                 'class' => Temperature::class,

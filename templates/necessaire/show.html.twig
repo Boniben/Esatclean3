@@ -21,6 +21,12 @@
                 <th>Type</th>
                 <td>{{ necessaire.typeNecessaire ? necessaire.typeNecessaire.nom : '' }}</td>
             </tr>
+            {% if necessaire.tache %}
+            <tr>
+                <th>Action chimique</th>
+                <td>{{ necessaire.actionChimique ? '🧪 Oui (sélectionnable dans les produits)' : 'Non' }}</td>
+            </tr>
+            {% endif %}
             <tr>
                 <th>Picto</th>
                 <td>

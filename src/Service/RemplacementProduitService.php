@@ -12,7 +12,7 @@ use App\Entity\RemplacementProduit;
 use App\Entity\SuppInterActions;
 use App\Entity\TempsContact;
 use App\Entity\UniteVolume;
-use App\Repository\ActionChimiqueRepository;
+use App\Repository\NecessaireRepository;
 use App\Repository\FournisseurRepository;
 use App\Repository\SurfaceApplicationRepository;
 use App\Repository\ProduitRepository;
@@ -46,7 +46,7 @@ class RemplacementProduitService
     public function __construct(
         private EntityManagerInterface $em,
         private ProduitRepository $produits,
-        private ActionChimiqueRepository $actionsChimiques,
+        private NecessaireRepository $necessaires,
         private TemperatureRepository $temperatures,
         private FournisseurRepository $fournisseurs,
         private SurfaceApplicationRepository $surfaces,
@@ -334,8 +334,10 @@ class RemplacementProduitService
                 ->setPrecisionsUtilisation($choix['precisionsUtilisation'] ?? null)
                 ->setSurfaceApplication(!empty($choix['surfaceApplication']) ? $this->surfaces->findOneBy(['id' => $choix['surfaceApplication'], 'actif' => true]) : null)
                 ->setActif(true);
-            foreach ($this->actionsChimiques->findBy(['id' => $choix['actionsChimiques'] ?? [], 'actif' => true]) as $ac) {
-                $nouveau->addActionChimique($ac);
+            foreach ($this->necessaires->findActionsChimiquesActives() as $ac) {
+                if (in_array($ac->getId(), $choix['actionsChimiques'] ?? [], true)) {
+                    $nouveau->addActionChimique($ac);
+                }
             }
             foreach ($this->temperatures->findBy(['id' => $choix['temperatures'] ?? [], 'actif' => true]) as $t) {
                 $nouveau->addTemperature($t);

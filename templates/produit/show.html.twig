@@ -69,11 +69,11 @@
             <tr>
                 <th>Actions chimiques</th>
                 <td>
-                    {% set liste = produit.actionsChimiques.toArray|filter(a => a.actif) %}
+                    {% set liste = produit.actionsChimiques.toArray|filter(a => a.actif and a.actionChimique) %}
                     {% if liste|length %}
                         <div class="ps-pictos">
                         {% for a in liste %}
-                            <span class="ps-picto"><img src="{{ asset('PictoActionChimiquePNG/' ~ (a.picto ?: a.id ~ '.png')) }}" alt="" onerror="this.style.opacity='0.2'">{{ a.nom }}</span>
+                            <span class="ps-picto"><img src="{{ asset('PictoNecessairePNG/' ~ a.pictoFichier) }}" alt="" onerror="this.style.opacity='0.2'">{{ a.nom }}</span>
                         {% endfor %}
                         </div>
                     {% else %}—{% endif %}

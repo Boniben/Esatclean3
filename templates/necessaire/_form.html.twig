@@ -76,6 +76,15 @@
         {{ form_errors(form.nom) }}
     </div>
 
+    {# ── Action chimique : uniquement pour une tâche ── #}
+    <div class="form-group" id="bloc-action-chimique" style="display:none;">
+        <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; cursor:pointer;">
+            {{ form_widget(form.actionChimique, {'attr': {'style': 'width:auto; margin:0;'}}) }}
+            🧪 Action chimique
+        </label>
+        <p class="text-muted text-sm" style="margin:4px 0 0;">Cochée, cette tâche pourra être choisie comme action chimique d'un produit.</p>
+    </div>
+
     {# ── Upload picto (les supports n'ont pas de picto) ── #}
     <p class="text-muted text-sm nf-masque" data-necessaire-form-target="sansPicto">Les supports n'ont pas de picto.</p>
     <div class="form-group" data-necessaire-form-target="picto">
@@ -128,6 +137,25 @@
     </div>
 </div>
 {{ form_end(form) }}
+
+<script>
+// La case « Action chimique » n'apparaît que lorsque le type choisi est Tâche.
+(function () {
+    const bloc = document.getElementById('bloc-action-chimique');
+    if (!bloc) { return; }
+    const radios = document.querySelectorAll('input[name="{{ form.type_necessaire.vars.full_name }}"]');
+    const estTache = (r) => {
+        const texte = (r.closest('label')?.querySelector('.nf-type-nom')?.textContent || '').trim().toLowerCase();
+        return ['tâche', 'tache', 'tâches', 'taches'].includes(texte);
+    };
+    const maj = () => {
+        const choisi = [...radios].find(r => r.checked);
+        bloc.style.display = choisi && estTache(choisi) ? '' : 'none';
+    };
+    radios.forEach(r => r.addEventListener('change', maj));
+    maj();
+})();
+</script>
 
 <script>
 function previewPicto(input) {

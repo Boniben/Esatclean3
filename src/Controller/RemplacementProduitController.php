@@ -13,7 +13,7 @@ use App\Repository\RemplacementProduitRepository;
 use App\Service\RemplacementProduitService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use App\Repository\ActionChimiqueRepository;
+use App\Repository\NecessaireRepository;
 use App\Repository\FournisseurRepository;
 use App\Repository\SurfaceApplicationRepository;
 use App\Repository\TemperatureRepository;
@@ -72,7 +72,7 @@ final class RemplacementProduitController extends AbstractController
     }
 
     #[Route('/{id}/etape/{n}', name: 'app_remplacement_produit_etape', methods: ['GET', 'POST'], requirements: ['id' => '\d+', 'n' => '[1-4]'])]
-    public function etape(RemplacementProduit $r, int $n, Request $request, ActionChimiqueRepository $actionsChimiques, TemperatureRepository $temperatures, FournisseurRepository $fournisseurs, SurfaceApplicationRepository $surfaces): Response
+    public function etape(RemplacementProduit $r, int $n, Request $request, NecessaireRepository $necessaires, TemperatureRepository $temperatures, FournisseurRepository $fournisseurs, SurfaceApplicationRepository $surfaces): Response
     {
         if (!$r->isBrouillon()) {
             return $this->redirectToRoute('app_remplacement_produit_show', ['id' => $r->getId()]);
@@ -203,7 +203,7 @@ final class RemplacementProduitController extends AbstractController
             'rouges'   => $this->service->fichesRouges($plan),
             'oranges'  => $this->service->fichesOranges($plan),
             'service'  => $this->service,
-            'actionsChimiques' => $n === 1 || $n === 4 ? $actionsChimiques->findAllActif() : [],
+            'actionsChimiques' => $n === 1 || $n === 4 ? $necessaires->findActionsChimiquesActives() : [],
             'temperatures'     => $n === 1 || $n === 4 ? $temperatures->findAllActif() : [],
             'fournisseurs'     => $n === 1 || $n === 4 ? $fournisseurs->findAllActif() : [],
             'surfaces'         => $n === 1 || $n === 4 ? $surfaces->findAllActif() : [],
