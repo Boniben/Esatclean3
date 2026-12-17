@@ -96,11 +96,15 @@
                 <th>MEO produit</th>
                 <td>
                     {% set meos = produit.meoProduits.toArray|filter(m => m.actif) %}
+                    <div style="display:flex; flex-wrap:wrap; gap:12px;">
                     {% for m in meos %}
-                        {{ not loop.first ? ", " }}<a href="{{ path('app_meo_produit_show', {id: m.id}) }}">MEO n°{{ m.id }}</a>
+                        <a href="{{ path('app_meo_produit_show', {id: m.id}) }}" title="Consulter cette MEO produit" style="display:block; text-decoration:none; color:inherit; border-radius:6px; transition:box-shadow .12s, transform .12s;" onmouseover="this.style.boxShadow='0 0 0 3px #3d5a80'; this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow=''; this.style.transform=''">
+                            {{ include('meo_produit/_picto.html.twig', {meo_produit: m}) }}
+                        </a>
                     {% else %}
                         <span class="text-muted">Aucune MEO produit active</span>
                     {% endfor %}
+                    </div>
                     {% if is_granted('ROLE_ADMIN') and produit.actif %}
                         <div style="margin-top:8px;">
                             <a href="{{ path('app_meo_produit_new', {produit: produit.id}) }}" class="btn btn-success btn-sm">+ Ajouter {{ meos|length ? 'une autre' : 'une' }} MEO produit</a>
