@@ -6,7 +6,6 @@ use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Client;
 use App\Form\ClientType;
 use App\Repository\ClientRepository;
-use App\Repository\SitesClientRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,12 +21,10 @@ final class ClientController extends AbstractController
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_client_index', methods: ['GET'])]
-    public function index(ClientRepository $clientRepository, SitesClientRepository $sitesClientRepository): Response
+    public function index(ClientRepository $clientRepository): Response
     {
         return $this->render('client/index.html.twig', [
-            'clients'         => $clientRepository->findAllActif(),
-            'nbInactifs'      => count($clientRepository->findAllInactif()),
-            'nbSitesInactifs' => $sitesClientRepository->count(['actif' => false]),
+            'clients' => $clientRepository->findAllActif(),
         ]);
     }
 

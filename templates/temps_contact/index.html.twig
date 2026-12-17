@@ -7,7 +7,7 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <h1>Temps de contact</h1>
         <div style="display:flex; gap:8px;">
-            <a href="{{ path('app_temps_contact_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;font-size:16px;padding:10px 20px;">Éléments désactivés</a>
+            {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_temps_contact_inactif', libelle: 'Liste des temps de contact désactivés'}) }}
             {% if is_granted('ROLE_ADMIN') %}
             <a href="{{ path('app_temps_contact_new') }}" class="btn btn-success">+ Ajouter un temps de contact</a>
             {% endif %}

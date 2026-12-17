@@ -12,7 +12,7 @@
             Les initiales qui signent les fiches d'intervention. Un rédacteur se relie à un compte dans « Créateurs de fiches &amp; accès ».
         </p>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
-            <a href="{{ path('app_redacteur_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;font-size:16px;padding:10px 20px;">Éléments désactivés</a>
+            {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_redacteur_inactif', libelle: 'Liste des rédacteurs désactivés'}) }}
         {% if is_granted('ROLE_ADMIN') %}
                 <a href="{{ path('app_user_index') }}" class="btn btn-secondary" style="font-size: 16px; padding: 10px 20px;">🔑 Gérer les accès</a>
                 <a href="{{ path('app_redacteur_new') }}" class="btn btn-success">+ Ajouter un rédacteur</a>

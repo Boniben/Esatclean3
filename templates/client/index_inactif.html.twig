@@ -2,11 +2,11 @@
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
-{% block title %}Clients désactivés{% endblock %}
+{% block title %}Liste des clients désactivés{% endblock %}
 
 {% block body %}
 	<div class="page-header">
-		<h1>Clients désactivés</h1>
+		<h1>Liste des clients désactivés</h1>
 	</div>
 
 	<form method="post" action="{{ path('app_client_bulk_reactivate') }}" id="bulk-reactivate-form">
@@ -16,7 +16,7 @@
 			<button type="submit" class="btn btn-success" id="bulk-reactivate-btn" disabled>
 				✓ Réactiver la sélection (<span id="bulk-count">0</span>)
 			</button>
-			<a href="{{ path('app_client_index') }}" class="btn btn-primary">← Retour aux clients</a>
+			<a href="{{ path('app_client_index') }}" class="btn btn-primary">← Retour aux clients actifs</a>
 			<span class="text-muted text-sm">Cochez les lignes à réactiver puis cliquez sur le bouton. Les contrats désactivés en même temps que le client sont réactivés avec lui.</span>
 		</div>
 
