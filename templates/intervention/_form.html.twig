@@ -127,6 +127,18 @@
             </div>
 
             <div class="form-bloc-row">
+                <label>📑 Sommaire du contrat</label>
+                <p class="text-muted text-sm" style="margin:0 0 .4rem;">Ce qui s'affiche pour cette fiche dans le sommaire du contrat (aussi modifiable depuis le sommaire).</p>
+                {{ form_label(form.sommaireComplement) }}
+                {{ form_widget(form.sommaireComplement, {'attr': {'style': 'width:100%; max-width:420px;'}}) }}
+                <p class="text-muted text-sm" style="margin:.2rem 0 .5rem;">Utile quand la zone a plusieurs fiches (sinon « (fiche 2) » s'affiche).</p>
+                {{ form_label(form.sommaireDetail) }}
+                {{ form_widget(form.sommaireDetail, {'attr': {'style': 'width:100%; max-width:620px;'}}) }}
+                {{ form_errors(form.sommaireComplement) }}
+                {{ form_errors(form.sommaireDetail) }}
+            </div>
+
+            <div class="form-bloc-row">
                 <label>Plages horaires de travail</label>
                 <table class="plage-table">
                     <thead>
