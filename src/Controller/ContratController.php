@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Contrat;
+use App\Entity\Intervention;
 use App\Entity\SitesClient;
 use App\Form\ContratType;
 use App\Repository\ClientRepository;
@@ -80,6 +81,109 @@ final class ContratController extends AbstractController
             'contrat' => $contrat,
         ]);
     }
+    /**
+     * Sommaire imprimable du contrat (feuilles A4) : A) à D) fixes, E) une ligne par fiche
+     * d'intervention du contrat (zones qui en ont au moins une), F) et G) fixes.
+     * Lecture/impression ouvertes à tous, comme les fiches.
+     */
+    #[Route('/{id}/sommaire', name: 'app_contrat_sommaire', methods: ['GET'])]
+    public function sommaire(Contrat $contrat): Response
+    {
+        $points = [];
+        $zones  = $contrat->getSitesClient()->getZonesClients()->toArray();
+        usort($zones, fn ($a, $b) => $a->getId() <=> $b->getId());
+        foreach ($zones as $zone) {
+            $fiches = $zone->getInterventions()
+                ->filter(fn (Intervention $i) => $i->getContrat() && $i->getContrat()->getId() === $contrat->getId())
+                ->toArray();
+            usort($fiches, fn ($a, $b) => $a->getId() <=> $b->getId());
+            foreach ($fiches as $rang => $fiche) {
+                $points[] = [
+                    'type'         => 'point',
+                    'num'          => count($points) + 1,
+                    'zone'         => $zone,
+                    'intervention' => $fiche,
+                    'rang'         => $rang + 1,
+                    'nbFichesZone' => count($fiches),
+                ];
+            }
+        }
+
+        return $this->render('contrat/sommaire.html.twig', [
+            'contrat' => $contrat,
+            'pages'   => $this->paginerSommaire($points),
+            'nbPoints' => count($points),
+        ]);
+    }
+
+    /**
+     * Répartit le sommaire en feuilles A4. Hauteurs en px d'écran (feuille 980 × 1386,
+     * cadre utile ≈ 1110 px sous le cartouche) ; un point et son détail ne sont jamais coupés.
+     */
+    private function paginerSommaire(array $points): array
+    {
+        $titres = [
+            'A' => 'SUIVI DES PRESTATIONS',
+            'B' => 'PLAN DU SITE',
+            'C' => 'FICHE DES BONNES PRATIQUES',
+            'D' => 'ORGANISATION DE LA PRESTATION',
+            'E' => 'LISTE DES INTERVENTIONS PAR ZONE',
+            'F' => 'VALIDATION CLIENT DE RÉALISATION DE PRESTATION',
+            'G' => 'ARCHIVES DES DOCUMENTS DE SUIVI DES PRESTATIONS',
+        ];
+        $section = fn (string $l, bool $suite = false) => ['type' => 'section', 'lettre' => $l, 'titre' => $titres[$l], 'suite' => $suite, 'h' => 46];
+
+        $elements = [$section('A'), $section('B'), $section('C'), $section('D'), $section('E')];
+        foreach ($points as $p) {
+            $p['h'] = 38 + 22 * count($p['intervention']->getSommaireLignes());
+            $elements[] = $p;
+        }
+        if (!$points) {
+            $elements[] = ['type' => 'vide', 'h' => 38];
+        }
+        // F et G restent ensemble.
+        $elements[] = ['type' => 'fin', 'sections' => [$section('F'), $section('G')], 'h' => 2 * 46 + 16];
+
+        $budget = 1150;   // hauteur utile du cadre d'une feuille
+        $suite  = 34;     // mention « suite page suivante »
+        $pages  = [[]];
+        $reste  = $budget;
+        foreach ($elements as $el) {
+            if ($el['h'] > $reste - $suite && $pages[count($pages) - 1]) {
+                $pages[count($pages) - 1][] = ['type' => 'suite'];
+                $pages[] = [];
+                $reste   = $budget;
+                if ($el['type'] === 'point') {
+                    $entete = $section('E', true);
+                    $pages[count($pages) - 1][] = $entete;
+                    $reste -= $entete['h'];
+                }
+            }
+            $pages[count($pages) - 1][] = $el;
+            $reste -= $el['h'];
+        }
+
+        return $pages;
+    }
+
+    /** Enregistre le complément et le détail d'une fiche dans le sommaire (depuis la page du sommaire). */
+    #[Route('/{id}/sommaire/fiche/{intervention}', name: 'app_contrat_sommaire_detail', methods: ['POST'])]
+    #[IsGranted('ROLE_MONITEUR')]
+    public function sommaireDetail(Request $request, Contrat $contrat, Intervention $intervention, EntityManagerInterface $entityManager): Response
+    {
+        if ($intervention->getContrat()?->getId() !== $contrat->getId()) {
+            throw $this->createNotFoundException();
+        }
+        if ($this->isCsrfTokenValid('sommaire'.$intervention->getId(), $request->getPayload()->getString('_token'))) {
+            $intervention->setSommaireComplement($request->getPayload()->getString('complement'));
+            $intervention->setSommaireDetail($request->getPayload()->getString('detail'));
+            $entityManager->flush();
+            $this->addFlash('success', 'Sommaire mis à jour.');
+        }
+
+        return $this->redirectToRoute('app_contrat_sommaire', ['id' => $contrat->getId(), '_fragment' => 'fiche-'.$intervention->getId()], Response::HTTP_SEE_OTHER);
+    }
+
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_contrat_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Contrat $contrat, EntityManagerInterface $entityManager): Response

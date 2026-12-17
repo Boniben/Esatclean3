@@ -1,0 +1,198 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Sommaire — {{ contrat.sitesClient.nom }}{% endblock %}
+
+{% block body %}
+<style>
+/* ============================================================
+   SOMMAIRE DU CONTRAT — feuilles A4 (même géométrie que la fiche d'intervention :
+   980 × 1386 px à l'écran, zoom 0.78 à l'impression). Pas de <table> : la règle
+   « mobile » de base.html.twig (max-width 768px), qui se déclenche aussi à
+   l'impression, ne touche donc pas cette page.
+   ============================================================ */
+.som-wrap { width: 980px; margin: 0 auto 10px; font-family: Calibri, Arial, sans-serif; color: #111; }
+.som-page {
+    position: relative;
+    width: 980px; height: 1386px;
+    padding: 34px 40px 64px;
+    margin: 0 auto 24px;
+    background: #fff;
+    border: 1px solid #999;
+    box-shadow: 0 2px 10px rgba(0,0,0,.18);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/* ---- Cartouche (répété en entier sur chaque feuille) ---- */
+.som-cartouche { display: flex; height: 118px; border: 2px solid #000; margin-bottom: 22px; }
+.som-photo { width: 190px; flex: none; border-right: 2px solid #000; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fff; }
+.som-photo img { width: 100%; height: 100%; object-fit: cover; }
+.som-photo span { color: #bbb; font-style: italic; font-size: 12px; }
+.som-titre-bloc { flex: 1; background: #9DC3E6; display: flex; flex-direction: column; }
+.som-titre { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 800; letter-spacing: .5px; }
+.som-site { display: flex; justify-content: flex-end; align-items: stretch; height: 34px; }
+.som-site-lbl { font-weight: 700; font-size: 17px; padding: 0 12px; display: flex; align-items: center; }
+.som-site-val { min-width: 290px; max-width: 470px; background: #FFC000; border-left: 2px solid #000; border-top: 2px solid #000;
+    font-weight: 700; font-size: 16px; text-transform: uppercase; padding: 0 14px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.1; }
+.som-ref { display: flex; justify-content: space-between; font-size: 12px; color: #444; margin: -16px 2px 10px; }
+
+/* ---- Cadre des rubriques ---- */
+.som-cadre { border: 2px solid #000; }
+.som-section { height: 46px; display: flex; flex-direction: column; }
+.som-section-ligne { height: 30px; display: flex; align-items: center; border-bottom: 2px solid #000; font-size: 17px; font-weight: 700; }
+.som-section-ligne .lettre { width: 120px; padding-left: 8px; font-style: italic; text-decoration: underline; }
+.som-section-ligne .suite { font-weight: 400; font-style: italic; font-size: 14px; margin-left: 8px; color: #444; }
+.som-section-vide { flex: 1; border-bottom: 2px solid #000; }
+.som-section--e .som-section-vide { border-bottom: none; }
+
+/* ---- Points de la rubrique E ---- */
+.som-point { padding: 4px 10px 4px 150px; }
+.som-point-ligne { height: 30px; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; font-style: italic; }
+.som-point-num { min-width: 34px; text-align: right; }
+.som-point-picto { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; }
+.som-point-picto img { max-width: 30px; max-height: 30px; object-fit: contain; }
+.som-point-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.som-point-complement { font-weight: 700; }
+.som-point-detail { margin: 0 0 2px 84px; padding: 0; list-style: none; }
+.som-point-detail li { height: 22px; line-height: 22px; font-size: 13.5px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.som-point-detail li::before { content: "– "; }
+.som-vide { padding: 8px 150px; font-style: italic; color: #666; height: 38px; }
+.som-fin { border-top: 2px solid #000; margin-top: 16px; }
+.som-fin .som-section:last-child .som-section-vide { border-bottom: none; }
+.som-suite { text-align: right; font-style: italic; font-size: 13px; padding: 8px 12px; border-top: 1px dashed #888; }
+
+.som-pied { position: absolute; left: 40px; right: 40px; bottom: 26px; display: flex; justify-content: space-between; font-size: 12px; color: #555; }
+
+/* ---- Écran uniquement : barre d'outils et édition du détail ---- */
+.som-barre { max-width: 980px; margin: 0 auto 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.som-edit { margin-left: auto; border: 1px solid #c9d6e6; background: #f4f8fc; border-radius: 6px; font-size: 12px; padding: 2px 8px; cursor: pointer; font-style: normal; font-weight: 600; color: #3d5a80; }
+.som-edit:hover { background: #e3edf8; }
+dialog.som-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; border: none; border-radius: 10px; padding: 0; width: 560px; max-width: 95vw; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+dialog.som-dialog::backdrop { background: rgba(0,0,0,.35); }
+.som-dialog form { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.som-dialog h3 { margin: 0; font-size: 17px; }
+.som-dialog label { font-weight: 600; font-size: 13px; }
+.som-dialog input, .som-dialog textarea { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #bbb; border-radius: 6px; box-sizing: border-box; }
+.som-dialog textarea { min-height: 130px; }
+.som-dialog .aide { font-size: 12px; color: #666; margin: -6px 0 0; }
+
+@media print {
+    @page { size: A4 portrait; margin: 0; }
+    .app-header, .app-footer, .no-print, .som-barre, .som-edit, .flash, .alert { display: none !important; }
+    html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+    .app-shell, .app-main, .app-main > .container { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: 100% !important; }
+    .som-wrap { zoom: 0.78; margin: 0 auto !important; }
+    .som-page { border: none !important; box-shadow: none !important; margin: 0 auto !important; height: 1380px !important; page-break-after: always; break-after: page; }
+    .som-page:last-child { page-break-after: auto; break-after: auto; }
+    *, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
+</style>
+
+{% set site   = contrat.sitesClient %}
+{% set client = site.client %}
+{% set peutEditer = app.user and is_granted('ROLE_MONITEUR') %}
+
+<div class="som-barre">
+    <a href="{{ path('app_contrat_show', {'id': contrat.id}) }}" class="btn btn-secondary">← Retour au contrat</a>
+    <span class="text-muted text-sm">{{ nbPoints }} fiche{{ nbPoints > 1 ? 's' }} · {{ pages|length }} page{{ pages|length > 1 ? 's' }}</span>
+    <button type="button" class="btn-print btn btn-primary" onclick="window.print()">🖨️ Imprimer le sommaire</button>
+</div>
+
+<div class="som-wrap">
+{% for page in pages %}
+    <div class="som-page">
+        {# ---- Cartouche complet ---- #}
+        <div class="som-cartouche">
+            <div class="som-photo">
+                {% if client.picto %}
+                    <img src="{{ asset('PictoClientsPNG/' ~ client.picto) }}" alt="{{ client.nom }}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'Photo'}))">
+                {% else %}
+                    <span>Photo</span>
+                {% endif %}
+            </div>
+            <div class="som-titre-bloc">
+                <div class="som-titre">Sommaire</div>
+                <div class="som-site">
+                    <div class="som-site-lbl">Site client :</div>
+                    <div class="som-site-val">{{ site.nom }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="som-ref">
+            <span>Contrat n° {{ contrat.numero }}</span>
+            <span>Mis à jour le {{ 'now'|date('d/m/Y') }}</span>
+        </div>
+
+        <div class="som-cadre">
+        {% for el in page %}
+            {% if el.type == 'section' %}
+                <div class="som-section{{ el.lettre == 'E' ? ' som-section--e' }}">
+                    <div class="som-section-ligne"><span class="lettre">{{ el.lettre }})</span>{{ el.titre }}{% if el.suite %}<span class="suite">(suite)</span>{% endif %}</div>
+                    <div class="som-section-vide"></div>
+                </div>
+            {% elseif el.type == 'point' %}
+                {% set fiche = el.intervention %}
+                {% set tz = el.zone.typeZone %}
+                <div class="som-point" id="fiche-{{ fiche.id }}">
+                    <div class="som-point-ligne">
+                        <span class="som-point-num">{{ el.num }})</span>
+                        <span class="som-point-picto">
+                            {% if tz %}<img src="{{ asset('PictoTypeZonePNG/' ~ (tz.picto ?: tz.id ~ '.png')) }}" alt="{{ tz.nom }}" title="{{ tz.nom }}" onerror="this.style.display='none'">{% endif %}
+                        </span>
+                        <span class="som-point-nom">{{ el.zone.nom }}{% if fiche.sommaireComplement %} <span class="som-point-complement">{{ fiche.sommaireComplement }}</span>{% elseif el.nbFichesZone > 1 %} <span class="som-point-complement">(fiche {{ el.rang }})</span>{% endif %}</span>
+                        {% if peutEditer %}
+                            <button type="button" class="som-edit no-print" onclick="document.getElementById('dlg-{{ fiche.id }}').showModal()" title="Ajouter un complément ou un détail sous ce point">✏️ Détail</button>
+                        {% endif %}
+                    </div>
+                    {% if fiche.sommaireLignes|length %}
+                        <ul class="som-point-detail">
+                            {% for ligne in fiche.sommaireLignes %}<li>{{ ligne }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% elseif el.type == 'vide' %}
+                <div class="som-vide">Aucune fiche d'intervention pour ce contrat.</div>
+            {% elseif el.type == 'fin' %}
+                <div class="som-fin">
+                {% for s in el.sections %}
+                    <div class="som-section">
+                        <div class="som-section-ligne"><span class="lettre">{{ s.lettre }})</span>{{ s.titre }}</div>
+                        <div class="som-section-vide"></div>
+                    </div>
+                {% endfor %}
+                </div>
+            {% elseif el.type == 'suite' %}
+                <div class="som-suite">Suite page {{ loop.parent.loop.index + 1 }} ➜</div>
+            {% endif %}
+        {% endfor %}
+        </div>
+
+        <div class="som-pied">
+            <span>{{ client.nom }} — Contrat {{ contrat.numero }}</span>
+            <span>Page {{ loop.index }} / {{ pages|length }}</span>
+        </div>
+    </div>
+{% endfor %}
+</div>
+
+{% if peutEditer %}
+    {% for page in pages %}{% for el in page|filter(e => e.type == 'point') %}
+        {% set fiche = el.intervention %}
+        <dialog class="som-dialog no-print" id="dlg-{{ fiche.id }}">
+            <form method="post" action="{{ path('app_contrat_sommaire_detail', {'id': contrat.id, 'intervention': fiche.id}) }}">
+                <h3>{{ el.num }}) {{ el.zone.nom }}</h3>
+                <label for="cpl-{{ fiche.id }}">Complément après le nom de la zone</label>
+                <input type="text" id="cpl-{{ fiche.id }}" name="complement" maxlength="120" value="{{ fiche.sommaireComplement }}" placeholder="ex. Monobrosse">
+                <p class="aide">Utile quand une zone a plusieurs fiches (sinon « (fiche 2) » s'affiche).</p>
+                <label for="det-{{ fiche.id }}">Détail, une ligne par ligne</label>
+                <textarea id="det-{{ fiche.id }}" name="detail" placeholder="ex. Lavabos et miroirs&#10;Sols carrelés">{{ fiche.sommaireDetail }}</textarea>
+                <input type="hidden" name="_token" value="{{ csrf_token('sommaire' ~ fiche.id) }}">
+                <div class="btn-group" style="justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </dialog>
+    {% endfor %}{% endfor %}
+{% endif %}
+{% endblock %}

@@ -76,6 +76,17 @@ class Intervention
     private ?Contrat $contrat = null;
 
     /**
+     * Sommaire du contrat : complément ajouté au nom de la zone (ex. « Monobrosse »),
+     * utile pour distinguer plusieurs fiches d'une même zone.
+     */
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $sommaireComplement = null;
+
+    /** Sommaire du contrat : détail affiché sous le point, une ligne par ligne de texte. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $sommaireDetail = null;
+
+    /**
      * @var Collection<int, Plage>
      */
     #[ORM\OneToMany(targetEntity: Plage::class, mappedBy: 'intervention', cascade: ['remove'])]
@@ -561,5 +572,41 @@ class Intervention
         }
 
         return $out;
+    }
+
+    public function getSommaireComplement(): ?string
+    {
+        return $this->sommaireComplement;
+    }
+
+    public function setSommaireComplement(?string $complement): static
+    {
+        $complement = $complement !== null ? trim($complement) : null;
+        $this->sommaireComplement = $complement === '' ? null : $complement;
+
+        return $this;
+    }
+
+    public function getSommaireDetail(): ?string
+    {
+        return $this->sommaireDetail;
+    }
+
+    public function setSommaireDetail(?string $detail): static
+    {
+        $detail = $detail !== null ? trim(str_replace("\r\n", "\n", $detail)) : null;
+        $this->sommaireDetail = $detail === '' ? null : $detail;
+
+        return $this;
+    }
+
+    /** @return string[] lignes non vides du détail */
+    public function getSommaireLignes(): array
+    {
+        if (!$this->sommaireDetail) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map('trim', explode("\n", $this->sommaireDetail)), fn ($l) => $l !== ''));
     }
 }
