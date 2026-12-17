@@ -228,7 +228,11 @@
             </div>
         </div>
         <div class="admin-cat-links">
-            <a href="{{ path('app_necessaire_index') }}" class="admin-link">🧹 Nécessaires</a>
+            {% set icones = {'materiel': '🧹', 'reutilisable': '♻️', 'accessoire': '🧤', 'tache': '✋', 'support': '🪟', 'consommable': '🧻'} %}
+            {% for t in typesNecessaire|default([]) %}
+                {% set cle = t.nom|lower|replace({'é': 'e', 'è': 'e', 'ê': 'e', 'â': 'a'}) %}
+                <a href="{{ path('app_necessaire_index', {type: t.id}) }}" class="admin-link">{{ icones[cle] ?? '🧰' }} {{ t.nom }}</a>
+            {% endfor %}
             <a href="{{ path('app_actions_index') }}" class="admin-link">⚙️ Actions</a>
         </div>
     </div>
