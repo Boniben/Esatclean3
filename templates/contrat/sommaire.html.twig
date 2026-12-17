@@ -112,12 +112,6 @@ dialog.som-dialog::backdrop { background: rgba(0,0,0,.35); }
         🔴 <strong>Sommaire à réimprimer</strong>{{ contrat.sommaireModifieLe ? ' (modifié le ' ~ contrat.sommaireModifieLe|date('d/m/Y') ~ ')' }} :
         {{ contrat.sommaireRaisons|join(' · ') }}
     </div>
-    {% if peutEditer %}
-    <form method="post" action="{{ path('app_contrat_sommaire_reimprime', {'id': contrat.id}) }}">
-        <input type="hidden" name="_token" value="{{ csrf_token('sommaire_reimprime' ~ contrat.id) }}">
-        <button class="btn btn-success btn-sm" title="Éteindre le voyant rouge une fois le sommaire imprimé">✅ C'est réimprimé</button>
-    </form>
-    {% endif %}
 </div>
 {% endif %}
 
