@@ -18,7 +18,7 @@
         <p class="text-muted text-sm">{{ contrat.sitesClient.client.nom }} — {{ contrat.sitesClient.nom }} · Contrat {{ contrat.numero }}</p>
     </div>
     <div class="btn-group">
-        <a href="{{ path('app_sommaire_admin') }}#contrats" class="btn btn-secondary">← Sommaires</a>
+        <a href="{{ path('app_sommaire_lignes') }}" class="btn btn-secondary">← Lignes des sommaires</a>
         <a href="{{ path('app_contrat_sommaire', {'id': contrat.id}) }}" class="btn btn-secondary">👁️ Voir le sommaire</a>
     </div>
 </div>

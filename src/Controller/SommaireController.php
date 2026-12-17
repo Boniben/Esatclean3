@@ -29,21 +29,44 @@ final class SommaireController extends AbstractController
     ) {
     }
 
+    /** Rubriques fixes communes à tous les sommaires. */
     #[Route('', name: 'app_sommaire_admin', methods: ['GET'])]
     public function index(): Response
     {
-        $avecFiches = array_filter(
+        return $this->render('sommaire/index.html.twig', [
+            'rubriques' => $this->rubriques->findOrdonnees(),
+        ]);
+    }
+
+    /** Sommaires à réimprimer (voyant rouge). */
+    #[Route('/reimpression', name: 'app_sommaire_reimpression', methods: ['GET'])]
+    public function reimpression(): Response
+    {
+        return $this->render('sommaire/reimpression.html.twig', [
+            'aReimprimer' => array_values(array_filter($this->contratsAvecFiches(), fn (Contrat $c) => $c->isSommaireAReimprimer())),
+        ]);
+    }
+
+    /** Liste des contrats pour modifier les lignes de leur sommaire. */
+    #[Route('/lignes', name: 'app_sommaire_lignes', methods: ['GET'])]
+    public function lignes(): Response
+    {
+        return $this->render('sommaire/lignes.html.twig', [
+            'contrats' => $this->contratsAvecFiches(),
+        ]);
+    }
+
+    /** @return Contrat[] contrats actifs ayant au moins une fiche, triés client / site / numéro */
+    private function contratsAvecFiches(): array
+    {
+        $liste = array_filter(
             $this->contrats->findBy(['actif' => true]),
             fn (Contrat $c) => $c->getInterventions()->count() > 0
         );
-        usort($avecFiches, fn (Contrat $a, Contrat $b) => [$a->getSitesClient()->getClient()->getNom(), $a->getSitesClient()->getNom(), $a->getNumero()]
+        usort($liste, fn (Contrat $a, Contrat $b) => [$a->getSitesClient()->getClient()->getNom(), $a->getSitesClient()->getNom(), $a->getNumero()]
             <=> [$b->getSitesClient()->getClient()->getNom(), $b->getSitesClient()->getNom(), $b->getNumero()]);
 
-        return $this->render('sommaire/index.html.twig', [
-            'rubriques'    => $this->rubriques->findOrdonnees(),
-            'contrats'     => $avecFiches,
-            'aReimprimer'  => array_values(array_filter($avecFiches, fn (Contrat $c) => $c->isSommaireAReimprimer())),
-        ]);
+        return $liste;
     }
 
     #[Route('/rubrique/new', name: 'app_sommaire_rubrique_new', methods: ['POST'])]
@@ -59,7 +82,7 @@ final class SommaireController extends AbstractController
             $this->addFlash('success', 'Rubrique ajoutée. Les sommaires sont à réimprimer.');
         }
 
-        return $this->redirectToRoute('app_sommaire_admin', ['_fragment' => 'rubriques'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_sommaire_admin', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/rubrique/{id}/edit', name: 'app_sommaire_rubrique_edit', methods: ['POST'])]
@@ -74,7 +97,7 @@ final class SommaireController extends AbstractController
             $this->addFlash('success', 'Rubrique renommée. Les sommaires sont à réimprimer.');
         }
 
-        return $this->redirectToRoute('app_sommaire_admin', ['_fragment' => 'rubriques'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_sommaire_admin', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/rubrique/{id}/deplacer', name: 'app_sommaire_rubrique_deplacer', methods: ['POST'])]
@@ -94,7 +117,7 @@ final class SommaireController extends AbstractController
             }
         }
 
-        return $this->redirectToRoute('app_sommaire_admin', ['_fragment' => 'rubriques'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_sommaire_admin', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/rubrique/{id}/delete', name: 'app_sommaire_rubrique_delete', methods: ['POST'])]
@@ -113,7 +136,7 @@ final class SommaireController extends AbstractController
             $this->addFlash('success', 'Rubrique supprimée. Les sommaires sont à réimprimer.');
         }
 
-        return $this->redirectToRoute('app_sommaire_admin', ['_fragment' => 'rubriques'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_sommaire_admin', [], Response::HTTP_SEE_OTHER);
     }
 
     /** Toutes les lignes d'un sommaire sur un seul écran : position, complément, détail. */

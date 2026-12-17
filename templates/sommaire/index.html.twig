@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Sommaires{% endblock %}
+{% block title %}Rubriques des sommaires{% endblock %}
 
 {% block body %}
 <style>
@@ -23,51 +23,10 @@
 <div class="som-adm">
     <div class="page-header">
         <div>
-            <h1>📑 Sommaires</h1>
-            <p class="text-muted text-sm">Rubriques fixes des sommaires, lignes de chaque sommaire et sommaires à réimprimer.</p>
+            <h1>🔤 Rubriques des sommaires</h1>
+            <p class="text-muted text-sm">Titres fixes communs à tous les sommaires (A, B, C…).</p>
         </div>
         <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
-    </div>
-
-    {# ── 1. À réimprimer ── #}
-    <div class="card {{ aReimprimer|length ? 'som-rouge' }}" id="a-reimprimer">
-        <div class="card-header">
-            <div>
-                <h2 class="{{ aReimprimer|length ? 'som-rouge-titre' }}">{{ aReimprimer|length ? '🔴' : '🟢' }} Sommaires à réimprimer ({{ aReimprimer|length }})</h2>
-                <p class="text-muted text-sm aide">Un sommaire passe en rouge quand une info imprimée change : rubrique fixe, fiche ajoutée ou supprimée, zone renommée, détail ou ordre modifié…</p>
-            </div>
-        </div>
-        {% if aReimprimer|length %}
-        <div class="table-wrapper">
-            <table>
-                <thead><tr><th>Client — site</th><th>Contrat</th><th>Ce qui a changé</th><th>Actions</th></tr></thead>
-                <tbody>
-                {% for c in aReimprimer %}
-                    <tr>
-                        <td><strong>{{ c.sitesClient.client.nom }}</strong><br><span class="text-muted text-sm">{{ c.sitesClient.nom }}</span></td>
-                        <td>{{ c.numero }}</td>
-                        <td>
-                            <span class="text-muted text-sm">Depuis le {{ c.sommaireModifieLe ? c.sommaireModifieLe|date('d/m/Y à H:i') }}</span>
-                            <ul class="som-raisons">{% for r in c.sommaireRaisons %}<li>{{ r }}</li>{% endfor %}</ul>
-                        </td>
-                        <td>
-                            <div class="btn-group">
-                                <a href="{{ path('app_contrat_sommaire', {'id': c.id}) }}" class="btn btn-primary btn-sm">🖨️ Voir / imprimer</a>
-                                <form method="post" action="{{ path('app_contrat_sommaire_reimprime', {'id': c.id}) }}" class="inline">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('sommaire_reimprime' ~ c.id) }}">
-                                    <input type="hidden" name="retour" value="{{ path('app_sommaire_admin') }}">
-                                    <button class="btn btn-success btn-sm" title="Éteindre le voyant rouge">✅ Réimprimé</button>
-                                </form>
-                            </div>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-            <p class="text-muted" style="margin:.5rem 0;">Tous les sommaires sont à jour.</p>
-        {% endif %}
     </div>
 
     {# ── 2. Rubriques fixes ── #}
@@ -124,37 +83,5 @@
         </form>
     </div>
 
-    {# ── 3. Lignes par contrat ── #}
-    <div class="card" id="contrats">
-        <div class="card-header">
-            <div>
-                <h2>📝 Lignes des sommaires, contrat par contrat</h2>
-                <p class="text-muted text-sm aide">Modifier d'un coup l'ordre, les compléments et les détails de toutes les lignes d'un sommaire.</p>
-            </div>
-            <input type="search" placeholder="Filtrer…" class="form-control" style="max-width:240px;" oninput="const q=this.value.toLowerCase();document.querySelectorAll('#contrats tbody tr').forEach(tr=>tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none')">
-        </div>
-        <div class="table-wrapper">
-            <table>
-                <thead><tr><th>Client — site</th><th>Contrat</th><th>Lignes</th><th>Actions</th></tr></thead>
-                <tbody>
-                {% for c in contrats %}
-                    <tr>
-                        <td><span class="som-voyant {{ c.sommaireAReimprimer ? 'rouge' : 'vert' }}" title="{{ c.sommaireAReimprimer ? 'À réimprimer' : 'À jour' }}"></span> <strong>{{ c.sitesClient.client.nom }}</strong> — {{ c.sitesClient.nom }}</td>
-                        <td>{{ c.numero }}</td>
-                        <td>{{ c.interventions|length }}</td>
-                        <td>
-                            <div class="btn-group">
-                                <a href="{{ path('app_sommaire_contrat', {'id': c.id}) }}" class="btn btn-warning btn-sm">✏️ Modifier les lignes</a>
-                                <a href="{{ path('app_contrat_sommaire', {'id': c.id}) }}" class="btn btn-secondary btn-sm">👁️ Voir</a>
-                            </div>
-                        </td>
-                    </tr>
-                {% else %}
-                    <tr><td colspan="4">Aucun contrat actif avec des fiches.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
 </div>
 {% endblock %}
