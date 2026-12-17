@@ -2,11 +2,11 @@
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
-{% block title %}Éléments de sécurité désactivés{% endblock %}
+{% block title %}Liste des éléments de sécurité désactivés{% endblock %}
 
 {% block body %}
 	<div class="page-header">
-		<h1>Éléments de sécurité désactivés</h1>
+		<h1>Liste des éléments de sécurité désactivés</h1>
 	</div>
 
 	<form method="post" action="{{ path('app_element_securite_bulk_reactivate') }}" id="bulk-reactivate-form">

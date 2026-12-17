@@ -2,11 +2,11 @@
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
-{% block title %}Types de zone désactivés{% endblock %}
+{% block title %}Liste des types de zone désactivés{% endblock %}
 
 {% block body %}
 	<div class="page-header">
-		<h1>Types de zone désactivés</h1>
+		<h1>Liste des types de zone désactivés</h1>
 	</div>
 
 	<form method="post" action="{{ path('app_type_zone_bulk_reactivate') }}" id="bulk-reactivate-form">

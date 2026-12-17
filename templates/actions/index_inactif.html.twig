@@ -2,7 +2,7 @@
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
-{% block title %}Actions désactivées{% endblock %}
+{% block title %}Liste des actions désactivées{% endblock %}
 
 {% block body %}
 <style>
@@ -15,7 +15,7 @@
     .boutons-empiles > .btn, .boutons-empiles > form, .boutons-empiles > form .btn { width: 100%; white-space: nowrap; }
 </style>
     <div class="page-header">
-        <h1>Actions désactivées</h1>
+        <h1>Liste des actions désactivées</h1>
     </div>
 
     <form method="post" action="{{ path('app_actions_bulk_reactivate') }}" id="bulk-reactivate-form">

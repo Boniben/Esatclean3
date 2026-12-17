@@ -10,7 +10,7 @@
 		<h1 style="text-align:center; margin:0 0 12px 0;">📍 Sites</h1>
 		{% if app.user and is_granted('ROLE_ADMIN') %}
 			<div style="display:flex; justify-content:flex-end; gap:8px;">
-				<a href="{{ path('app_sites_client_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;">Sites désactivés ({{ nbInactifs }})</a>
+				{{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_sites_client_inactif', libelle: 'Liste des sites désactivés'}) }}
 				{% if client and client.actif %}
 					<a href="{{ path('app_sites_client_new', {'client_id': client.id}) }}" class="btn btn-success">+ Ajouter un site</a>
 				{% endif %}

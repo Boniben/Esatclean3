@@ -99,15 +99,14 @@ final class SitesClientController extends AbstractController
      * Sans paramètre : liste des clients (filtre + clic). Avec ?client=ID : les sites actifs de ce client.
      */
     #[Route(name: 'app_sites_client_index', methods: ['GET'])]
-    public function index(Request $request, SitesClientRepository $sitesClientRepository, ClientRepository $clientRepository): Response
+    public function index(Request $request, ClientRepository $clientRepository): Response
     {
         $clientId = $request->query->getInt('client');
         $client = $clientId ? $clientRepository->find($clientId) : null;
 
         return $this->render('sites_client/index.html.twig', [
-            'clients'    => $client ? [] : $clientRepository->findBy([], ['nom' => 'ASC']),
-            'client'     => $client,
-            'nbInactifs' => $sitesClientRepository->count(['actif' => false]),
+            'clients' => $client ? [] : $clientRepository->findBy([], ['nom' => 'ASC']),
+            'client'  => $client,
         ]);
     }
 

@@ -2,11 +2,11 @@
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
-{% block title %}Vigilances désactivées{% endblock %}
+{% block title %}Liste des vigilances désactivées{% endblock %}
 
 {% block body %}
 	<div class="page-header">
-		<h1>Vigilances désactivées</h1>
+		<h1>Liste des vigilances désactivées</h1>
 	</div>
 
 	<form method="post" action="{{ path('app_vigilance_bulk_reactivate') }}" id="bulk-reactivate-form">

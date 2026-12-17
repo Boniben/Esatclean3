@@ -10,7 +10,7 @@
         <h1 style="text-align:center; margin:0 0 12px 0;">📄 Contrats</h1>
         {% if is_granted('ROLE_ADMIN') %}
         <div style="display:flex; justify-content:flex-end; gap:8px;">
-            <a href="{{ path('app_contrat_inactif') }}" class="btn" style="background:#ffd8a8;color:#7c2d12;border:1px solid #fdba74;font-weight:600;">Contrats désactivés</a>
+            {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_contrat_inactif', libelle: 'Liste des contrats désactivés'}) }}
         </div>
         {% endif %}
     </div>
