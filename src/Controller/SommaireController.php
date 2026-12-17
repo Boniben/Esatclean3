@@ -6,7 +6,6 @@ use App\Entity\Contrat;
 use App\Entity\SommaireRubrique;
 use App\Repository\ContratRepository;
 use App\Repository\SommaireRubriqueRepository;
-use App\Service\Sommaire;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,8 +14,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Admin des sommaires : rubriques fixes (A, B, C…), lignes de chaque sommaire,
- * liste des sommaires à réimprimer.
+ * Admin des sommaires : rubriques fixes (A, B, C…) et liste des sommaires à réimprimer.
+ * (Les lignes de chaque sommaire se modifient directement depuis le sommaire du contrat.)
  */
 #[Route('/admin/sommaire')]
 #[IsGranted('ROLE_ADMIN')]
@@ -44,15 +43,6 @@ final class SommaireController extends AbstractController
     {
         return $this->render('sommaire/reimpression.html.twig', [
             'aReimprimer' => array_values(array_filter($this->contratsAvecFiches(), fn (Contrat $c) => $c->isSommaireAReimprimer())),
-        ]);
-    }
-
-    /** Liste des contrats pour modifier les lignes de leur sommaire. */
-    #[Route('/lignes', name: 'app_sommaire_lignes', methods: ['GET'])]
-    public function lignes(): Response
-    {
-        return $this->render('sommaire/lignes.html.twig', [
-            'contrats' => $this->contratsAvecFiches(),
         ]);
     }
 
@@ -137,40 +127,6 @@ final class SommaireController extends AbstractController
         }
 
         return $this->redirectToRoute('app_sommaire_admin', [], Response::HTTP_SEE_OTHER);
-    }
-
-    /** Toutes les lignes d'un sommaire sur un seul écran : position, complément, détail. */
-    #[Route('/contrat/{id}', name: 'app_sommaire_contrat', methods: ['GET', 'POST'])]
-    public function contrat(Request $request, Contrat $contrat, Sommaire $sommaire): Response
-    {
-        $points = $sommaire->fiches($contrat);
-
-        if ($request->isMethod('POST') && $this->isCsrfTokenValid('sommaire_contrat'.$contrat->getId(), $request->getPayload()->getString('_token'))) {
-            $data = $request->getPayload()->all();
-            $positions = [];
-            foreach ($points as $p) {
-                $fiche = $p['intervention'];
-                $id    = $fiche->getId();
-                $fiche->setSommaireComplement($data['complement'][$id] ?? null);
-                $fiche->setSommaireDetail($data['detail'][$id] ?? null);
-                $pos = $data['position'][$id] ?? '';
-                $positions[] = [is_numeric($pos) ? (float) $pos : $p['num'], $p['num'], $fiche];
-            }
-            usort($positions, fn ($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
-            $nouvelOrdre = array_column($positions, 2);
-            if ($nouvelOrdre !== array_column($points, 'intervention')) {
-                $sommaire->figerOrdre($nouvelOrdre);
-            }
-            $this->em->flush();
-            $this->addFlash('success', 'Sommaire enregistré.');
-
-            return $this->redirectToRoute('app_sommaire_contrat', ['id' => $contrat->getId()], Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render('sommaire/contrat.html.twig', [
-            'contrat' => $contrat,
-            'points'  => $points,
-        ]);
     }
 
     /** Toute modification des rubriques fixes passe les sommaires des contrats actifs (avec fiches) en rouge. */
