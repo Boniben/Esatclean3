@@ -50,8 +50,10 @@ class ProduitType extends AbstractType
                 'class' => SurfaceApplication::class,
                 'label' => 'Surface d\'application préférentielle',
                 'required' => false,
-                'placeholder' => '— Aucune —',
+                'placeholder' => 'Aucune',
+                'expanded' => true,
                 'choice_label' => 'nom',
+                'choice_attr' => fn (?SurfaceApplication $s) => $s ? ['data-couleur' => $s->getCouleur() ?? ''] : [],
                 'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('s')
                     ->andWhere('s.actif = true')->orderBy('s.nom', 'ASC'),
             ])
