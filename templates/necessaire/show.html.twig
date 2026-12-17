@@ -45,7 +45,7 @@
     </div>
 
     <div class="btn-group mt-3">
-        <a href="{{ path('app_necessaire_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+        <a href="{{ path('app_necessaire_index', necessaire.typeNecessaire ? {type: necessaire.typeNecessaire.id} : {}) }}" class="btn btn-secondary">← Retour à la liste</a>
     </div>
 
 {% endblock %}
