@@ -404,6 +404,15 @@ class Intervention
         return $this;
     }
 
+    /** Retire les alertes laissées par un remplacement donné (ex. quand il est annulé). */
+    public function retirerAlertesRemplacement(int $remplacementId): static
+    {
+        $liste = array_values(array_filter($this->getAlertesRemplacement(), fn (array $a) => (int) $a['remplacement'] !== $remplacementId));
+        $this->alertesRemplacement = $liste ?: null;
+
+        return $this;
+    }
+
     public function viderAlertesRemplacement(): static
     {
         $this->alertesRemplacement = null;

@@ -1,0 +1,122 @@
+{% extends 'base.html.twig' %}
+{% block title %}Annuler un remplacement{% endblock %}
+{% block body %}
+    {{ include('remplacement_produit/_style.html.twig') }}
+    <div class="page-header">
+        <div><h1>↺ Annuler un remplacement de produit</h1>
+            <p class="text-muted text-sm" style="margin:0;">Remplacement validé le {{ r.dateValidation ? r.dateValidation|date('d/m/Y à H:i') : '-' }}. Rien ne change avant « Confirmer l'annulation ».</p></div>
+    </div>
+    <div class="rp-bandeau">
+        <strong>{{ r.nouveauLibelle }}</strong> <span class="rp-fleche">➜</span> <strong>{{ r.ancienLibelle }}</strong>
+        <span class="text-sm text-muted">(retour à l'ancien produit)</span>
+    </div>
+
+    {% if blocage %}
+        <div class="rp-rouge"><strong>Annulation impossible.</strong> {{ blocage }}</div>
+    {% else %}
+    <form method="post" id="form-annulation">
+        <input type="hidden" name="_token" value="{{ csrf_token('annuler' ~ r.id) }}">
+        <input type="hidden" name="choix" value="1">
+        <h2 style="margin:0 0 .4rem;">1. Que réactiver sur {{ r.ancienProduit.code }} ?</h2>
+        <p class="text-sm" style="margin:0 0 .8rem;">Mises en œuvre et actions désactivées de l'ancien produit. Sont cochées celles que le remplacement avait désactivées ;
+            les autres avaient été désactivées avant (à la main). Une action laissée désactivée met au <strong>rouge</strong> les fiches qui l'utilisent.</p>
+        {% set selM = selection.meos|map(i => i ~ '') %}
+        {% set selA = selection.actions|map(i => i ~ '') %}
+        {% for cand in candidats %}
+            {% set m = cand.meo %}
+            <div class="rp-bloc">
+                <div class="rp-bloc__tete">
+                    {{ include('remplacement_produit/_meo_mini.html.twig', {v: {code: m.produit.code, couleur: m.produit.couleur, contenant: m.contenant, volume: m.volumeProduit, unite: m.uniteVolume, dosage: m.moyenDosage, temps: m.tempsContact}}) }}
+                    {% if cand.inactive %}
+                        <label class="rp-ligne" style="border:0; padding:0; gap:.5rem;">
+                            <input type="checkbox" name="meos[]" value="{{ m.id }}" {{ (m.id ~ '') in selM ? 'checked' }}>
+                            <span><strong>Réactiver la mise en œuvre n°{{ m.id }}</strong><br>
+                            <span class="text-sm text-muted">{{ cand.parRemplacement ? 'Désactivée par le remplacement' : 'Désactivée avant le remplacement' ~ (m.dateDesactivation ? ' (le ' ~ m.dateDesactivation|date('d/m/Y') ~ ')') }}</span></span>
+                        </label>
+                    {% else %}
+                        <strong>Mise en œuvre n°{{ m.id }}</strong> <span class="text-sm text-muted">(active)</span>
+                    {% endif %}
+                    <span class="text-sm" style="margin-left:auto;">
+                        <a href="#" onclick="this.closest('.rp-bloc').querySelectorAll('input[type=checkbox]').forEach(c => c.checked = true); return false;">Tout cocher</a> ·
+                        <a href="#" onclick="this.closest('.rp-bloc').querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false); return false;">Tout décocher</a>
+                    </span>
+                </div>
+                {% for ca in cand.actions %}
+                    <label class="rp-ligne">
+                        <input type="checkbox" name="actions[]" value="{{ ca.action.id }}" {{ (ca.action.id ~ '') in selA ? 'checked' }}
+                               onchange="if(this.checked){ const m=this.closest('.rp-bloc').querySelector('input[name=&quot;meos[]&quot;]'); if(m) m.checked=true; }">
+                        {{ include('remplacement_produit/_action_mini.html.twig', {action: ca.action}) }}
+                        <span class="text-sm text-muted" style="white-space:nowrap; text-align:right;">
+                            {{ ca.parRemplacement ? 'Par le remplacement' : 'Avant' ~ (ca.action.dateDesactivation ? ' (' ~ ca.action.dateDesactivation|date('d/m/Y') ~ ')') }}<br>
+                            {{ ca.nbLignes }} ligne(s) de fiche
+                        </span>
+                    </label>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted">Aucune mise en œuvre ni action désactivée sur {{ r.ancienProduit.code }}.</p>
+        {% endfor %}
+        <div style="text-align:right; margin-bottom:1rem;">
+            <button type="submit" formmethod="get" formaction="{{ path('app_remplacement_produit_annuler', {id: r.id}) }}" class="btn btn-secondary">🔄 Recalculer l'impact avec ces choix</button>
+        </div>
+
+        <h2 style="margin:1rem 0 .4rem;">2. Impact</h2>
+        <div class="rp-chiffres">
+            <div><strong>{{ r.ancienProduit.code }}</strong>réactivé<br><span class="text-sm text-muted">{{ plan.reactiverMeos|length }} MEO et {{ plan.reactiverActions|length }} action(s) réactivées</span></div>
+            <div><strong>{{ r.nouveauProduit.code }}</strong>désactivé<br><span class="text-sm text-muted">{{ plan.desactiverMeos|length }} MEO et {{ plan.desactiverActions|length }} action(s) désactivées</span></div>
+            <div><strong>{{ plan.lignes|filter(l => l.cible)|length }}</strong>ligne(s) de fiche remise(s) sur {{ r.ancienProduit.code }}</div>
+            {% set nbR = plan.fiches|filter(f => not f.archivee and (f.aVerifier or f.bloquees))|length %}
+            {% set nbO = plan.fiches|filter(f => not f.archivee and not f.aVerifier and not f.bloquees and f.retours > 0)|length %}
+            <div><strong>{{ nbO + nbR }}</strong>fiche(s) touchée(s)<br><span class="text-sm"><span style="color:#c2410c;">🟠 {{ nbO }}</span> · <span style="color:#b91c1c;">🔴 {{ nbR }}</span></span></div>
+        </div>
+
+        {% if plan.ajoutsMeos or plan.ajoutsActions %}
+            <div class="rp-avert">
+                <h3>⚠️ Créé sur {{ r.nouveauProduit.code }} après le remplacement</h3>
+                <p style="margin:0;">{{ plan.ajoutsMeos|length }} mise(s) en œuvre et {{ plan.ajoutsActions|length }} action(s) ont été ajoutées depuis sur le nouveau produit.
+                    Elles seront désactivées avec lui ; les fiches qui les utilisent passeront au rouge.</p>
+            </div>
+        {% endif %}
+
+        {% if plan.lignesPerdues > 0 %}
+            <div class="rp-avert" style="border-width:1px;">
+                <p style="margin:0;">ℹ️ {{ plan.lignesPerdues }} ligne(s) laissée(s) au rouge par le remplacement ont été retirées depuis par la mise à jour des fiches : l'annulation ne les recrée pas.</p>
+            </div>
+        {% endif %}
+
+        {% set rouges = plan.fiches|filter(f => not f.archivee and (f.aVerifier or f.bloquees)) %}
+        {% if rouges is not empty %}
+            <div class="rp-rouge">
+                <h3 style="margin:0 0 .5rem; font-size:1.05rem;">🔴 {{ rouges|length }} fiche(s) passeront au rouge</h3>
+                <ul style="margin:0; padding-left:1.2rem;">
+                    {% for f in rouges %}
+                        <li>{{ include('remplacement_produit/_fiche_ligne.html.twig', {fiche: f.fiche}) }}
+                            <ul class="text-sm">
+                                {% for sia in f.aVerifier %}<li>« {{ sia.action.label }} » (support « {{ service.nomSupport(sia) }} ») venait de 2 actions fusionnées : à vérifier.</li>{% endfor %}
+                                {% for b in f.bloquees %}<li>« {{ b.sia.action.label }} » (support « {{ service.nomSupport(b.sia) }} ») : {{ {'doublon': 'ferait doublon, ligne en trop à supprimer', 'non_reactivee': 'son action d\'origine reste désactivée, à remplacer'}[b.etat] ?? 'n\'existe pas sur l\'ancien produit, à remplacer' }}.</li>{% endfor %}
+                            </ul>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% set oranges = plan.fiches|filter(f => not f.archivee and not f.aVerifier and not f.bloquees and f.retours > 0) %}
+        {% if oranges is not empty %}
+            <div class="rp-avert" style="border-width:1px;">
+                <h3>🟠 {{ oranges|length }} fiche(s) passeront à l'orange (à vérifier)</h3>
+                <ul style="margin:0; padding-left:1.2rem;">
+                    {% for f in oranges %}<li>{{ include('remplacement_produit/_fiche_ligne.html.twig', {fiche: f.fiche}) }} · {{ f.retours }} action(s) remise(s) sur {{ r.ancienProduit.code }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+        <div class="rp-pied">
+            <a href="{{ path('app_remplacement_produit_show', {id: r.id}) }}" class="btn btn-secondary">← Retour</a>
+            <button class="btn btn-danger" style="font-size:1.05rem; padding:.7rem 1.4rem;" onclick="return confirm('Annuler le remplacement et revenir à {{ r.ancienLibelle|e('js') }} ? (les cases cochées seront réactivées)');">↺ Confirmer l'annulation</button>
+        </div>
+    </form>
+    {% endif %}
+    {% if blocage %}
+        <a href="{{ path('app_remplacement_produit_show', {id: r.id}) }}" class="btn btn-secondary">← Retour</a>
+    {% endif %}
+{% endblock %}
