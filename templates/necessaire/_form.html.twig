@@ -67,28 +67,30 @@
         {{ form_errors(form.code) }}
     </div>
 
-    {# ── 3. Nom et picto ── #}
+    {# ── 3. Nom ── #}
     <div class="nf-etape">
-        <p class="nf-etape-titre"><span>3</span>Nom et picto</p>
-    <div class="form-group">
-        {{ form_label(form.nom) }}
-        {{ form_widget(form.nom) }}
-        {{ form_errors(form.nom) }}
+        <p class="nf-etape-titre"><span>3</span>Nom</p>
+        <div class="form-group">
+            {{ form_widget(form.nom) }}
+            {{ form_errors(form.nom) }}
+        </div>
     </div>
 
-    {# ── Action chimique : uniquement pour une tâche ── #}
-    <div class="form-group" id="bloc-action-chimique" style="display:none;">
+    {# ── 4. Action chimique : uniquement pour une tâche ── #}
+    <div class="nf-etape" id="bloc-action-chimique" style="display:none;">
+        <p class="nf-etape-titre"><span>4</span>Action chimique</p>
         <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; cursor:pointer;">
             {{ form_widget(form.actionChimique, {'attr': {'style': 'width:auto; margin:0;'}}) }}
-            🧪 Action chimique
+            🧪 C'est une action chimique
         </label>
         <p class="text-muted text-sm" style="margin:4px 0 0;">Cochée, cette tâche pourra être choisie comme action chimique d'un produit.</p>
     </div>
 
-    {# ── Upload picto (les supports n'ont pas de picto) ── #}
+    {# ── 4 ou 5. Picto (les supports n'ont pas de picto) ── #}
+    <div class="nf-etape">
+        <p class="nf-etape-titre"><span id="nf-num-picto">4</span>Picto</p>
     <p class="text-muted text-sm nf-masque" data-necessaire-form-target="sansPicto">Les supports n'ont pas de picto.</p>
     <div class="form-group" data-necessaire-form-target="picto">
-        <label>Pictogramme</label>
 
         {% set currentPicto = necessaire.pictoFichier %}
         {% if necessaire.id and currentPicto %}
@@ -133,7 +135,7 @@
 
     <div class="form-actions">
         <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>
-        <a href="{{ path('app_necessaire_index') }}" class="btn btn-outline">Annuler</a>
+        <a href="{{ path('app_necessaire_index', necessaire.typeNecessaire ? {type: necessaire.typeNecessaire.id} : {}) }}" class="btn btn-outline">Annuler</a>
     </div>
 </div>
 {{ form_end(form) }}
@@ -150,7 +152,10 @@
     };
     const maj = () => {
         const choisi = [...radios].find(r => r.checked);
-        bloc.style.display = choisi && estTache(choisi) ? '' : 'none';
+        const tache = choisi && estTache(choisi);
+        bloc.style.display = tache ? '' : 'none';
+        const num = document.getElementById('nf-num-picto');
+        if (num) { num.textContent = tache ? '5' : '4'; }
     };
     radios.forEach(r => r.addEventListener('change', maj));
     maj();

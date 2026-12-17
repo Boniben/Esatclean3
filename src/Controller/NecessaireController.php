@@ -124,7 +124,8 @@ final class NecessaireController extends AbstractController
             $entityManager->flush();
             $this->enregistrerPicto($form->get('pictoFile')->getData(), $necessaire, $ancienPicto);
 
-            return $this->redirectToRoute('app_necessaire_index', [], Response::HTTP_SEE_OTHER);
+            // Retour à la liste du type du nécessaire (ex. Tache), pas à la liste des types.
+            return $this->redirectToRoute('app_necessaire_index', ['type' => $necessaire->getTypeNecessaire()?->getId() ?? 'aucun'], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('necessaire/edit.html.twig', [
