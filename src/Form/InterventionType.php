@@ -14,6 +14,8 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Range;
@@ -203,6 +205,17 @@ class InterventionType extends AbstractType
             ->add('dureeMinute', IntegerType::class, [
                 'attr' => ['min' => 0, 'max' => 59],
                 'constraints' => [new Range(['min' => 0, 'max' => 59])],
+            ])
+            // Sommaire du contrat : aussi modifiables depuis la page du sommaire.
+            ->add('sommaireComplement', TextType::class, [
+                'required' => false,
+                'label'    => 'Complément après le nom de la zone',
+                'attr'     => ['maxlength' => 120, 'placeholder' => 'ex. Monobrosse'],
+            ])
+            ->add('sommaireDetail', TextareaType::class, [
+                'required' => false,
+                'label'    => 'Détail, une ligne par ligne',
+                'attr'     => ['rows' => 4, 'placeholder' => "ex. Lavabos et miroirs\nSols carrelés"],
             ])
         ;
     }
