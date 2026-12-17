@@ -1,5 +1,5 @@
 ﻿{#
-    Création / modification d'une mise en œuvre produit.
+    Création / modification d'une MEO produit.
     Le picto MEO (même dessin que sur la carte action, en grand) est cliquable :
     chaque case ouvre à droite la liste de ses choix (picto + nom, recherche).
     Les vraies listes Symfony restent présentes mais cachées : le contrôleur
@@ -58,7 +58,7 @@
 
 {% if form.vars.errors|length > 0 or not form.vars.valid %}
     <div class="ac-erreurs" role="alert">
-        <strong>La mise en œuvre n'est pas enregistrée :</strong>
+        <strong>La MEO produit n'est pas enregistrée :</strong>
         <ul>
             {% for erreur in form.vars.errors.form.getErrors(true) %}<li>{{ erreur.message }}</li>{% endfor %}
         </ul>

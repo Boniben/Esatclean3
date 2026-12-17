@@ -13,10 +13,10 @@
                     {{ include('remplacement_produit/_meo_mini.html.twig', {v: {code: m.produit.code, couleur: m.produit.couleur, contenant: m.contenant, volume: m.volumeProduit, unite: m.uniteVolume, dosage: m.moyenDosage, temps: m.tempsContact}}) }}
                     <span class="rp-fleche">➜</span>
                     {% if pm.choix.mode == 'abandonner' %}
-                        <span><strong>Mise en œuvre n°{{ m.id }} non reprise</strong> : ses {{ pm.actions|length }} action(s) seront désactivées.</span>
+                        <span><strong>MEO produit n°{{ m.id }} non reprise</strong> : ses {{ pm.actions|length }} action(s) seront désactivées.</span>
                     {% else %}
                         {{ include('remplacement_produit/_meo_mini.html.twig', {v: vues[m.id]}) }}
-                        <strong>Mise en œuvre n°{{ m.id }}</strong>
+                        <strong>MEO produit n°{{ m.id }}</strong>
                         <span class="text-sm" style="margin-left:auto;">
                             <a href="#" onclick="this.closest('.rp-bloc').querySelectorAll('input[type=checkbox]').forEach(c => c.checked = true); return false;">Tout cocher</a> ·
                             <a href="#" onclick="this.closest('.rp-bloc').querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false); return false;">Tout décocher</a>
@@ -32,13 +32,13 @@
                             <span class="text-sm text-muted" style="white-space:nowrap;">{{ pa.nbFiches }} fiche(s)</span>
                         </label>
                     {% else %}
-                        <p class="text-muted text-sm" style="margin:.6rem 0 0;">Aucune action active sur cette mise en œuvre.</p>
+                        <p class="text-muted text-sm" style="margin:.6rem 0 0;">Aucune action active sur cette MEO produit.</p>
                     {% endfor %}
                 {% endif %}
             </div>
         {% endfor %}
         <div class="rp-pied">
-            <a href="{{ path('app_remplacement_produit_etape', {id: r.id, n: 2}) }}" class="btn btn-secondary">← Mises en œuvre</a>
+            <a href="{{ path('app_remplacement_produit_etape', {id: r.id, n: 2}) }}" class="btn btn-secondary">← MEO produit</a>
             <button class="btn btn-primary">Suivant : récapitulatif ➜</button>
         </div>
     </form>

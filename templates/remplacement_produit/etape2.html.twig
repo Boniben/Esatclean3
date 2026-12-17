@@ -2,7 +2,7 @@
 {% block title %}Remplacer un produit{% endblock %}
 {% block body %}
     {{ include('remplacement_produit/_entete.html.twig') }}
-    <p>Pour chaque mise en œuvre de l'ancien produit : <strong>Garder</strong> (même dosage avec le nouveau produit),
+    <p>Pour chaque MEO produit de l'ancien produit : <strong>Garder</strong> (même dosage avec le nouveau produit),
        <strong>Modifier</strong> (le dosage change) ou <strong>Ne pas reprendre</strong> (elle et ses actions seront désactivées).</p>
     <form method="post">
         <input type="hidden" name="_token" value="{{ csrf_token('remplacement' ~ r.id) }}">
@@ -16,7 +16,7 @@
                     {% if c.mode == 'abandonner' %}<span class="text-muted">Non reprise</span>
                     {% else %}{{ include('remplacement_produit/_meo_mini.html.twig', {v: vues[m.id]}) }}{% endif %}
                     <div>
-                        <strong>Mise en œuvre n°{{ m.id }}</strong><br>
+                        <strong>MEO produit n°{{ m.id }}</strong><br>
                         <span class="text-sm text-muted">{{ m.contenant ? m.contenant.nom : 'sans contenant' }} · {{ pm.actions|length }} action(s) active(s)</span>
                     </div>
                     <div class="rp-modes">
@@ -51,14 +51,14 @@
                 </div>
             </div>
         {% else %}
-            <div class="rp-rouge">Ce produit n'a aucune mise en œuvre active : il suffit de le désactiver.</div>
+            <div class="rp-rouge">Ce produit n'a aucune MEO produit active : il suffit de le désactiver.</div>
         {% endfor %}
 
         {% if plan.fusions is not empty %}
             <div class="rp-avert">
-                <h3>⚠️ Attention : des mises en œuvre deviennent identiques</h3>
+                <h3>⚠️ Attention : des MEO produit deviennent identiques</h3>
                 {% for f in plan.fusions %}
-                    <p style="margin:.3rem 0;">Les mises en œuvre {% for m in f.anciennes %}n°{{ m.id }}{{ not loop.last ? (loop.revindex == 2 ? ' et ' : ', ') }}{% endfor %}
+                    <p style="margin:.3rem 0;">Les MEO produit {% for m in f.anciennes %}n°{{ m.id }}{{ not loop.last ? (loop.revindex == 2 ? ' et ' : ', ') }}{% endfor %}
                         deviendront <strong>une seule</strong> avec le nouveau produit. Leurs actions identiques fusionneront aussi.</p>
                     {% if f.fiches is not empty %}
                         <p style="margin:.3rem 0;">Sur {{ f.fiches|length }} fiche(s), la même action se retrouvera en double sur un support. Une seule ligne sera basculée et la fiche passera au <strong>rouge</strong> pour que vous supprimiez la ligne en trop :</p>

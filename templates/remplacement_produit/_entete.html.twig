@@ -15,7 +15,7 @@
     <span class="rp-fleche">➜</span>
     <strong>{{ choix.code ?? '?' }}{{ choix.nom ? ' - ' ~ choix.nom : '' }}</strong>
 </div>
-{% set titres = {1: '1. Nouveau produit', 2: '2. Mises en œuvre', 3: '3. Actions', 4: '4. Récapitulatif'} %}
+{% set titres = {1: '1. Nouveau produit', 2: '2. MEO produit', 3: '3. Actions', 4: '4. Récapitulatif'} %}
 <nav class="rp-etapes">
     {% for i, t in titres %}
         {% if i == n %}<span class="is-courante">{{ t }}</span>

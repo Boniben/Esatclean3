@@ -2,11 +2,11 @@
 {% import '_macros/supprimer_desactive.html.twig' as suppr %}
 {% extends 'base.html.twig' %}
 
-{% block title %}Liste des mises en œuvre produit désactivées{% endblock %}
+{% block title %}Liste des MEO produit désactivées{% endblock %}
 
 {% block body %}
     <div class="page-header">
-        <h1>Liste des mises en œuvre produit désactivées</h1>
+        <h1>Liste des MEO produit désactivées</h1>
     </div>
 
     <form method="get" action="{{ path('app_meo_produit_inactif') }}" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px;">
@@ -36,7 +36,7 @@
                 ✓ Réactiver la sélection (<span id="bulk-count">0</span>)
             </button>
             {% endif %}
-            <a href="{{ path('app_meo_produit_index') }}" class="btn btn-primary">← Retour aux mises en œuvre actives</a>
+            <a href="{{ path('app_meo_produit_index') }}" class="btn btn-primary">← Retour aux MEO produit actives</a>
             <span class="text-muted text-sm">Cochez les lignes à réactiver puis cliquez sur le bouton.</span>
         </div>
 
@@ -47,7 +47,7 @@
                         <input type="checkbox" id="bulk-select-all" title="Tout cocher / décocher">
                     </th>
                     <th>Désactivé le</th>
-                    <th>Code Meo produit</th>
+                    <th>Code MEO produit</th>
                     <th>Nom produit</th>
                     <th>Nom contenant</th>
                     <th>Nom moyen dilution</th>
@@ -78,7 +78,7 @@
                     <td>
                         <div class="btn-group">
                             {{ lignes.boutons_ligne(meo_produit, 'app_meo_produit', 'meo_produit', true) }}
-							{{ suppr.bouton(meo_produit, 'app_meo_produit_delete', 'Mise en œuvre n°' ~ meo_produit.id) }}
+							{{ suppr.bouton(meo_produit, 'app_meo_produit_delete', 'MEO produit n°' ~ meo_produit.id) }}
                         </div>
                     </td>
                 </tr>

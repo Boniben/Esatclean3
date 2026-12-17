@@ -16,7 +16,7 @@
         {% if r.nouveauProduit %}<a href="{{ path('app_produit_show', {id: r.nouveauProduit.id}) }}"><strong>{{ r.nouveauLibelle }}</strong></a>{% else %}<strong>{{ r.nouveauLibelle }}</strong>{% endif %}
     </div>
     <div class="rp-chiffres">
-        <div><strong>{{ (c.nouvelles_meos ?? [])|length }}</strong>mise(s) en œuvre créée(s)</div>
+        <div><strong>{{ (c.nouvelles_meos ?? [])|length }}</strong>MEO produit créée(s)</div>
         <div><strong>{{ (c.nouvelles_actions ?? [])|length }}</strong>action(s) créée(s)</div>
         <div><strong>{{ (c.actions_abandonnees ?? [])|length }}</strong>action(s) non reprise(s)</div>
         <div><strong>{{ (c.lignes ?? [])|filter(l => l.etat == 'bascule')|length }}</strong>ligne(s) de fiche basculée(s)</div>

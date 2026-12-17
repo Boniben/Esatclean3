@@ -45,7 +45,7 @@
         <h3 style="margin-top:0;">Sera aussi désactivé</h3>
         <ul style="margin:0 0 0 1.2rem;">
             {% if impact.meos is not empty %}
-                <li>{{ impact.meos|length }} mise(s) en œuvre produit :
+                <li>{{ impact.meos|length }} MEO produit :
                     {% for m in impact.meos %}n°{{ m.id }}{{ not loop.last ? ', ' }}{% endfor %}</li>
             {% endif %}
             {% if autres is not empty %}

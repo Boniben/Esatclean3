@@ -107,6 +107,6 @@ class TempsContact
 
     public function getLibelleUtilisations(): string
     {
-        return "mise(s) en œuvre produit";
+        return "MEO produit";
     }
 }

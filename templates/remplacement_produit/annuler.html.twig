@@ -18,7 +18,7 @@
         <input type="hidden" name="_token" value="{{ csrf_token('annuler' ~ r.id) }}">
         <input type="hidden" name="choix" value="1">
         <h2 style="margin:0 0 .4rem;">1. Que réactiver sur {{ r.ancienProduit.code }} ?</h2>
-        <p class="text-sm" style="margin:0 0 .8rem;">Mises en œuvre et actions désactivées de l'ancien produit. Sont cochées celles que le remplacement avait désactivées ;
+        <p class="text-sm" style="margin:0 0 .8rem;">MEO produit et actions désactivées de l'ancien produit. Sont cochées celles que le remplacement avait désactivées ;
             les autres avaient été désactivées avant (à la main). Une action laissée désactivée met au <strong>rouge</strong> les fiches qui l'utilisent.</p>
         {% set selM = selection.meos|map(i => i ~ '') %}
         {% set selA = selection.actions|map(i => i ~ '') %}
@@ -30,11 +30,11 @@
                     {% if cand.inactive %}
                         <label class="rp-ligne" style="border:0; padding:0; gap:.5rem;">
                             <input type="checkbox" name="meos[]" value="{{ m.id }}" {{ (m.id ~ '') in selM ? 'checked' }}>
-                            <span><strong>Réactiver la mise en œuvre n°{{ m.id }}</strong><br>
+                            <span><strong>Réactiver la MEO produit n°{{ m.id }}</strong><br>
                             <span class="text-sm text-muted">{{ cand.parRemplacement ? 'Désactivée par le remplacement' : 'Désactivée avant le remplacement' ~ (m.dateDesactivation ? ' (le ' ~ m.dateDesactivation|date('d/m/Y') ~ ')') }}</span></span>
                         </label>
                     {% else %}
-                        <strong>Mise en œuvre n°{{ m.id }}</strong> <span class="text-sm text-muted">(active)</span>
+                        <strong>MEO produit n°{{ m.id }}</strong> <span class="text-sm text-muted">(active)</span>
                     {% endif %}
                     <span class="text-sm" style="margin-left:auto;">
                         <a href="#" onclick="this.closest('.rp-bloc').querySelectorAll('input[type=checkbox]').forEach(c => c.checked = true); return false;">Tout cocher</a> ·
@@ -54,7 +54,7 @@
                 {% endfor %}
             </div>
         {% else %}
-            <p class="text-muted">Aucune mise en œuvre ni action désactivée sur {{ r.ancienProduit.code }}.</p>
+            <p class="text-muted">Aucune MEO produit ni action désactivée sur {{ r.ancienProduit.code }}.</p>
         {% endfor %}
         <div style="text-align:right; margin-bottom:1rem;">
             <button type="submit" formmethod="get" formaction="{{ path('app_remplacement_produit_annuler', {id: r.id}) }}" class="btn btn-secondary">🔄 Recalculer l'impact avec ces choix</button>
@@ -62,8 +62,8 @@
 
         <h2 style="margin:1rem 0 .4rem;">2. Impact</h2>
         <div class="rp-chiffres">
-            <div><strong>{{ r.ancienProduit.code }}</strong>réactivé<br><span class="text-sm text-muted">{{ plan.reactiverMeos|length }} MEO et {{ plan.reactiverActions|length }} action(s) réactivées</span></div>
-            <div><strong>{{ r.nouveauProduit.code }}</strong>désactivé<br><span class="text-sm text-muted">{{ plan.desactiverMeos|length }} MEO et {{ plan.desactiverActions|length }} action(s) désactivées</span></div>
+            <div><strong>{{ r.ancienProduit.code }}</strong>réactivé<br><span class="text-sm text-muted">{{ plan.reactiverMeos|length }} MEO produit et {{ plan.reactiverActions|length }} action(s) réactivées</span></div>
+            <div><strong>{{ r.nouveauProduit.code }}</strong>désactivé<br><span class="text-sm text-muted">{{ plan.desactiverMeos|length }} MEO produit et {{ plan.desactiverActions|length }} action(s) désactivées</span></div>
             <div><strong>{{ plan.lignes|filter(l => l.cible)|length }}</strong>ligne(s) de fiche remise(s) sur {{ r.ancienProduit.code }}</div>
             {% set nbR = plan.fiches|filter(f => not f.archivee and (f.aVerifier or f.bloquees))|length %}
             {% set nbO = plan.fiches|filter(f => not f.archivee and not f.aVerifier and not f.bloquees and f.retours > 0)|length %}
@@ -73,7 +73,7 @@
         {% if plan.ajoutsMeos or plan.ajoutsActions %}
             <div class="rp-avert">
                 <h3>⚠️ Créé sur {{ r.nouveauProduit.code }} après le remplacement</h3>
-                <p style="margin:0;">{{ plan.ajoutsMeos|length }} mise(s) en œuvre et {{ plan.ajoutsActions|length }} action(s) ont été ajoutées depuis sur le nouveau produit.
+                <p style="margin:0;">{{ plan.ajoutsMeos|length }} MEO produit et {{ plan.ajoutsActions|length }} action(s) ont été ajoutées depuis sur le nouveau produit.
                     Elles seront désactivées avec lui ; les fiches qui les utilisent passeront au rouge.</p>
             </div>
         {% endif %}

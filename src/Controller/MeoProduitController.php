@@ -107,7 +107,7 @@ final class MeoProduitController extends AbstractController
     #[Route('/{id}', name: 'app_meo_produit_delete', methods: ['POST'])]
     public function delete(Request $request, MeoProduit $meoProduit, EntityManagerInterface $entityManager, SuppressionReferentiel $suppression): Response
     {
-        $nom = 'Mise en œuvre n°'.$meoProduit->getId();
+        $nom = 'MEO produit n°'.$meoProduit->getId();
 
         return $this->supprimerDesactive($request, $entityManager, $meoProduit, 'app_meo_produit_inactif', $nom,
             fn ($e) => $suppression->detacher($e, $nom));
@@ -167,7 +167,7 @@ final class MeoProduitController extends AbstractController
         $ids = array_filter(array_map('intval', is_array($ids) ? $ids : []));
 
         if (empty($ids)) {
-            $this->addFlash('warning', 'Aucune mise en œuvre sélectionnée.');
+            $this->addFlash('warning', 'Aucune MEO produit sélectionnée.');
             return $this->redirectToRoute('app_meo_produit_inactif');
         }
 
@@ -181,7 +181,7 @@ final class MeoProduitController extends AbstractController
         }
         $entityManager->flush();
 
-        $this->addFlash('success', sprintf('%d mise(s) en œuvre réactivée(s).', $count));
+        $this->addFlash('success', sprintf('%d MEO produit réactivée(s).', $count));
         return $this->redirectToRoute('app_meo_produit_inactif');
     }
 }

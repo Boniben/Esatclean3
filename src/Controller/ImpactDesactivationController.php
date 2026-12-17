@@ -39,7 +39,7 @@ final class ImpactDesactivationController extends AbstractController
     private const TYPES = [
         'actions'      => [Actions::class, 'app_actions', 'l\'action'],
         'produit'      => [Produit::class, 'app_produit', 'le produit'],
-        'meo_produit'  => [MeoProduit::class, 'app_meo_produit', 'la mise en œuvre produit'],
+        'meo_produit'  => [MeoProduit::class, 'app_meo_produit', 'la MEO produit'],
         'contenant'    => [Contenant::class, 'app_contenant', 'le contenant'],
         'moyen_dosage' => [MoyenDosage::class, 'app_moyen_dosage', 'le moyen de dosage'],
         'necessaire'   => [Necessaire::class, 'app_necessaire', 'le nécessaire'],

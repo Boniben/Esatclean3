@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Modifier MeoProduit{% endblock %}
+{% block title %}Modifier une MEO produit{% endblock %}
 
 {% block body %}
-    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une mise en œuvre produit', 'element': meo_produit, 'type': 'meo_produit', 'prefixe': 'app_meo_produit', 'vue': 'edit'}) }}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une MEO produit', 'element': meo_produit, 'type': 'meo_produit', 'prefixe': 'app_meo_produit', 'vue': 'edit'}) }}
 
     {{ include('meo_produit/_form.html.twig', {'button_label': 'Modifier'}) }}
 

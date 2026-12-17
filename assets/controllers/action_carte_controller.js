@@ -20,7 +20,7 @@ const NOMS_ZONES = {
     '2': 'Réutilisable',
     '3': 'Accessoire',
     '6': 'Consommable',
-    produit: 'Produit',
+    produit: 'MEO produit',
 };
 const ZONES_OBLIGATOIRES = ['4', '5'];
 // Zones facultatives : vides → préremplies avec leur « 00 » (MAT.00, REU.00, ACC.00, CON.00, P.00)

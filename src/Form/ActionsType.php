@@ -38,7 +38,7 @@ class ActionsType extends AbstractType
                     }
                     return $label;
                 },
-                'label' => 'Produit (MEO)',
+                'label' => 'MEO produit',
                 'error_bubbling' => true,
             ])
             ->add('necessaire', EntityType::class, [
@@ -130,7 +130,7 @@ class ActionsType extends AbstractType
 
         $meo = $action->getMeoProduit();
         if ($meo && !$meo->isActif()) {
-            $form->addError(new FormError('Le produit choisi est désactivé : choisissez-en un autre.'));
+            $form->addError(new FormError('La MEO produit choisie est désactivée : choisissez-en une autre.'));
         }
     }
 

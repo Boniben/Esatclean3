@@ -184,7 +184,7 @@ class SuppressionReferentiel
     private function libelleOrigine(object $element, string $nom): string
     {
         $type = match (true) {
-            $element instanceof MeoProduit  => 'de la mise en œuvre',
+            $element instanceof MeoProduit  => 'de la MEO produit',
             $element instanceof Produit     => 'du produit',
             $element instanceof Contenant   => 'du contenant',
             $element instanceof MoyenDosage => 'du moyen de dosage',
