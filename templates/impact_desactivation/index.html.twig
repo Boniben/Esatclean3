@@ -13,6 +13,8 @@
             Il disparaîtra de la liste des clients et apparaîtra dans « Clients désactivés ». Ses sites seront désactivés avec lui. On ne pourra plus créer de fiche pour ce client.
         {% elseif impact.archive and prefixe == 'app_sites_client' %}
             Il apparaîtra dans « Sites désactivés ». On ne pourra plus y ajouter de contrat ni créer de fiche sur ce site.
+        {% elseif prefixe in ['app_action_chimique', 'app_temperature', 'app_fournisseur', 'app_surface_application'] %}
+            Cet élément ne sera plus proposé ni affiché sur les produits, et en sera retiré à leur prochaine modification. Il apparaîtra dans la liste des éléments désactivés.
         {% elseif impact.archive %}
             On ne pourra plus créer de fiche sur ce contrat ; il apparaîtra dans « Contrats désactivés ».
         {% else %}

@@ -1,0 +1,80 @@
+{{ form_start(form, {'attr': {'enctype': 'multipart/form-data'}}) }}
+<div class="form-card" style="max-width:500px;">
+
+    <div class="form-group">
+        {{ form_label(form.nom) }}
+        {{ form_widget(form.nom) }}
+        {{ form_errors(form.nom) }}
+    </div>
+
+    {# ── Upload picto ── #}
+    <div class="form-group">
+        <label>Pictogramme</label>
+
+        {% if element.id %}
+            {% set currentPicto = element.picto ? element.picto : (element.id ~ '.png') %}
+            <div style="margin-bottom:0.75rem;display:flex;align-items:center;gap:1rem;">
+                <img id="picto-preview"
+                     src="{{ asset('PictoTemperaturePNG/' ~ currentPicto) }}"
+                     alt="picto actuel"
+                     style="width:80px;height:80px;object-fit:contain;border:1px solid #ddd;border-radius:8px;padding:6px;background:#fff;"
+                     onerror="this.style.opacity='0.2'">
+                <span class="text-muted text-sm">Picto actuel : <code>{{ currentPicto }}</code></span>
+            </div>
+        {% else %}
+            <div style="margin-bottom:0.75rem;display:flex;align-items:center;gap:1rem;">
+                <div id="picto-preview"
+                     style="width:80px;height:80px;border:2px dashed #ccc;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:1.8rem;">
+                    🖼️
+                </div>
+                <span class="text-muted text-sm">Aperçu après sélection</span>
+            </div>
+        {% endif %}
+
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+            <label for="{{ form.pictoFile.vars.id }}"
+                   style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 1rem;background:var(--color-primary);color:#fff;border-radius:var(--radius-md);cursor:pointer;font-weight:600;font-size:0.85rem;transition:background 0.2s;"
+                   onmouseover="this.style.background='var(--color-primary-hover)'"
+                   onmouseout="this.style.background='var(--color-primary)'">
+                📁 Parcourir…
+            </label>
+            {{ form_widget(form.pictoFile, {'attr': {'style': 'display:none', 'accept': 'image/*', 'onchange': 'previewPicto(this)'}}) }}
+            <span id="file-name" class="text-muted text-sm">Aucun fichier sélectionné</span>
+        </div>
+        {{ form_errors(form.pictoFile) }}
+        <p class="text-muted text-sm" style="margin-top:6px;">
+            Le fichier sera automatiquement renommé <code>{{ element.id ? element.id ~ '.png' : '{id}.png après création' }}</code>
+            et rangé dans <code>PictoTemperaturePNG/</code>.
+        </p>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>
+        <a href="{{ path('app_temperature_index') }}" class="btn btn-outline">Annuler</a>
+    </div>
+</div>
+{{ form_end(form) }}
+
+<script>
+function previewPicto(input) {
+    const label = document.getElementById('file-name');
+    if (input.files && input.files[0]) {
+        label.textContent = input.files[0].name;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('picto-preview');
+            if (preview.tagName === 'IMG') {
+                preview.src = e.target.result;
+                preview.style.opacity = '1';
+            } else {
+                const img = document.createElement('img');
+                img.id = 'picto-preview';
+                img.src = e.target.result;
+                img.style.cssText = 'width:80px;height:80px;object-fit:contain;border:1px solid #ddd;border-radius:8px;padding:6px;background:#fff;';
+                preview.replaceWith(img);
+            }
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>

@@ -13,6 +13,12 @@ use App\Repository\RemplacementProduitRepository;
 use App\Service\RemplacementProduitService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\Repository\ActionChimiqueRepository;
+use App\Repository\FournisseurRepository;
+use App\Repository\SurfaceApplicationRepository;
+use App\Repository\TemperatureRepository;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -66,7 +72,7 @@ final class RemplacementProduitController extends AbstractController
     }
 
     #[Route('/{id}/etape/{n}', name: 'app_remplacement_produit_etape', methods: ['GET', 'POST'], requirements: ['id' => '\d+', 'n' => '[1-4]'])]
-    public function etape(RemplacementProduit $r, int $n, Request $request): Response
+    public function etape(RemplacementProduit $r, int $n, Request $request, ActionChimiqueRepository $actionsChimiques, TemperatureRepository $temperatures, FournisseurRepository $fournisseurs, SurfaceApplicationRepository $surfaces): Response
     {
         if (!$r->isBrouillon()) {
             return $this->redirectToRoute('app_remplacement_produit_show', ['id' => $r->getId()]);
@@ -99,6 +105,40 @@ final class RemplacementProduitController extends AbstractController
                     $erreurs[] = 'Indiquez le code du nouveau produit.';
                 } elseif ($this->service->codePris($choix['code'])) {
                     $erreurs[] = sprintf('Le code « %s » est déjà utilisé par un autre produit.', $choix['code']);
+                }
+
+                // Informations propres au nouveau produit : saisies à neuf (rien n'est recopié).
+                $choix['referenceClient'] = mb_substr(trim($request->request->getString('referenceClient')), 0, 25) ?: null;
+                $ph = str_replace([',', ' '], ['.', ''], trim($request->request->getString('ph')));
+                if ($ph !== '' && (!is_numeric($ph) || (float) $ph < 0 || (float) $ph > 14)) {
+                    $erreurs[] = 'Le pH doit être un nombre entre 0 et 14 (ex. 7,5).';
+                    $ph = '';
+                }
+                $choix['ph'] = $ph !== '' ? $ph : null;
+                $choix['actionsChimiques'] = array_values(array_unique(array_map('intval', $request->request->all('actionsChimiques'))));
+                $choix['temperatures']     = array_values(array_unique(array_map('intval', $request->request->all('temperatures'))));
+                $choix['fournisseurs'] = array_values(array_unique(array_map('intval', $request->request->all('fournisseurs'))));
+                if (count($choix['fournisseurs']) > 3) {
+                    $erreurs[] = 'Un produit a au plus 3 fournisseurs.';
+                }
+                $choix['surfaceApplication'] = $request->request->getInt('surfaceApplication') ?: null;
+                $precisions = trim($request->request->getString('precisionsUtilisation'));
+                if (mb_strlen($precisions) > 500) {
+                    $erreurs[] = 'Les précisions d\'utilisation font au plus 500 caractères (environ 3 lignes).';
+                }
+                $choix['precisionsUtilisation'] = $precisions !== '' ? $precisions : null;
+
+                $photo = $request->files->get('photo');
+                if ($photo instanceof UploadedFile && $photo->isValid()) {
+                    if (!in_array($photo->getMimeType(), ['image/png', 'image/jpeg'], true)) {
+                        $erreurs[] = 'La photo doit être au format PNG ou JPG.';
+                    } else {
+                        $this->service->supprimerPhotoBrouillon($choix);
+                        $choix['photo'] = $this->service->rangerPhotoBrouillon($r, $photo);
+                    }
+                } elseif ($request->request->getBoolean('retirer_photo')) {
+                    $this->service->supprimerPhotoBrouillon($choix);
+                    $choix['photo'] = null;
                 }
             } elseif ($n === 2) {
                 $meos = [];
@@ -163,7 +203,23 @@ final class RemplacementProduitController extends AbstractController
             'rouges'   => $this->service->fichesRouges($plan),
             'oranges'  => $this->service->fichesOranges($plan),
             'service'  => $this->service,
+            'actionsChimiques' => $n === 1 || $n === 4 ? $actionsChimiques->findAllActif() : [],
+            'temperatures'     => $n === 1 || $n === 4 ? $temperatures->findAllActif() : [],
+            'fournisseurs'     => $n === 1 || $n === 4 ? $fournisseurs->findAllActif() : [],
+            'surfaces'         => $n === 1 || $n === 4 ? $surfaces->findAllActif() : [],
         ]);
+    }
+
+    /** Aperçu de la photo choisie à l'étape 1 (pas encore rangée dans PhotoProduit/). */
+    #[Route('/{id}/photo', name: 'app_remplacement_produit_photo', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function photo(RemplacementProduit $r): Response
+    {
+        $chemin = $this->service->cheminPhotoBrouillon($r->getChoix());
+        if (!$chemin) {
+            throw $this->createNotFoundException();
+        }
+
+        return new BinaryFileResponse($chemin);
     }
 
     #[Route('/{id}/valider', name: 'app_remplacement_produit_valider', methods: ['POST'], requirements: ['id' => '\d+'])]
@@ -191,6 +247,7 @@ final class RemplacementProduitController extends AbstractController
     public function abandonner(RemplacementProduit $r, Request $request): Response
     {
         if ($r->isBrouillon() && $this->isCsrfTokenValid('remplacement' . $r->getId(), $request->request->getString('_token'))) {
+            $this->service->supprimerPhotoBrouillon($r->getChoix());
             $this->em->remove($r);
             $this->em->flush();
             $this->addFlash('success', 'Brouillon de remplacement abandonné : rien n\'a été modifié.');

@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer une action chimique{% endblock %}
+
+{% block body %}
+    <h1>Créer une action chimique</h1>
+
+    {{ include('action_chimique/_form.html.twig') }}
+
+    <div class="mt-3">
+        <a href="{{ path('app_action_chimique_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
+{% endblock %}

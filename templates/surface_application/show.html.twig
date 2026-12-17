@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Surface d'application préférentielle « {{ element.nom }} »{% endblock %}
+
+{% block body %}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': "Surface d'application préférentielle « " ~ element.nom ~ ' »', 'element': element, 'type': 'surface_application', 'prefixe': 'app_surface_application'}) }}
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <h3>Informations</h3>
+        </div>
+        <div class="card-body">
+            <table class="table table-bordered">
+                <tbody>
+                    <tr>
+                        <th>Nom</th>
+                        <td>{{ element.nom }}</td>
+                    </tr>
+                    <tr>
+                    </tr>
+                    <tr>
+                        <th>Couleur</th>
+                        <td><span style="display:inline-block; width:24px; height:24px; border-radius:4px; background:{{ element.couleur ?: 'transparent' }}; border:1px solid #ccc; vertical-align:middle;"></span> {{ element.couleur }}</td>
+                    </tr>
+                    <tr>
+                        <th>Produits</th>
+                        <td>
+                            {% for p in element.produits.toArray|filter(p => p.actif) %}
+                                {{ not loop.first ? ", " }}<a href="{{ path('app_produit_show', {id: p.id}) }}">{{ p.libelle }}</a>
+                            {% else %}
+                                <span class="text-muted">Aucun produit</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="btn-group mt-3">
+        <a href="{{ path('app_surface_application_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
+{% endblock %}

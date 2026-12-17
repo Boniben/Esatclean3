@@ -6,10 +6,16 @@ use App\Repository\ProduitRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ProduitRepository::class)]
+#[UniqueEntity(fields: ['code'], message: 'Ce code est déjà utilisé par un autre produit.')]
 class Produit
 {
+    /** Dossier des photos, sous public/. */
+    public const DOSSIER_PHOTO = 'PhotoProduit';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -31,7 +37,7 @@ class Produit
     private Collection $meoProduits;
 
     #[ORM\Column]
-    private ?bool $actif = null;
+    private ?bool $actif = true;
 
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $dateDesactivation = null;
@@ -41,9 +47,214 @@ class Produit
     #[ORM\JoinColumn(name: 'remplace_par_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
     private ?Produit $remplacePar = null;
 
+    /** Photo du produit : fichier public/PhotoProduit/<code>.png (ou .jpg). */
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $photo = null;
+
+    #[ORM\Column(length: 25, nullable: true)]
+    #[Assert\Length(max: 25, maxMessage: 'La référence client fait au plus {{ limit }} caractères.')]
+    private ?string $referenceClient = null;
+
+    #[ORM\Column(type: 'decimal', precision: 4, scale: 2, nullable: true)]
+    #[Assert\Range(min: 0, max: 14, notInRangeMessage: 'Le pH doit être compris entre {{ min }} et {{ max }}.')]
+    private ?string $ph = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    #[Assert\Length(max: 500, maxMessage: 'Les précisions d\'utilisation font au plus {{ limit }} caractères (environ 3 lignes).')]
+    private ?string $precisionsUtilisation = null;
+
+    /** @var Collection<int, Fournisseur> 0 à 3 fournisseurs */
+    #[ORM\ManyToMany(targetEntity: Fournisseur::class, inversedBy: 'produits')]
+    #[ORM\JoinTable(name: 'produit_fournisseur')]
+    #[ORM\JoinColumn(name: 'produit_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'fournisseur_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[Assert\Count(max: 3, maxMessage: 'Un produit a au plus {{ limit }} fournisseurs.')]
+    private Collection $fournisseurs;
+
+    #[ORM\ManyToOne(targetEntity: SurfaceApplication::class, inversedBy: 'produits')]
+    #[ORM\JoinColumn(name: 'surface_application_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?SurfaceApplication $surfaceApplication = null;
+
+    /** @var Collection<int, ActionChimique> */
+    #[ORM\ManyToMany(targetEntity: ActionChimique::class, inversedBy: 'produits')]
+    #[ORM\JoinTable(name: 'produit_action_chimique')]
+    #[ORM\JoinColumn(name: 'produit_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'action_chimique_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    private Collection $actionsChimiques;
+
+    /** @var Collection<int, Temperature> */
+    #[ORM\ManyToMany(targetEntity: Temperature::class, inversedBy: 'produits')]
+    #[ORM\JoinTable(name: 'produit_temperature')]
+    #[ORM\JoinColumn(name: 'produit_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'temperature_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    private Collection $temperatures;
+
     public function __construct()
     {
         $this->meoProduits = new ArrayCollection();
+        $this->actionsChimiques = new ArrayCollection();
+        $this->temperatures = new ArrayCollection();
+        $this->fournisseurs = new ArrayCollection();
+    }
+
+    public function getPrecisionsUtilisation(): ?string
+    {
+        return $this->precisionsUtilisation;
+    }
+
+    public function setPrecisionsUtilisation(?string $precisionsUtilisation): static
+    {
+        $this->precisionsUtilisation = $precisionsUtilisation !== null && trim($precisionsUtilisation) !== '' ? trim($precisionsUtilisation) : null;
+
+        return $this;
+    }
+
+    /** @return Collection<int, Fournisseur> */
+    public function getFournisseurs(): Collection
+    {
+        return $this->fournisseurs;
+    }
+
+    public function addFournisseur(Fournisseur $fournisseur): static
+    {
+        if (!$this->fournisseurs->contains($fournisseur)) {
+            $this->fournisseurs->add($fournisseur);
+        }
+
+        return $this;
+    }
+
+    public function removeFournisseur(Fournisseur $fournisseur): static
+    {
+        $this->fournisseurs->removeElement($fournisseur);
+
+        return $this;
+    }
+
+    public function getSurfaceApplication(): ?SurfaceApplication
+    {
+        return $this->surfaceApplication;
+    }
+
+    public function setSurfaceApplication(?SurfaceApplication $surfaceApplication): static
+    {
+        $this->surfaceApplication = $surfaceApplication;
+
+        return $this;
+    }
+
+    public function getPhoto(): ?string
+    {
+        return $this->photo;
+    }
+
+    public function setPhoto(?string $photo): static
+    {
+        $this->photo = $photo;
+
+        return $this;
+    }
+
+    /** Nom du fichier photo d'après le code (ex. « P.07.png »), sans caractère gênant. */
+    public static function nomFichierPhoto(string $code, string $extension): string
+    {
+        $base = preg_replace('/[^A-Za-z0-9._-]/', '_', trim($code)) ?: 'produit';
+
+        return $base.'.'.strtolower($extension);
+    }
+
+    public function getReferenceClient(): ?string
+    {
+        return $this->referenceClient;
+    }
+
+    public function setReferenceClient(?string $referenceClient): static
+    {
+        $this->referenceClient = $referenceClient !== null && trim($referenceClient) !== '' ? trim($referenceClient) : null;
+
+        return $this;
+    }
+
+    public function getPh(): ?string
+    {
+        return $this->ph;
+    }
+
+    public function setPh(string|float|null $ph): static
+    {
+        $this->ph = $ph === null || $ph === '' ? null : (string) $ph;
+
+        return $this;
+    }
+
+    /** pH affiché à la française, sans zéros inutiles (ex. « 7,5 »). */
+    public function getPhAffiche(): ?string
+    {
+        if ($this->ph === null) {
+            return null;
+        }
+        $txt = rtrim(rtrim(number_format((float) $this->ph, 2, ',', ''), '0'), ',');
+
+        return $txt;
+    }
+
+    /** @return Collection<int, ActionChimique> */
+    public function getActionsChimiques(): Collection
+    {
+        return $this->actionsChimiques;
+    }
+
+    public function addActionChimique(ActionChimique $actionChimique): static
+    {
+        if (!$this->actionsChimiques->contains($actionChimique)) {
+            $this->actionsChimiques->add($actionChimique);
+        }
+
+        return $this;
+    }
+
+    public function removeActionChimique(ActionChimique $actionChimique): static
+    {
+        $this->actionsChimiques->removeElement($actionChimique);
+
+        return $this;
+    }
+
+    /** Utilisé par le formulaire (le nom « actionsChimiques » ne se met pas au singulier tout seul). */
+    public function setActionsChimiques(iterable $actionsChimiques): static
+    {
+        foreach ($this->actionsChimiques->toArray() as $a) {
+            if (!in_array($a, is_array($actionsChimiques) ? $actionsChimiques : iterator_to_array($actionsChimiques), true)) {
+                $this->removeActionChimique($a);
+            }
+        }
+        foreach ($actionsChimiques as $a) {
+            $this->addActionChimique($a);
+        }
+
+        return $this;
+    }
+
+    /** @return Collection<int, Temperature> */
+    public function getTemperatures(): Collection
+    {
+        return $this->temperatures;
+    }
+
+    public function addTemperature(Temperature $temperature): static
+    {
+        if (!$this->temperatures->contains($temperature)) {
+            $this->temperatures->add($temperature);
+        }
+
+        return $this;
+    }
+
+    public function removeTemperature(Temperature $temperature): static
+    {
+        $this->temperatures->removeElement($temperature);
+
+        return $this;
     }
 
     public function getDateDesactivation(): ?\DateTimeInterface

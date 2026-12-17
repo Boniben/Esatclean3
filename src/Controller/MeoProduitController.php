@@ -57,9 +57,22 @@ final class MeoProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_meo_produit_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, ProduitRepository $produitRepository): Response
     {
         $meoProduit = new MeoProduit();
+
+        // Arrivée depuis la création d'un produit (ou « Ajouter une autre MEO produit ») :
+        // le produit est déjà choisi et on revient ensuite sur sa page.
+        $produitDepart = null;
+        if ($idProduit = $request->query->getInt('produit')) {
+            $produitDepart = $produitRepository->find($idProduit);
+            if ($produitDepart && $produitDepart->isActif()) {
+                $meoProduit->setProduit($produitDepart);
+            } else {
+                $produitDepart = null;
+            }
+        }
+
         $form = $this->createForm(MeoProduitType::class, $meoProduit);
         $form->handleRequest($request);
 
@@ -67,12 +80,19 @@ final class MeoProduitController extends AbstractController
             $entityManager->persist($meoProduit);
             $entityManager->flush();
 
+            if ($produitDepart) {
+                $this->addFlash('success', 'MEO produit enregistrée.');
+
+                return $this->redirectToRoute('app_produit_show', ['id' => $meoProduit->getProduit()->getId()], Response::HTTP_SEE_OTHER);
+            }
+
             return $this->redirectToRoute('app_meo_produit_index', [], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('meo_produit/new.html.twig', [
             'meo_produit' => $meoProduit,
             'form' => $form,
+            'produit_depart' => $produitDepart,
         ]);
     }
 

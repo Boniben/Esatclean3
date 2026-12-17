@@ -1,4 +1,157 @@
-﻿{{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn">{{ button_label|default('Enregistrer') }}</button>
+{#
+  Formulaire produit (créer / modifier).
+  Photo : rangée sous public/PhotoProduit/<code>.png|jpg (renommée si le code change).
+  Actions chimiques et températures : grille de pictos cliquables (actives seulement), 0 à n.
+#}
+<style>
+    .pf-card { max-width: 820px; }
+    .pf-ligne { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .pf-photo { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+    .pf-photo img, .pf-photo .pf-vide { width: 160px; height: 160px; object-fit: contain; border: 1px solid #ddd; border-radius: 8px; padding: 6px; background: #fff; }
+    .pf-fournisseurs { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 10px; border: 1px solid #d0d4db; border-radius: 6px; background: #f7f8fa; }
+    .pf-fournisseur { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer; white-space: nowrap; margin: 0; }
+    .pf-fournisseur input, .pf-retirer input { width: auto; margin: 0; }
+    .pf-retirer { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer; margin: .5rem 0 0; }
+    .pf-fournisseur:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+    .pf-photo .pf-vide { border: 2px dashed #ccc; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 2rem; }
+</style>
+{{ include('produit/_pictos_style.html.twig') }}
+
+{% macro grille(champ, dossier, vide, lien_admin) %}
+    {% if champ.children|length %}
+        <p class="picto-aide">Cliquez sur un picto pour le choisir ou le retirer (aucun, un ou plusieurs).</p>
+        <div class="picto-grille">
+            {% for cle, case in champ.children %}
+                {% set el = champ.vars.choices[cle].data %}
+                <label class="picto-tuile" title="{{ el.nom }}">
+                    {{ form_widget(case) }}
+                    <span class="picto-coche">✓</span>
+                    <img src="{{ asset(dossier ~ '/' ~ (el.picto ?: el.id ~ '.png')) }}" alt="" onerror="this.style.opacity='0.2'">
+                    <span>{{ el.nom }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted text-sm">{{ vide }} <a href="{{ lien_admin }}">Les gérer</a></p>
+    {% endif %}
+    {{ form_errors(champ) }}
+{% endmacro %}
+
+{{ form_start(form, {'attr': {'enctype': 'multipart/form-data'}}) }}
+<div class="form-card pf-card">
+    {{ form_errors(form) }}
+
+    <div class="pf-ligne">
+        <div class="form-group">{{ form_row(form.code) }}</div>
+        <div class="form-group">{{ form_row(form.nom) }}</div>
+        <div class="form-group">{{ form_row(form.couleur) }}</div>
+    </div>
+    <div class="pf-ligne">
+        <div class="form-group">{{ form_row(form.referenceClient) }}</div>
+        <div class="form-group">{{ form_row(form.ph) }}</div>
+    </div>
+    <div class="pf-ligne">
+        <div class="form-group">{{ form_row(form.surfaceApplication) }}</div>
+    </div>
+    <div class="form-group">
+        {{ form_label(form.precisionsUtilisation) }}
+        {{ form_widget(form.precisionsUtilisation, {'attr': {'style': 'width:100%;'}}) }}
+        {{ form_errors(form.precisionsUtilisation) }}
+    </div>
+
+    {# ── Fournisseurs (0 à 3) ── #}
+    <div class="form-group">
+        {{ form_label(form.fournisseurs) }}
+        {% if form.fournisseurs.children|length %}
+            <div class="pf-fournisseurs" data-max="3">
+                {% for case in form.fournisseurs.children %}
+                    <label class="pf-fournisseur">{{ form_widget(case) }} {{ case.vars.label }}</label>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted text-sm">Aucun fournisseur actif pour l'instant. <a href="{{ path('app_fournisseur_index') }}">Les gérer</a></p>
+        {% endif %}
+        {{ form_errors(form.fournisseurs) }}
+    </div>
+
+    {# ── Photo ── #}
+    <div class="form-group">
+        <label>Photo du produit <span class="text-muted text-sm">(facultative)</span></label>
+        <div class="pf-photo">
+            {% if produit.photo %}
+                <img id="photo-apercu" src="{{ asset('PhotoProduit/' ~ produit.photo) }}?v={{ 'now'|date('U') }}" alt="photo actuelle" onerror="this.style.opacity='0.2'">
+            {% else %}
+                <div id="photo-apercu" class="pf-vide">📷</div>
+            {% endif %}
+            <div>
+                <label for="{{ form.photoFile.vars.id }}"
+                       style="display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 1rem;background:var(--color-primary);color:#fff;border-radius:var(--radius-md);cursor:pointer;font-weight:600;font-size:0.85rem;">
+                    📁 Parcourir…
+                </label>
+                {{ form_widget(form.photoFile, {'attr': {'style': 'display:none', 'onchange': 'apercuPhotoProduit(this)'}}) }}
+                <span id="photo-nom" class="text-muted text-sm">Aucun fichier sélectionné</span>
+                {% if produit.photo %}
+                    <div><label class="pf-retirer">{{ form_widget(form.retirerPhoto) }} Retirer la photo</label></div>
+                {% else %}
+                    {% do form.retirerPhoto.setRendered %}
+                {% endif %}
+                <p class="text-muted text-sm" style="margin-top:6px;">
+                    Le fichier sera automatiquement renommé d'après le code (ex. <code>{{ (produit.code ?: 'P.xx') ~ '.png' }}</code>)
+                    et rangé dans <code>PhotoProduit/</code>.
+                </p>
+            </div>
+        </div>
+        {{ form_errors(form.photoFile) }}
+    </div>
+
+    {# ── Actions chimiques ── #}
+    <div class="form-group">
+        <label>Actions chimiques</label>
+        {{ _self.grille(form.actionsChimiques, 'PictoActionChimiquePNG', 'Aucune action chimique active pour l\'instant.', path('app_action_chimique_index')) }}
+    </div>
+
+    {# ── Températures ── #}
+    <div class="form-group">
+        <label>Températures</label>
+        {{ _self.grille(form.temperatures, 'PictoTemperaturePNG', 'Aucune température active pour l\'instant.', path('app_temperature_index')) }}
+    </div>
+
+    {{ form_rest(form) }}
+    <div class="form-actions">
+        <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>
+    </div>
+</div>
 {{ form_end(form) }}
+
+<script>
+// Fournisseurs : 3 maximum (les autres cases se grisent).
+(function () {
+    const bloc = document.querySelector('.pf-fournisseurs');
+    if (!bloc) { return; }
+    const cases = bloc.querySelectorAll('input[type=checkbox]');
+    const maj = () => {
+        const n = [...cases].filter(c => c.checked).length;
+        cases.forEach(c => { c.disabled = !c.checked && n >= 3; });
+    };
+    cases.forEach(c => c.addEventListener('change', maj));
+    maj();
+})();
+
+function apercuPhotoProduit(input) {
+    if (!input.files || !input.files[0]) { return; }
+    document.getElementById('photo-nom').textContent = input.files[0].name;
+    const lecteur = new FileReader();
+    lecteur.onload = function (e) {
+        let apercu = document.getElementById('photo-apercu');
+        if (apercu.tagName !== 'IMG') {
+            const img = document.createElement('img');
+            img.id = 'photo-apercu';
+            apercu.replaceWith(img);
+            apercu = img;
+        }
+        apercu.src = e.target.result;
+        apercu.style.opacity = '1';
+    };
+    lecteur.readAsDataURL(input.files[0]);
+}
+</script>

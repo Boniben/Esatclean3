@@ -13,9 +13,21 @@
         <p class="alert alert-flash alert-flash--warning">Ce produit a été remplacé par <a href="{{ path('app_produit_show', {id: produit.remplacePar.id}) }}">{{ produit.remplacePar.libelle }}</a>.</p>
     {% endif %}
 
-    <div class="card">
+    <style>
+        .ps-pictos { display: flex; flex-wrap: wrap; gap: 10px; }
+        .ps-picto { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; text-align: center; font-size: .85rem; }
+        .ps-picto img { width: 56px; height: 56px; object-fit: contain; }
+    </style>
 
-    <table class="table">
+    <div class="card">
+    <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap;">
+        {% if produit.photo %}
+            <img src="{{ asset('PhotoProduit/' ~ produit.photo) }}" alt="Photo de {{ produit.nom }}"
+                 style="width:220px; max-height:260px; object-fit:contain; border:1px solid #ddd; border-radius:8px; padding:6px; background:#fff;"
+                 onerror="this.style.display='none'">
+        {% endif %}
+
+    <table class="table" style="flex:1; min-width:280px;">
         <tbody>
             <tr>
                 <th>Code</th>
@@ -29,10 +41,76 @@
                 <th>Couleur</th>
                 <td>{{ produit.couleur }}</td>
             </tr>
-
+            <tr>
+                <th>Référence client</th>
+                <td>{{ produit.referenceClient ?: '—' }}</td>
+            </tr>
+            <tr>
+                <th>pH</th>
+                <td>{{ produit.phAffiche ?? '—' }}</td>
+            </tr>
+            <tr>
+                <th>Surface d'application préférentielle</th>
+                <td>
+                    {% if produit.surfaceApplication and produit.surfaceApplication.actif %}
+                        <span style="display:inline-block; width:18px; height:18px; border-radius:4px; background:{{ produit.surfaceApplication.couleur ?: 'transparent' }}; border:1px solid #ccc; vertical-align:middle;"></span>
+                        {{ produit.surfaceApplication.nom }}
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>Fournisseurs</th>
+                <td>{{ produit.fournisseurs.toArray|filter(f => f.actif)|map(f => f.nom)|join(', ') ?: '—' }}</td>
+            </tr>
+            <tr>
+                <th>Précisions d'utilisation</th>
+                <td>{{ produit.precisionsUtilisation ? produit.precisionsUtilisation|nl2br : '—' }}</td>
+            </tr>
+            <tr>
+                <th>Actions chimiques</th>
+                <td>
+                    {% set liste = produit.actionsChimiques.toArray|filter(a => a.actif) %}
+                    {% if liste|length %}
+                        <div class="ps-pictos">
+                        {% for a in liste %}
+                            <span class="ps-picto"><img src="{{ asset('PictoActionChimiquePNG/' ~ (a.picto ?: a.id ~ '.png')) }}" alt="" onerror="this.style.opacity='0.2'">{{ a.nom }}</span>
+                        {% endfor %}
+                        </div>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>Températures</th>
+                <td>
+                    {% set liste = produit.temperatures.toArray|filter(t => t.actif) %}
+                    {% if liste|length %}
+                        <div class="ps-pictos">
+                        {% for t in liste %}
+                            <span class="ps-picto"><img src="{{ asset('PictoTemperaturePNG/' ~ (t.picto ?: t.id ~ '.png')) }}" alt="" onerror="this.style.opacity='0.2'">{{ t.nom }}</span>
+                        {% endfor %}
+                        </div>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>MEO produit</th>
+                <td>
+                    {% set meos = produit.meoProduits.toArray|filter(m => m.actif) %}
+                    {% for m in meos %}
+                        {{ not loop.first ? ", " }}<a href="{{ path('app_meo_produit_show', {id: m.id}) }}">MEO n°{{ m.id }}</a>
+                    {% else %}
+                        <span class="text-muted">Aucune MEO produit active</span>
+                    {% endfor %}
+                    {% if is_granted('ROLE_ADMIN') and produit.actif %}
+                        <div style="margin-top:8px;">
+                            <a href="{{ path('app_meo_produit_new', {produit: produit.id}) }}" class="btn btn-success btn-sm">+ Ajouter {{ meos|length ? 'une autre' : 'une' }} MEO produit</a>
+                        </div>
+                    {% endif %}
+                </td>
+            </tr>
         </tbody>
     </table>
-
+    </div>
     </div>
 
     <div class="btn-group mt-3">

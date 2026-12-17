@@ -1,0 +1,11 @@
+{{ form_start(form) }}
+<div class="form-card" style="max-width:500px;">
+    {{ form_errors(form) }}
+    <div class="form-group">{{ form_row(form.nom) }}</div>
+    {{ form_rest(form) }}
+    <div class="form-actions">
+        <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>
+        <a href="{{ path('app_fournisseur_index') }}" class="btn btn-outline">Annuler</a>
+    </div>
+</div>
+{{ form_end(form) }}

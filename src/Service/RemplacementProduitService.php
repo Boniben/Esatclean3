@@ -12,7 +12,13 @@ use App\Entity\RemplacementProduit;
 use App\Entity\SuppInterActions;
 use App\Entity\TempsContact;
 use App\Entity\UniteVolume;
+use App\Repository\ActionChimiqueRepository;
+use App\Repository\FournisseurRepository;
+use App\Repository\SurfaceApplicationRepository;
 use App\Repository\ProduitRepository;
+use App\Repository\TemperatureRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -21,7 +27,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * L'assistant enregistre ses choix dans un brouillon (RemplacementProduit::choix) ;
  * plan() calcule, sans rien écrire, ce que donnera le remplacement ; appliquer() l'exécute
  * en une seule transaction :
- *   1. crée le nouveau produit (couleur recopiée) ;
+ *   1. crée le nouveau produit (couleur recopiée ; référence client, pH, photo, précisions,
+ *      surface, fournisseurs, actions chimiques et températures saisis à neuf à l'étape 1) ;
  *   2. crée les nouvelles MEO (une seule si plusieurs anciennes deviennent identiques) ;
  *   3. crée les nouvelles actions : mêmes nécessaires, nouvelle MEO ;
  *   4. rebranche chaque ligne de fiche (ordre et fréquence gardés) → fiche orange ;
@@ -39,7 +46,49 @@ class RemplacementProduitService
     public function __construct(
         private EntityManagerInterface $em,
         private ProduitRepository $produits,
+        private ActionChimiqueRepository $actionsChimiques,
+        private TemperatureRepository $temperatures,
+        private FournisseurRepository $fournisseurs,
+        private SurfaceApplicationRepository $surfaces,
+        #[Autowire('%kernel.project_dir%')]
+        private string $projectDir,
     ) {
+    }
+
+    /** Dossier où attend la photo choisie à l'étape 1, jusqu'à la validation. */
+    private function dossierPhotosBrouillon(): string
+    {
+        return $this->projectDir . '/var/remplacement-photos';
+    }
+
+    public function rangerPhotoBrouillon(RemplacementProduit $r, UploadedFile $photo): string
+    {
+        $ext = $photo->guessExtension() === 'png' ? 'png' : 'jpg';
+        $nom = 'remplacement-' . $r->getId() . '.' . $ext;
+        if (!is_dir($this->dossierPhotosBrouillon())) {
+            mkdir($this->dossierPhotosBrouillon(), 0775, true);
+        }
+        $photo->move($this->dossierPhotosBrouillon(), $nom);
+
+        return $nom;
+    }
+
+    public function cheminPhotoBrouillon(array $choix): ?string
+    {
+        $nom = $choix['photo'] ?? null;
+        if (!$nom || basename($nom) !== $nom) {
+            return null;
+        }
+        $chemin = $this->dossierPhotosBrouillon() . '/' . $nom;
+
+        return is_file($chemin) ? $chemin : null;
+    }
+
+    public function supprimerPhotoBrouillon(array $choix): void
+    {
+        if ($chemin = $this->cheminPhotoBrouillon($choix)) {
+            unlink($chemin);
+        }
     }
 
     /** Prochain code produit libre : « P. » + (plus grand numéro, désactivés compris) + 1. */
@@ -280,7 +329,32 @@ class RemplacementProduitService
                 ->setNom(trim((string) $choix['nom']))
                 ->setCode(trim((string) $choix['code']))
                 ->setCouleur(($choix['couleur'] ?? null) ?: null)
+                ->setReferenceClient($choix['referenceClient'] ?? null)
+                ->setPh($choix['ph'] ?? null)
+                ->setPrecisionsUtilisation($choix['precisionsUtilisation'] ?? null)
+                ->setSurfaceApplication(!empty($choix['surfaceApplication']) ? $this->surfaces->findOneBy(['id' => $choix['surfaceApplication'], 'actif' => true]) : null)
                 ->setActif(true);
+            foreach ($this->actionsChimiques->findBy(['id' => $choix['actionsChimiques'] ?? [], 'actif' => true]) as $ac) {
+                $nouveau->addActionChimique($ac);
+            }
+            foreach ($this->temperatures->findBy(['id' => $choix['temperatures'] ?? [], 'actif' => true]) as $t) {
+                $nouveau->addTemperature($t);
+            }
+            foreach (array_slice($this->fournisseurs->findBy(['id' => $choix['fournisseurs'] ?? [], 'actif' => true]), 0, 3) as $f) {
+                $nouveau->addFournisseur($f);
+            }
+            if ($chemin = $this->cheminPhotoBrouillon($choix)) {
+                $dossier = $this->projectDir . '/public/' . Produit::DOSSIER_PHOTO;
+                if (!is_dir($dossier)) {
+                    mkdir($dossier, 0775, true);
+                }
+                $nomPhoto = Produit::nomFichierPhoto((string) $nouveau->getCode(), pathinfo($chemin, PATHINFO_EXTENSION));
+                if (is_file($dossier . '/' . $nomPhoto)) {
+                    unlink($dossier . '/' . $nomPhoto);
+                }
+                rename($chemin, $dossier . '/' . $nomPhoto);
+                $nouveau->setPhoto($nomPhoto);
+            }
             $this->em->persist($nouveau);
 
             // 2. Nouvelles MEO
