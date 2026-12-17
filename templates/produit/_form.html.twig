@@ -50,8 +50,20 @@
         <div class="form-group">{{ form_row(form.referenceClient) }}</div>
         <div class="form-group">{{ form_row(form.ph) }}</div>
     </div>
-    <div class="pf-ligne">
-        <div class="form-group">{{ form_row(form.surfaceApplication) }}</div>
+    <div class="form-group">
+        {{ form_label(form.surfaceApplication) }}
+        <div class="picto-grille surface-grille">
+            {% for choix in form.surfaceApplication %}
+                {% set couleur = choix.vars.attr['data-couleur'] ?? null %}
+                <label class="picto-tuile" for="{{ choix.vars.id }}">
+                    {{ form_widget(choix) }}
+                    <span class="picto-coche">✓</span>
+                    <span class="surface-pastille{{ choix.vars.value == '' ? ' aucune' }}" style="{{ couleur ? 'background:' ~ couleur ~ ';' }}"></span>
+                    <span>{{ choix.vars.label }}</span>
+                </label>
+            {% endfor %}
+        </div>
+        {{ form_errors(form.surfaceApplication) }}
     </div>
     <div class="form-group">
         {{ form_label(form.precisionsUtilisation) }}

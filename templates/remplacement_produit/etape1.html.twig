@@ -41,13 +41,23 @@
         </div>
 
         <div class="form-group">
-            <label for="rp-surface">Surface d'application préférentielle</label>
-            <select id="rp-surface" name="surfaceApplication" class="form-control">
-                <option value="">— Aucune —</option>
+            <label>Surface d'application préférentielle</label>
+            <div class="picto-grille surface-grille">
+                <label class="picto-tuile">
+                    <input type="radio" name="surfaceApplication" value="" {{ (choix.surfaceApplication ?? null) is null ? 'checked' }}>
+                    <span class="picto-coche">✓</span>
+                    <span class="surface-pastille aucune"></span>
+                    <span>Aucune</span>
+                </label>
                 {% for sa in surfaces %}
-                    <option value="{{ sa.id }}" {{ sa.id == (choix.surfaceApplication ?? null) ? 'selected' }}>{{ sa.nom }}</option>
+                    <label class="picto-tuile">
+                        <input type="radio" name="surfaceApplication" value="{{ sa.id }}" {{ sa.id == (choix.surfaceApplication ?? null) ? 'checked' }}>
+                        <span class="picto-coche">✓</span>
+                        <span class="surface-pastille" style="{{ sa.couleur ? 'background:' ~ sa.couleur ~ ';' }}"></span>
+                        <span>{{ sa.nom }}</span>
+                    </label>
                 {% endfor %}
-            </select>
+            </div>
         </div>
         <div class="form-group">
             <label for="rp-precisions">Précisions d'utilisation</label>
