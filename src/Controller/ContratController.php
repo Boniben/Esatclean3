@@ -9,6 +9,7 @@ use App\Entity\SitesClient;
 use App\Form\ContratType;
 use App\Repository\ClientRepository;
 use App\Repository\ContratRepository;
+use App\Service\Sommaire;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -87,123 +88,47 @@ final class ContratController extends AbstractController
      * Lecture/impression ouvertes à tous, comme les fiches.
      */
     #[Route('/{id}/sommaire', name: 'app_contrat_sommaire', methods: ['GET'])]
-    public function sommaire(Contrat $contrat): Response
+    public function sommaire(Contrat $contrat, Sommaire $sommaire): Response
     {
-        $points = [];
-        foreach ($this->fichesDuSommaire($contrat) as $f) {
-            $points[] = $f + ['type' => 'point', 'num' => count($points) + 1];
-        }
-
-        return $this->render('contrat/sommaire.html.twig', [
-            'contrat'  => $contrat,
-            'pages'    => $this->paginerSommaire($points),
-            'nbPoints' => count($points),
-        ]);
+        return $this->render('contrat/sommaire.html.twig', ['contrat' => $contrat] + $sommaire->pages($contrat));
     }
 
-    /**
-     * Fiches du contrat dans l'ordre du sommaire : ordre de création (zone puis fiche),
-     * sauf si on a déplacé des points (sommaireOrdre) ; une fiche jamais déplacée va à la fin.
-     * « rang » = n° de la fiche dans sa zone (pour « (fiche 2) »).
-     *
-     * @return array<int, array{intervention: Intervention, zone: \App\Entity\ZonesClient, rang: int, nbFichesZone: int}>
-     */
-    private function fichesDuSommaire(Contrat $contrat): array
+    /** Le sommaire vient d'être réimprimé : on éteint le voyant rouge. */
+    #[Route('/{id}/sommaire/reimprime', name: 'app_contrat_sommaire_reimprime', methods: ['POST'])]
+    #[IsGranted('ROLE_MONITEUR')]
+    public function sommaireReimprime(Request $request, Contrat $contrat, EntityManagerInterface $entityManager): Response
     {
-        $liste = [];
-        $zones = $contrat->getSitesClient()->getZonesClients()->toArray();
-        usort($zones, fn ($a, $b) => $a->getId() <=> $b->getId());
-        foreach ($zones as $zone) {
-            $fiches = $zone->getInterventions()
-                ->filter(fn (Intervention $i) => $i->getContrat() && $i->getContrat()->getId() === $contrat->getId())
-                ->toArray();
-            usort($fiches, fn ($a, $b) => $a->getId() <=> $b->getId());
-            foreach ($fiches as $rang => $fiche) {
-                $liste[] = ['intervention' => $fiche, 'zone' => $zone, 'rang' => $rang + 1, 'nbFichesZone' => count($fiches), 'creation' => count($liste)];
-            }
+        if ($this->isCsrfTokenValid('sommaire_reimprime'.$contrat->getId(), $request->getPayload()->getString('_token'))) {
+            $contrat->marquerSommaireReimprime();
+            $entityManager->flush();
+            $this->addFlash('success', 'Sommaire « '.$contrat->getNumero().' » noté comme réimprimé.');
         }
-        usort($liste, function ($a, $b) {
-            $oa = $a['intervention']->getSommaireOrdre();
-            $ob = $b['intervention']->getSommaireOrdre();
+        $retour = self::retourValide($request->getPayload()->getString('retour'));
 
-            return [$oa === null, $oa, $a['creation']] <=> [$ob === null, $ob, $b['creation']];
-        });
-
-        return $liste;
+        return $retour ? $this->redirect($retour, Response::HTTP_SEE_OTHER)
+            : $this->redirectToRoute('app_contrat_sommaire', ['id' => $contrat->getId()], Response::HTTP_SEE_OTHER);
     }
 
     /** Monte ou descend une fiche d'un cran dans le sommaire (fige l'ordre de tout le sommaire). */
     #[Route('/{id}/sommaire/fiche/{intervention}/deplacer', name: 'app_contrat_sommaire_deplacer', methods: ['POST'])]
     #[IsGranted('ROLE_MONITEUR')]
-    public function sommaireDeplacer(Request $request, Contrat $contrat, Intervention $intervention, EntityManagerInterface $entityManager): Response
+    public function sommaireDeplacer(Request $request, Contrat $contrat, Intervention $intervention, EntityManagerInterface $entityManager, Sommaire $sommaire): Response
     {
         if ($intervention->getContrat()?->getId() !== $contrat->getId()) {
             throw $this->createNotFoundException();
         }
         if ($this->isCsrfTokenValid('sommaire'.$intervention->getId(), $request->getPayload()->getString('_token'))) {
-            $fiches = array_column($this->fichesDuSommaire($contrat), 'intervention');
+            $fiches = array_column($sommaire->fiches($contrat), 'intervention');
             $i = array_search($intervention, $fiches, true);
             $j = $request->getPayload()->getString('sens') === 'haut' ? $i - 1 : $i + 1;
             if ($i !== false && isset($fiches[$j])) {
                 [$fiches[$i], $fiches[$j]] = [$fiches[$j], $fiches[$i]];
             }
-            foreach ($fiches as $n => $f) {
-                $f->setSommaireOrdre($n + 1);
-            }
+            $sommaire->figerOrdre($fiches);
             $entityManager->flush();
         }
 
         return $this->redirectToRoute('app_contrat_sommaire', ['id' => $contrat->getId(), '_fragment' => 'fiche-'.$intervention->getId()], Response::HTTP_SEE_OTHER);
-    }
-
-    /**
-     * Répartit le sommaire en feuilles A4. Hauteurs en px d'écran (feuille 980 × 1386,
-     * cadre utile ≈ 1110 px sous le cartouche) ; un point et son détail ne sont jamais coupés.
-     */
-    private function paginerSommaire(array $points): array
-    {
-        $titres = [
-            'A' => 'SUIVI DES PRESTATIONS',
-            'B' => 'PLAN DU SITE',
-            'C' => 'FICHE DES BONNES PRATIQUES',
-            'D' => 'ORGANISATION DE LA PRESTATION',
-            'E' => 'LISTE DES INTERVENTIONS PAR ZONE',
-            'F' => 'VALIDATION CLIENT DE RÉALISATION DE PRESTATION',
-            'G' => 'ARCHIVES DES DOCUMENTS DE SUIVI DES PRESTATIONS',
-        ];
-        $section = fn (string $l, bool $suite = false) => ['type' => 'section', 'lettre' => $l, 'titre' => $titres[$l], 'suite' => $suite, 'h' => 46];
-
-        $elements = [$section('A'), $section('B'), $section('C'), $section('D'), $section('E')];
-        foreach ($points as $p) {
-            $p['h'] = 38 + 22 * count($p['intervention']->getSommaireLignes());
-            $elements[] = $p;
-        }
-        if (!$points) {
-            $elements[] = ['type' => 'vide', 'h' => 38];
-        }
-        // F et G restent ensemble.
-        $elements[] = ['type' => 'fin', 'sections' => [$section('F'), $section('G')], 'h' => 2 * 46 + 16];
-
-        $budget = 1110;   // hauteur utile du cadre d'une feuille
-        $suite  = 34;     // mention « suite page suivante »
-        $pages  = [[]];
-        $reste  = $budget;
-        foreach ($elements as $el) {
-            if ($el['h'] > $reste - $suite && $pages[count($pages) - 1]) {
-                $pages[count($pages) - 1][] = ['type' => 'suite'];
-                $pages[] = [];
-                $reste   = $budget;
-                if ($el['type'] === 'point') {
-                    $entete = $section('E', true);
-                    $pages[count($pages) - 1][] = $entete;
-                    $reste -= $entete['h'];
-                }
-            }
-            $pages[count($pages) - 1][] = $el;
-            $reste -= $el['h'];
-        }
-
-        return $pages;
     }
 
     /** Enregistre le complément et le détail d'une fiche dans le sommaire (depuis la page du sommaire). */

@@ -176,6 +176,26 @@
         </div>
     </div>
 
+    {# Sommaires #}
+    <div class="admin-cat cat-blue">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">📑</div>
+            <div>
+                <div class="admin-cat-title">Sommaires</div>
+                <div class="admin-cat-desc">Rubriques fixes, lignes des sommaires, réimpressions</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            {% if nbSommairesAReimprimer|default(0) > 0 %}
+                <a href="{{ path('app_sommaire_admin') }}#a-reimprimer" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;">🔴 Sommaires à réimprimer ({{ nbSommairesAReimprimer }})</a>
+            {% else %}
+                <a href="{{ path('app_sommaire_admin') }}#a-reimprimer" class="admin-link">🟢 Sommaires à réimprimer (0)</a>
+            {% endif %}
+            <a href="{{ path('app_sommaire_admin') }}#rubriques" class="admin-link">🔤 Rubriques fixes</a>
+            <a href="{{ path('app_sommaire_admin') }}#contrats" class="admin-link">📝 Lignes des sommaires</a>
+        </div>
+    </div>
+
     {# Interventions #}
     <div class="admin-cat cat-green">
         <div class="admin-cat-header">
