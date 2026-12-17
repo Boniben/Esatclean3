@@ -86,6 +86,10 @@ class Intervention
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $sommaireDetail = null;
 
+    /** Sommaire du contrat : position choisie à la main (null = ordre de création). */
+    #[ORM\Column(nullable: true)]
+    private ?int $sommaireOrdre = null;
+
     /**
      * @var Collection<int, Plage>
      */
@@ -608,5 +612,17 @@ class Intervention
         }
 
         return array_values(array_filter(array_map('trim', explode("\n", $this->sommaireDetail)), fn ($l) => $l !== ''));
+    }
+
+    public function getSommaireOrdre(): ?int
+    {
+        return $this->sommaireOrdre;
+    }
+
+    public function setSommaireOrdre(?int $ordre): static
+    {
+        $this->sommaireOrdre = $ordre;
+
+        return $this;
     }
 }

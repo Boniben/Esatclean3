@@ -90,7 +90,28 @@ final class ContratController extends AbstractController
     public function sommaire(Contrat $contrat): Response
     {
         $points = [];
-        $zones  = $contrat->getSitesClient()->getZonesClients()->toArray();
+        foreach ($this->fichesDuSommaire($contrat) as $f) {
+            $points[] = $f + ['type' => 'point', 'num' => count($points) + 1];
+        }
+
+        return $this->render('contrat/sommaire.html.twig', [
+            'contrat'  => $contrat,
+            'pages'    => $this->paginerSommaire($points),
+            'nbPoints' => count($points),
+        ]);
+    }
+
+    /**
+     * Fiches du contrat dans l'ordre du sommaire : ordre de création (zone puis fiche),
+     * sauf si on a déplacé des points (sommaireOrdre) ; une fiche jamais déplacée va à la fin.
+     * « rang » = n° de la fiche dans sa zone (pour « (fiche 2) »).
+     *
+     * @return array<int, array{intervention: Intervention, zone: \App\Entity\ZonesClient, rang: int, nbFichesZone: int}>
+     */
+    private function fichesDuSommaire(Contrat $contrat): array
+    {
+        $liste = [];
+        $zones = $contrat->getSitesClient()->getZonesClients()->toArray();
         usort($zones, fn ($a, $b) => $a->getId() <=> $b->getId());
         foreach ($zones as $zone) {
             $fiches = $zone->getInterventions()
@@ -98,22 +119,41 @@ final class ContratController extends AbstractController
                 ->toArray();
             usort($fiches, fn ($a, $b) => $a->getId() <=> $b->getId());
             foreach ($fiches as $rang => $fiche) {
-                $points[] = [
-                    'type'         => 'point',
-                    'num'          => count($points) + 1,
-                    'zone'         => $zone,
-                    'intervention' => $fiche,
-                    'rang'         => $rang + 1,
-                    'nbFichesZone' => count($fiches),
-                ];
+                $liste[] = ['intervention' => $fiche, 'zone' => $zone, 'rang' => $rang + 1, 'nbFichesZone' => count($fiches), 'creation' => count($liste)];
             }
         }
+        usort($liste, function ($a, $b) {
+            $oa = $a['intervention']->getSommaireOrdre();
+            $ob = $b['intervention']->getSommaireOrdre();
 
-        return $this->render('contrat/sommaire.html.twig', [
-            'contrat' => $contrat,
-            'pages'   => $this->paginerSommaire($points),
-            'nbPoints' => count($points),
-        ]);
+            return [$oa === null, $oa, $a['creation']] <=> [$ob === null, $ob, $b['creation']];
+        });
+
+        return $liste;
+    }
+
+    /** Monte ou descend une fiche d'un cran dans le sommaire (fige l'ordre de tout le sommaire). */
+    #[Route('/{id}/sommaire/fiche/{intervention}/deplacer', name: 'app_contrat_sommaire_deplacer', methods: ['POST'])]
+    #[IsGranted('ROLE_MONITEUR')]
+    public function sommaireDeplacer(Request $request, Contrat $contrat, Intervention $intervention, EntityManagerInterface $entityManager): Response
+    {
+        if ($intervention->getContrat()?->getId() !== $contrat->getId()) {
+            throw $this->createNotFoundException();
+        }
+        if ($this->isCsrfTokenValid('sommaire'.$intervention->getId(), $request->getPayload()->getString('_token'))) {
+            $fiches = array_column($this->fichesDuSommaire($contrat), 'intervention');
+            $i = array_search($intervention, $fiches, true);
+            $j = $request->getPayload()->getString('sens') === 'haut' ? $i - 1 : $i + 1;
+            if ($i !== false && isset($fiches[$j])) {
+                [$fiches[$i], $fiches[$j]] = [$fiches[$j], $fiches[$i]];
+            }
+            foreach ($fiches as $n => $f) {
+                $f->setSommaireOrdre($n + 1);
+            }
+            $entityManager->flush();
+        }
+
+        return $this->redirectToRoute('app_contrat_sommaire', ['id' => $contrat->getId(), '_fragment' => 'fiche-'.$intervention->getId()], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -144,7 +184,7 @@ final class ContratController extends AbstractController
         // F et G restent ensemble.
         $elements[] = ['type' => 'fin', 'sections' => [$section('F'), $section('G')], 'h' => 2 * 46 + 16];
 
-        $budget = 1150;   // hauteur utile du cadre d'une feuille
+        $budget = 1110;   // hauteur utile du cadre d'une feuille
         $suite  = 34;     // mention « suite page suivante »
         $pages  = [[]];
         $reste  = $budget;
