@@ -65,6 +65,26 @@
         </div>
         {{ form_errors(form.surfaceApplication) }}
     </div>
+
+    {# ── Temps de contact (0 ou 1) : grille de pictos ── #}
+    <div class="form-group">
+        {{ form_label(form.tempsContact) }}
+        <div class="picto-grille">
+            {% for choix in form.tempsContact %}
+                <label class="picto-tuile" for="{{ choix.vars.id }}">
+                    {{ form_widget(choix) }}
+                    <span class="picto-coche">✓</span>
+                    {% if choix.vars.value == '' %}
+                        <span class="surface-pastille aucune" style="width:64px; height:64px;"></span>
+                    {% else %}
+                        <img src="{{ asset('PictoTempContactPNG/' ~ choix.vars.value ~ '.png') }}" alt="" onerror="this.style.opacity='0.2'">
+                    {% endif %}
+                    <span>{{ choix.vars.label }}</span>
+                </label>
+            {% endfor %}
+        </div>
+        {{ form_errors(form.tempsContact) }}
+    </div>
     <div class="form-group">
         {{ form_label(form.precisionsUtilisation) }}
         {{ form_widget(form.precisionsUtilisation, {'attr': {'style': 'width:100%;'}}) }}

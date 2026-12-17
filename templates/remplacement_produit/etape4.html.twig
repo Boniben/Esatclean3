@@ -23,6 +23,7 @@
             Actions chimiques : <strong>{{ acChoisies|map(a => a.nom)|join(', ') ?: '-' }}</strong> ·
             Températures : <strong>{{ tChoisies|map(t => t.nom)|join(', ') ?: '-' }}</strong><br>
             Surface : <strong>{{ (surfaces|filter(sa => sa.id == (choix.surfaceApplication ?? null))|map(sa => sa.nom)|join) ?: '-' }}</strong> ·
+            Temps de contact : <strong>{{ (tempsContacts|filter(tc => tc.id == (choix.tempsContact ?? null))|map(tc => tc.tempsContact ~ ' min')|join) ?: '-' }}</strong> ·
             Fournisseurs : <strong>{{ fournisseurs|filter(f => f.id in (choix.fournisseurs ?? []))|map(f => f.nom)|join(', ') ?: '-' }}</strong>
             {% if choix.precisionsUtilisation ?? null %}<br>Précisions : {{ choix.precisionsUtilisation }}{% endif %}
             <a href="{{ path('app_remplacement_produit_etape', {id: r.id, n: 1}) }}" style="margin-left:.5rem;">✏️ modifier</a>
