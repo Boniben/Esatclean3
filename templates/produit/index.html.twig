@@ -48,7 +48,7 @@
                 <td>
 
 
-                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <div style="display:flex; gap:6px; align-items:center; flex-wrap:nowrap;">
                     {{ boutons_ligne(produit, 'app_produit', 'produit') }}
                     {% if is_granted('ROLE_ADMIN') and produit.code != 'P.00' %}
                         <a href="{{ path('app_remplacement_produit_demarrer', {id: produit.id}) }}" class="btn btn-sm" style="background:#e6eef9; color:#1d4ed8; border:1px solid #9fb6d6; font-size:1.05rem; line-height:1;" title="Remplacer" aria-label="Remplacer ce produit">🔁️</a>
