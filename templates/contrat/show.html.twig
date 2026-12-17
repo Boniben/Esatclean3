@@ -24,9 +24,10 @@
         </div>
     {% endif %}
 
-    <div class="card" style="margin-bottom: 1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.9rem 1.1rem; border-left:4px solid #9DC3E6;">
+    <div class="card" style="margin-bottom: 1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.9rem 1.1rem; border-left:4px solid {{ contrat.sommaireAReimprimer ? '#dc2626' : '#9DC3E6' }};">
         <div>
             <strong>📑 Sommaire du contrat</strong>
+            {% if contrat.sommaireAReimprimer %}<span class="badge" style="background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0; margin-left:.4rem;" title="{{ contrat.sommaireRaisons|join(' · ') }}">🔴 À réimprimer</span>{% endif %}
             <p class="text-muted text-sm" style="margin:0.2rem 0 0;">Page de garde A4 : rubriques A à G et liste des interventions par zone, mise à jour automatiquement.</p>
         </div>
         <a href="{{ path('app_contrat_sommaire', {'id': contrat.id}) }}" class="btn btn-primary">Voir le sommaire</a>

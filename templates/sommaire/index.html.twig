@@ -1,0 +1,87 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rubriques des sommaires{% endblock %}
+
+{% block body %}
+<style>
+.som-adm h2 { margin: 0; font-size: 1.15rem; }
+.som-adm .card { margin-bottom: 1.25rem; }
+.som-adm .card-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.som-adm .aide { margin: .25rem 0 0; }
+.som-adm form.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.som-rub-lettre { font-weight: 800; font-style: italic; text-decoration: underline; width: 48px; }
+.som-rub-titre { width: 100%; max-width: 560px; font-weight: 700; text-transform: uppercase; }
+.som-rub-liste { font-size: .8rem; color: #2563ab; background: #f0f6ff; border: 1px solid #bdd3f0; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.som-rouge { border-left: 4px solid #dc2626; }
+.som-rouge-titre { color: #b91c1c; }
+.som-raisons { margin: .2rem 0 0; padding-left: 1.1rem; font-size: .85rem; color: #555; }
+.som-voyant { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+.som-voyant.rouge { background: #dc2626; box-shadow: 0 0 0 3px #fde2e2; }
+.som-voyant.vert { background: #16a34a; box-shadow: 0 0 0 3px #dcfce7; }
+</style>
+
+<div class="som-adm">
+    <div class="page-header">
+        <div>
+            <h1>🔤 Rubriques des sommaires</h1>
+            <p class="text-muted text-sm">Titres fixes communs à tous les sommaires (A, B, C…).</p>
+        </div>
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
+    </div>
+
+    {# ── 2. Rubriques fixes ── #}
+    <div class="card" id="rubriques">
+        <div class="card-header">
+            <div>
+                <h2>🔤 Rubriques fixes (communes à tous les sommaires)</h2>
+                <p class="text-muted text-sm aide">La lettre suit l'ordre. Toute modification passe tous les sommaires en rouge.</p>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Lettre</th><th>Titre</th><th>Ordre</th><th></th></tr></thead>
+                <tbody>
+                {% for r in rubriques %}
+                    <tr>
+                        <td class="som-rub-lettre">{{ loop.index0 < 26 ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[loop.index0:1] : loop.index }})</td>
+                        <td>
+                            <form method="post" action="{{ path('app_sommaire_rubrique_edit', {'id': r.id}) }}" class="inline" style="width:100%;">
+                                <input type="hidden" name="_token" value="{{ csrf_token('sommaire_rubrique') }}">
+                                <input type="text" name="titre" value="{{ r.titre }}" maxlength="150" required class="form-control som-rub-titre">
+                                <button class="btn btn-primary btn-sm">Enregistrer</button>
+                                {% if r.listeZones %}<span class="som-rub-liste" title="Les fiches d'intervention s'affichent sous cette rubrique">📋 liste des zones</span>{% endif %}
+                            </form>
+                        </td>
+                        <td style="white-space:nowrap;">
+                            {% for sens in ['haut', 'bas'] %}
+                                {% if (sens == 'haut' and not loop.parent.loop.first) or (sens == 'bas' and not loop.parent.loop.last) %}
+                                <form method="post" action="{{ path('app_sommaire_rubrique_deplacer', {'id': r.id}) }}" class="inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('sommaire_rubrique') }}">
+                                    <input type="hidden" name="sens" value="{{ sens }}">
+                                    <button class="btn btn-secondary btn-sm" title="{{ sens == 'haut' ? 'Monter' : 'Descendre' }}">{{ sens == 'haut' ? '▲' : '▼' }}</button>
+                                </form>
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if not r.listeZones %}
+                            <form method="post" action="{{ path('app_sommaire_rubrique_delete', {'id': r.id}) }}" class="inline" onsubmit="return confirm('Supprimer la rubrique « {{ r.titre|e('js') }} » de tous les sommaires ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('sommaire_rubrique') }}">
+                                <button class="btn btn-danger btn-sm">🗑️ Supprimer</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <form method="post" action="{{ path('app_sommaire_rubrique_new') }}" class="inline" style="margin-top:.75rem;">
+            <input type="hidden" name="_token" value="{{ csrf_token('sommaire_rubrique') }}">
+            <input type="text" name="titre" maxlength="150" required placeholder="Nouvelle rubrique (ajoutée à la fin)" class="form-control som-rub-titre" style="min-width:420px;">
+            <button class="btn btn-success btn-sm">+ Ajouter</button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

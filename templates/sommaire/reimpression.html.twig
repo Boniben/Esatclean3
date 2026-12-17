@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Sommaires à réimprimer{% endblock %}
+
+{% block body %}
+<style>
+.som-adm h2 { margin: 0; font-size: 1.15rem; }
+.som-adm .card { margin-bottom: 1.25rem; }
+.som-adm .card-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.som-adm .aide { margin: .25rem 0 0; }
+.som-adm form.inline { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.som-rub-lettre { font-weight: 800; font-style: italic; text-decoration: underline; width: 48px; }
+.som-rub-titre { width: 100%; max-width: 560px; font-weight: 700; text-transform: uppercase; }
+.som-rub-liste { font-size: .8rem; color: #2563ab; background: #f0f6ff; border: 1px solid #bdd3f0; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.som-rouge { border-left: 4px solid #dc2626; }
+.som-rouge-titre { color: #b91c1c; }
+.som-raisons { margin: .2rem 0 0; padding-left: 1.1rem; font-size: .85rem; color: #555; }
+.som-voyant { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+.som-voyant.rouge { background: #dc2626; box-shadow: 0 0 0 3px #fde2e2; }
+.som-voyant.vert { background: #16a34a; box-shadow: 0 0 0 3px #dcfce7; }
+</style>
+
+<div class="som-adm">
+    <div class="page-header">
+        <div>
+            <h1>🖨️ Sommaires à réimprimer</h1>
+            <p class="text-muted text-sm">Sommaires modifiés depuis leur dernière impression.</p>
+        </div>
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
+    </div>
+
+    {# ── 1. À réimprimer ── #}
+    <div class="card {{ aReimprimer|length ? 'som-rouge' }}" id="a-reimprimer">
+        <div class="card-header">
+            <div>
+                <h2 class="{{ aReimprimer|length ? 'som-rouge-titre' }}">{{ aReimprimer|length ? '🔴' : '🟢' }} Sommaires à réimprimer ({{ aReimprimer|length }})</h2>
+                <p class="text-muted text-sm aide">Un sommaire passe en rouge quand une info imprimée change : rubrique fixe, fiche ajoutée ou supprimée, zone renommée, détail ou ordre modifié…</p>
+            </div>
+        </div>
+        {% if aReimprimer|length %}
+        <div class="table-wrapper">
+            <table>
+                <thead><tr><th>Client — site</th><th>Contrat</th><th>Ce qui a changé</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for c in aReimprimer %}
+                    <tr>
+                        <td><strong>{{ c.sitesClient.client.nom }}</strong><br><span class="text-muted text-sm">{{ c.sitesClient.nom }}</span></td>
+                        <td>{{ c.numero }}</td>
+                        <td>
+                            <span class="text-muted text-sm">Depuis le {{ c.sommaireModifieLe ? c.sommaireModifieLe|date('d/m/Y à H:i') }}</span>
+                            <ul class="som-raisons">{% for r in c.sommaireRaisons %}<li>{{ r }}</li>{% endfor %}</ul>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ path('app_contrat_sommaire', {'id': c.id}) }}" class="btn btn-primary btn-sm">🖨️ Voir / imprimer</a>
+                                <form method="post" action="{{ path('app_contrat_sommaire_reimprime', {'id': c.id}) }}" class="inline">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('sommaire_reimprime' ~ c.id) }}">
+                                    <input type="hidden" name="retour" value="{{ path('app_sommaire_reimpression') }}">
+                                    <button class="btn btn-success btn-sm" title="Éteindre le voyant rouge">✅ Réimprimé</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p class="text-muted" style="margin:.5rem 0;">Tous les sommaires sont à jour.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

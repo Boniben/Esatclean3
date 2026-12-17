@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\ContratRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ContratRepository::class)]
@@ -33,6 +34,17 @@ class Contrat
 
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $dateDesactivation = null;
+
+    /** Sommaire modifié depuis sa dernière impression (voyant rouge, liste « à réimprimer »). */
+    #[ORM\Column(name: 'sommaire_a_reimprimer', options: ['default' => false])]
+    private bool $sommaireAReimprimer = false;
+
+    /** Dernières raisons de la mise à jour du sommaire (une par ligne, les plus récentes en bas). */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $sommaireModifications = null;
+
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    private ?\DateTimeInterface $sommaireModifieLe = null;
 
     public function __construct()
     {
@@ -141,5 +153,43 @@ class Contrat
     public function getLibelleUtilisations(): string
     {
         return "fiche(s) d'intervention";
+    }
+
+    public function isSommaireAReimprimer(): bool
+    {
+        return $this->sommaireAReimprimer;
+    }
+
+    /** Passe le sommaire « à réimprimer » en notant pourquoi (sans doublon, 8 raisons max). */
+    public function signalerSommaireModifie(string $raison): static
+    {
+        $raisons = $this->sommaireAReimprimer ? $this->getSommaireRaisons() : [];
+        if (!in_array($raison, $raisons, true)) {
+            $raisons[] = $raison;
+        }
+        $this->sommaireAReimprimer   = true;
+        $this->sommaireModifications = implode("\n", array_slice($raisons, -8));
+        $this->sommaireModifieLe     = new \DateTime();
+
+        return $this;
+    }
+
+    public function marquerSommaireReimprime(): static
+    {
+        $this->sommaireAReimprimer   = false;
+        $this->sommaireModifications = null;
+
+        return $this;
+    }
+
+    /** @return string[] */
+    public function getSommaireRaisons(): array
+    {
+        return $this->sommaireModifications ? explode("\n", $this->sommaireModifications) : [];
+    }
+
+    public function getSommaireModifieLe(): ?\DateTimeInterface
+    {
+        return $this->sommaireModifieLe;
     }
 }
