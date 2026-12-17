@@ -199,6 +199,35 @@ final class RemplacementProduitController extends AbstractController
         return $this->redirectToRoute('app_remplacement_produit_index');
     }
 
+    /** Page d'impact de l'annulation (GET) puis annulation (POST). */
+    #[Route('/{id}/annuler', name: 'app_remplacement_produit_annuler', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
+    public function annuler(RemplacementProduit $r, Request $request): Response
+    {
+        $blocage = $this->service->blocageAnnulation($r);
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('annuler' . $r->getId(), $request->request->getString('_token'))) {
+                throw $this->createAccessDeniedException('Jeton invalide.');
+            }
+            if ($blocage) {
+                $this->addFlash('danger', $blocage);
+            } else {
+                $this->service->annuler($r, $this->getUser()?->getUserIdentifier());
+                $this->addFlash('success', sprintf('Remplacement annulé : %s est de nouveau actif, %s est désactivé.',
+                    $r->getAncienLibelle(), $r->getNouveauLibelle()));
+            }
+
+            return $this->redirectToRoute('app_remplacement_produit_show', ['id' => $r->getId()]);
+        }
+
+        return $this->render('remplacement_produit/annuler.html.twig', [
+            'r'       => $r,
+            'blocage' => $blocage,
+            'plan'    => $blocage ? null : $this->service->planAnnulation($r),
+            'service' => $this->service,
+        ]);
+    }
+
     #[Route('/{id}', name: 'app_remplacement_produit_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(RemplacementProduit $r): Response
     {

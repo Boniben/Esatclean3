@@ -33,7 +33,7 @@
                 <td>{{ r.ancienLibelle }}</td>
                 <td>{{ r.nouveauLibelle ?? ((r.choix.code ?? '') ~ ' ' ~ (r.choix.nom ?? '')) }}</td>
                 <td class="text-sm">
-                    {% if r.valide %}
+                    {% if not r.brouillon %}
                         {{ (c.nouvelles_meos ?? [])|length }} MEO, {{ (c.nouvelles_actions ?? [])|length }} action(s),
                         {{ (c.fiches ?? [])|length }} fiche(s)
                     {% else %}-{% endif %}
@@ -53,7 +53,10 @@
                             </form>
                         </div>
                     {% else %}
-                        <a href="{{ path('app_remplacement_produit_show', {id: r.id}) }}" class="btn btn-outline btn-sm">👁️ Consulter</a>
+                        <div class="btn-group" style="flex-wrap:nowrap;">
+                            <a href="{{ path('app_remplacement_produit_show', {id: r.id}) }}" class="btn btn-outline btn-sm">👁️ Consulter</a>
+                            {% if r.valide %}<a href="{{ path('app_remplacement_produit_annuler', {id: r.id}) }}" class="btn btn-danger btn-sm">↺ Annuler</a>{% endif %}
+                        </div>
                     {% endif %}
                 </td>
             </tr>

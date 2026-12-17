@@ -402,4 +402,223 @@ class RemplacementProduitService
             return $nouveau;
         });
     }
+
+    // ─────────────────────────────── Annulation ───────────────────────────────
+
+    /**
+     * Raison qui empêche d'annuler ce remplacement, ou null s'il peut l'être.
+     */
+    public function blocageAnnulation(RemplacementProduit $r): ?string
+    {
+        if (!$r->isValide()) {
+            return 'Seul un remplacement validé peut être annulé.';
+        }
+        if (!$r->getAncienProduit()) {
+            return 'L\'ancien produit a été supprimé définitivement : le remplacement ne peut plus être annulé.';
+        }
+        if (!$r->getNouveauProduit()) {
+            return 'Le nouveau produit a été supprimé définitivement : le remplacement ne peut plus être annulé.';
+        }
+        if ($r->getNouveauProduit()->getRemplacePar()) {
+            return sprintf('%s a lui-même été remplacé par %s : annulez d\'abord ce remplacement-là.',
+                $r->getNouveauProduit()->getCode(), $r->getNouveauProduit()->getRemplacePar()->getCode());
+        }
+
+        return null;
+    }
+
+    /**
+     * Ce que fera l'annulation (rien n'est écrit).
+     *
+     * @return array{
+     *   reactiverMeos: MeoProduit[], reactiverActions: Actions[],
+     *   desactiverMeos: MeoProduit[], desactiverActions: Actions[], ajoutsMeos: MeoProduit[], ajoutsActions: Actions[],
+     *   lignes: array<int, array{sia: SuppInterActions, cible: ?Actions, etat: string}>,
+     *   fiches: array<int, array{fiche: Intervention, archivee: bool, retours: int, aVerifier: array, bloquees: array}>,
+     *   lignesPerdues: int
+     * }
+     */
+    public function planAnnulation(RemplacementProduit $r): array
+    {
+        $c       = $r->getCorrespondances();
+        $nouveau = $r->getNouveauProduit();
+        $plan    = ['reactiverMeos' => [], 'reactiverActions' => [], 'desactiverMeos' => [], 'desactiverActions' => [],
+                    'ajoutsMeos' => [], 'ajoutsActions' => [], 'lignes' => [], 'fiches' => [], 'lignesPerdues' => 0];
+
+        foreach ($c['desactives']['meos'] ?? [] as $id) {
+            $m = $this->em->find(MeoProduit::class, $id);
+            if ($m && !$m->isActif()) { $plan['reactiverMeos'][] = $m; }
+        }
+        $anciennes = [];
+        foreach ($c['desactives']['actions'] ?? [] as $id) {
+            $a = $this->em->find(Actions::class, $id);
+            if ($a) {
+                $anciennes[$id] = $a;
+                if (!$a->isActif()) { $plan['reactiverActions'][] = $a; }
+            }
+        }
+
+        // Éléments du nouveau produit : ceux créés par le remplacement et ceux ajoutés depuis
+        $creesMeos    = array_flip($c['nouvelles_meos'] ?? []);
+        $creesActions = array_flip($c['nouvelles_actions'] ?? []);
+        $nouvellesActions = [];
+        foreach ($nouveau?->getMeoProduits() ?? [] as $m) {
+            if ($m->isActif()) {
+                $plan['desactiverMeos'][] = $m;
+                if (!isset($creesMeos[$m->getId()])) { $plan['ajoutsMeos'][] = $m; }
+            }
+            foreach ($m->getActions() as $a) {
+                $nouvellesActions[$a->getId()] = $a;
+                if ($a->isActif()) {
+                    $plan['desactiverActions'][] = $a;
+                    if (!isset($creesActions[$a->getId()])) { $plan['ajoutsActions'][] = $a; }
+                }
+            }
+        }
+
+        // Correspondance inverse : nouvelle action → anciennes actions
+        $inverse = [];
+        foreach ($c['actions'] ?? [] as $old => $new) {
+            if (isset($anciennes[$old])) { $inverse[$new][] = $anciennes[$old]; }
+        }
+        // Lignes d'origine encore intactes (fiche non réenregistrée depuis)
+        $origine = [];
+        foreach ($c['lignes'] ?? [] as $l) {
+            if ($l['etat'] === 'bascule') { $origine[$l['ligne']] = $l; }
+        }
+
+        // Toutes les lignes de fiche qui utilisent une action du nouveau produit
+        $pris = [];
+        foreach ($nouvellesActions as $na) {
+            foreach ($na->getSuppInterActions() as $sia) {
+                $fiche = $sia->getSuppInter()?->getIntervention();
+                if (!$fiche) { continue; }
+                $o     = $origine[$sia->getId()] ?? null;
+                $cible = null;
+                $etat  = 'retour';
+                if ($o && (int) $o['nouvelle'] === $na->getId() && isset($anciennes[$o['ancienne']])) {
+                    $cible = $anciennes[$o['ancienne']];
+                } elseif (count($inverse[$na->getId()] ?? []) === 1) {
+                    $cible = $inverse[$na->getId()][0];
+                } elseif (!empty($inverse[$na->getId()])) {
+                    $cible = $inverse[$na->getId()][0];
+                    $etat  = 'a_verifier'; // action issue d'une fusion : on reprend la 1re ancienne
+                } else {
+                    $etat = 'sans_equivalent'; // action ajoutée sur le nouveau produit après le remplacement
+                }
+                $si = $sia->getSuppInter()->getId();
+                if ($cible) {
+                    $deja = isset($pris[$si][$cible->getId()]);
+                    foreach ($sia->getSuppInter()->getSuppInterActions() as $autre) {
+                        if ($autre !== $sia && $autre->getAction() === $cible) { $deja = true; }
+                    }
+                    if ($deja) { $etat = 'doublon'; $cible = null; }
+                    else { $pris[$si][$cible->getId()] = true; }
+                }
+                $fid = $fiche->getId();
+                $plan['fiches'][$fid] ??= ['fiche' => $fiche, 'archivee' => $fiche->isContratDesactive(), 'retours' => 0, 'aVerifier' => [], 'bloquees' => []];
+                if ($etat === 'retour') {
+                    $plan['fiches'][$fid]['retours']++;
+                } elseif ($etat === 'a_verifier') {
+                    $plan['fiches'][$fid]['retours']++;
+                    $plan['fiches'][$fid]['aVerifier'][] = $sia;
+                } else {
+                    $plan['fiches'][$fid]['bloquees'][] = ['sia' => $sia, 'etat' => $etat];
+                }
+                $plan['lignes'][] = ['sia' => $sia, 'cible' => $cible, 'etat' => $etat];
+            }
+        }
+        // Lignes laissées sur une ancienne action (non reprise ou doublon) et retirées depuis par
+        // la mise à jour de la fiche : l'annulation ne peut pas les recréer.
+        foreach ($c['lignes'] ?? [] as $l) {
+            if ($l['etat'] !== 'bascule' && !$this->em->find(SuppInterActions::class, $l['ligne'])) {
+                $plan['lignesPerdues']++;
+            }
+        }
+
+        return $plan;
+    }
+
+    /** Annule un remplacement validé (une seule transaction). */
+    public function annuler(RemplacementProduit $r, ?string $auteur = null): void
+    {
+        if ($raison = $this->blocageAnnulation($r)) {
+            throw new \LogicException($raison);
+        }
+        $plan = $this->planAnnulation($r);
+
+        $this->em->wrapInTransaction(function () use ($r, $plan, $auteur): void {
+            $now     = new \DateTime();
+            $ancien  = $r->getAncienProduit();
+            $nouveau = $r->getNouveauProduit();
+            $prefixe = sprintf('Remplacement de %s par %s annulé le %s', $ancien->getCode(), $nouveau->getCode(), $now->format('d/m/Y'));
+
+            // 1. L'ancien produit revient, avec les MEO et actions que le remplacement avait désactivées
+            $ancien->setActif(true)->setDateDesactivation(null)->setRemplacePar(null);
+            foreach ($plan['reactiverMeos'] as $m) { $m->setActif(true)->setDateDesactivation(null); }
+            foreach ($plan['reactiverActions'] as $a) { $a->setActif(true)->setDateDesactivation(null); }
+
+            // 2. Lignes de fiche rebranchées sur les anciennes actions
+            $lignes = [];
+            foreach ($plan['lignes'] as $l) {
+                $sia = $l['sia'];
+                $lignes[] = ['ligne' => $sia->getId(), 'de' => $sia->getAction()->getId(), 'vers' => $l['cible']?->getId(), 'etat' => $l['etat']];
+                if ($l['cible']) {
+                    $sia->setAction($l['cible']);
+                }
+            }
+
+            // 3. Le nouveau produit, ses MEO et ses actions sont désactivés
+            foreach ($plan['desactiverMeos'] as $m) { $m->setActif(false)->setDateDesactivation($now); }
+            foreach ($plan['desactiverActions'] as $a) { $a->setActif(false)->setDateDesactivation($now); }
+            $nouveau->setActif(false)->setDateDesactivation($now);
+
+            // 4. Fiches : les alertes du remplacement sont retirées, l'annulation laisse les siennes
+            $ids = array_map('intval', array_keys($r->getCorrespondances()['fiches'] ?? []));
+            foreach ($ids as $fid) {
+                $f = $this->em->find(Intervention::class, $fid);
+                $f?->retirerAlertesRemplacement($r->getId());
+            }
+            foreach ($plan['fiches'] as $f) {
+                /** @var Intervention $fiche */
+                $fiche = $f['fiche'];
+                $fiche->retirerAlertesRemplacement($r->getId());
+                if ($f['archivee']) { continue; }
+                foreach ($f['aVerifier'] as $sia) {
+                    $fiche->ajouterAlerteRemplacement('rouge', $r->getId(), sprintf(
+                        '%s : sur le support « %s », l\'action « %s » venait de 2 actions fusionnées. Vérifiez que c\'est la bonne.',
+                        $prefixe, $this->nomSupport($sia), $sia->getAction()->getLabel()));
+                }
+                foreach ($f['bloquees'] as $b) {
+                    $fiche->ajouterAlerteRemplacement('rouge', $r->getId(), sprintf(
+                        $b['etat'] === 'doublon'
+                            ? '%s : sur le support « %s », l\'action « %s » ferait doublon avec une ligne existante. Supprimez la ligne en trop.'
+                            : '%s : l\'action « %s » (support « %s ») a été ajoutée sur le nouveau produit après le remplacement et n\'existe pas sur l\'ancien. Il faut la remplacer.',
+                        ...($b['etat'] === 'doublon'
+                            ? [$prefixe, $this->nomSupport($b['sia']), $b['sia']->getAction()->getLabel()]
+                            : [$prefixe, $b['sia']->getAction()->getLabel(), $this->nomSupport($b['sia'])])
+                    ), $b['sia']->getAction()->getId());
+                }
+                if ($f['retours'] > 0) {
+                    $fiche->ajouterAlerteRemplacement('orange', $r->getId(), sprintf(
+                        '%s : %d action(s) revenue(s) automatiquement sur %s, à vérifier.', $prefixe, $f['retours'], $ancien->getCode()));
+                }
+            }
+
+            // 5. Journal
+            $c = $r->getCorrespondances();
+            $c['annulation'] = [
+                'date'                => $now->format(\DateTimeInterface::ATOM),
+                'auteur'              => $auteur,
+                'lignes'              => $lignes,
+                'fiches'              => array_map(fn ($f) => $f['archivee'] ? 'archivee' : (($f['aVerifier'] || $f['bloquees']) ? 'rouge' : 'orange'), $plan['fiches']),
+                'reactives'           => ['meos' => array_map(fn ($m) => $m->getId(), $plan['reactiverMeos']), 'actions' => array_map(fn ($a) => $a->getId(), $plan['reactiverActions'])],
+                'desactives'          => ['meos' => array_map(fn ($m) => $m->getId(), $plan['desactiverMeos']), 'actions' => array_map(fn ($a) => $a->getId(), $plan['desactiverActions'])],
+                'lignes_non_restaurees' => $plan['lignesPerdues'],
+            ];
+            $r->setCorrespondances($c)->setStatut(RemplacementProduit::ANNULE);
+
+            $this->em->flush();
+        });
+    }
 }
