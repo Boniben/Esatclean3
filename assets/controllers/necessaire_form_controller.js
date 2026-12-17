@@ -8,7 +8,7 @@ import { Controller } from '@hotwired/stimulus';
  *    (préfixe en base + plus grand numéro + 1, ex. MAT.37), toujours modifiable.
  *    Si l'utilisateur a tapé son propre code, on ne l'écrase pas : on propose
  *    seulement la suggestion avec un bouton « Utiliser ».
- * 3) Nom et picto (pas de picto pour un support).
+ * 3) Nom, 4) Action chimique (tâche seulement), 4 ou 5) Picto (pas pour un support).
  */
 export default class extends Controller {
     static targets = ['suite', 'code', 'doublon', 'suggestion', 'suggestionCode', 'picto', 'sansPicto'];
