@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}MeoProduit{% endblock %}
+{% block title %}MEO produit{% endblock %}
 
 {% block body %}
-    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Mise en œuvre produit n°' ~ meo_produit.id ~ '', 'element': meo_produit, 'type': 'meo_produit', 'prefixe': 'app_meo_produit'}) }}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'MEO produit n°' ~ meo_produit.id ~ '', 'element': meo_produit, 'type': 'meo_produit', 'prefixe': 'app_meo_produit'}) }}
 
     {% set product_color = '#ffffff' %}
     {% if meo_produit.produit and meo_produit.produit.couleur %}

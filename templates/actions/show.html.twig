@@ -35,7 +35,7 @@
     {% macro picto(n) %}{% if n %}{{ asset('PictoNecessairePNG/' ~ (n.typeNecessaire.id == 6 ? '_' : '') ~ n.code ~ '.png') }}{% endif %}{% endmacro %}
     {% macro dessin_meo(meo, couleur, sansProduit) %}
         {% if sansProduit %}
-            <div class="meo-mini-aucun">Pas de produit</div>
+            <div class="meo-mini-aucun">Pas de MEO produit</div>
         {% else %}
             <div class="meo-mini">
                 <div class="meo-mini-col" style="background:{{ couleur }};">
@@ -92,9 +92,9 @@
                         {% endfor %}
                     </div>
                     <div class="ac-zone ac-meo{{ meo ? ' is-filled' }}" data-zone="produit" onclick="acVoir('produit')" tabindex="0" role="button">
-                        <span class="ac-vide">Produit</span>
+                        <span class="ac-vide">MEO produit</span>
                         <div class="ac-plein">{% if meo %}{{ _self.dessin_meo(meo, couleur, sansProduit) }}{% endif %}</div>
-                        <span class="ac-tag">Produit</span>
+                        <span class="ac-tag">MEO produit</span>
                     </div>
                 </div>
             </div>
@@ -122,7 +122,7 @@
 
                 <div class="ac-detail" data-detail="produit" hidden>
                     {% if sansProduit %}
-                        <p class="ac-detail-vide">Pas de produit (P.00).</p>
+                        <p class="ac-detail-vide">Pas de MEO produit (P.00).</p>
                     {% else %}
                         <div class="ac-detail-meo">{{ _self.dessin_meo(meo, couleur, sansProduit) }}</div>
                         <div>
@@ -154,7 +154,7 @@
 
     <script>
         window.acVoir = function (zone) {
-            var noms = {'4': 'Tâche', '5': 'Support', '1': 'Matériel', '2': 'Réutilisable', '3': 'Accessoire', '6': 'Consommable', 'produit': 'Produit'};
+            var noms = {'4': 'Tâche', '5': 'Support', '1': 'Matériel', '2': 'Réutilisable', '3': 'Accessoire', '6': 'Consommable', 'produit': 'MEO produit'};
             var racine = document.getElementById('ac-consultation');
             if (!racine) return;
             racine.querySelectorAll('[data-detail]').forEach(function (d) { d.hidden = d.dataset.detail !== zone; });

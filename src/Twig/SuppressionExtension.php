@@ -48,7 +48,7 @@ class SuppressionExtension extends AbstractExtension
         $b = $this->suppression->bilan($element);
         $parts = [];
         if ($b['meo'] > 0) {
-            $parts[] = $b['meo'].' mise(s) en œuvre';
+            $parts[] = $b['meo'].' MEO produit';
         }
         if ($b['actions'] > 0) {
             $parts[] = $b['actions'].' action(s)';

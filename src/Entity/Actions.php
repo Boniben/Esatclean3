@@ -17,7 +17,7 @@ class Actions
     private ?int $id = null;
 
     #[ORM\ManyToOne(inversedBy: 'actions')]
-    #[Assert\NotNull(message: 'Choisissez un produit (ou « Pas de produit »).')]
+    #[Assert\NotNull(message: 'Choisissez une MEO produit (ou « Pas de MEO produit »).')]
     private ?MeoProduit $meo_produit = null;
 
     /**

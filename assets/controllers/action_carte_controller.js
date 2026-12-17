@@ -20,7 +20,7 @@ const NOMS_ZONES = {
     '2': 'Réutilisable',
     '3': 'Accessoire',
     '6': 'Consommable',
-    produit: 'Produit',
+    produit: 'MEO produit',
 };
 const ZONES_OBLIGATOIRES = ['4', '5'];
 // Zones facultatives : vides → préremplies avec leur « 00 » (MAT.00, REU.00, ACC.00, CON.00, P.00)
@@ -235,7 +235,7 @@ export default class extends Controller {
     dessinMeo(meo) {
         if (!meo) return '';
         if (!meo.produit || meo.produit.code === 'P.00') {
-            return '<div class="meo-mini-aucun">Pas de produit</div>';
+            return '<div class="meo-mini-aucun">Pas de MEO produit</div>';
         }
         let couleur = '#ffffff';
         const c = (meo.produit.couleur || '').toLowerCase().trim();

@@ -165,6 +165,6 @@ class Produit
 
     public function getLibelleUtilisations(): string
     {
-        return "mise(s) en œuvre de produit";
+        return "MEO produit";
     }
 }

@@ -1,15 +1,15 @@
 {% from '_macros/action_buttons.html.twig' import boutons_ligne %}
 {% extends 'base.html.twig' %}
 
-{% block title %}MeoProduit{% endblock %}
+{% block title %}MEO produit{% endblock %}
 
 {% block body %}
     <div style="margin-bottom: 20px;">
-        <h1 style="text-align:center; margin:0 0 12px 0;">Mise en oeuvre produit</h1>
+        <h1 style="text-align:center; margin:0 0 12px 0;">MEO produit</h1>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
-            {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_meo_produit_inactif', libelle: 'Liste des mises en œuvre produit désactivées'}) }}
+            {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_meo_produit_inactif', libelle: 'Liste des MEO produit désactivées'}) }}
             {% if is_granted('ROLE_ADMIN') %}
-            <a href="{{ path('app_meo_produit_new') }}" class="btn btn-success">+ Ajouter une mise en œuvre produit</a>
+            <a href="{{ path('app_meo_produit_new') }}" class="btn btn-success">+ Ajouter une MEO produit</a>
             {% endif %}
         </div>
     </div>
@@ -35,7 +35,7 @@
     <table class="table">
         <thead>
             <tr>
-                <th>Code Meo produit</th>
+                <th>Code MEO produit</th>
                 <th>Nom produit</th>
                 <th>Nom contenant</th>
                 <th>Nom moyen dosage</th>

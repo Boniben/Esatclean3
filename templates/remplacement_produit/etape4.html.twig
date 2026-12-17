@@ -5,7 +5,7 @@
     <h2 style="margin-top:0;">Récapitulatif</h2>
     <div class="rp-chiffres">
         <div><strong>{{ choix.code }}</strong>{{ choix.nom }}<br><span class="text-sm text-muted">Couleur : {{ choix.couleur ?: '-' }}</span></div>
-        <div><strong>{{ plan.groupesMeo|length }}</strong>mise(s) en œuvre créée(s)<br><span class="text-sm text-muted">{{ plan.meos|length }} désactivée(s)</span></div>
+        <div><strong>{{ plan.groupesMeo|length }}</strong>MEO produit créée(s)<br><span class="text-sm text-muted">{{ plan.meos|length }} désactivée(s)</span></div>
         <div><strong>{{ plan.groupesActions|length }}</strong>action(s) créée(s)<br><span class="text-sm text-muted">{{ plan.nbActionsAbandonnees }} non reprise(s)</span></div>
         <div><strong>{{ oranges|length + rouges|length }}</strong>fiche(s) touchée(s)<br><span class="text-sm"><span style="color:#c2410c;">🟠 {{ oranges|length }}</span> · <span style="color:#b91c1c;">🔴 {{ rouges|length }}</span></span></div>
     </div>
@@ -28,9 +28,9 @@
 
     {% if plan.fusions is not empty %}
         <div class="rp-avert">
-            <h3>⚠️ À régler après le remplacement : mises en œuvre fusionnées</h3>
+            <h3>⚠️ À régler après le remplacement : MEO produit fusionnées</h3>
             {% for f in plan.fusions %}
-                <p style="margin:.3rem 0;">Les mises en œuvre {% for m in f.anciennes %}n°{{ m.id }}{{ not loop.last ? ', ' }}{% endfor %} deviennent une seule.
+                <p style="margin:.3rem 0;">Les MEO produit {% for m in f.anciennes %}n°{{ m.id }}{{ not loop.last ? ', ' }}{% endfor %} deviennent une seule.
                 {{ f.fiches is empty ? 'Aucune fiche n\'a de ligne en double.' : f.fiches|length ~ ' fiche(s) auront une ligne en double (listées en rouge ci-dessous).' }}</p>
             {% endfor %}
         </div>
@@ -65,7 +65,7 @@
         <p class="text-muted">Aucune fiche d'intervention n'utilise les actions de ce produit.</p>
     {% endif %}
 
-    <p class="text-sm text-muted">En validant : le produit {{ r.ancienLibelle }}, ses mises en œuvre et ses actions seront désactivés (ils restent dans les éléments désactivés, avec « Remplacé par {{ choix.code }} »).</p>
+    <p class="text-sm text-muted">En validant : le produit {{ r.ancienLibelle }}, ses MEO produit et ses actions seront désactivés (ils restent dans les éléments désactivés, avec « Remplacé par {{ choix.code }} »).</p>
 
     <div class="rp-pied">
         <a href="{{ path('app_remplacement_produit_etape', {id: r.id, n: 3}) }}" class="btn btn-secondary">← Actions</a>

@@ -107,7 +107,7 @@ final class RemplacementProduitController extends AbstractController
                         ? $c['mode'] : RemplacementProduitService::GARDER;
                     $vol = str_replace(',', '.', trim((string) ($c['volume'] ?? '')));
                     if ($mode === RemplacementProduitService::MODIFIER && $vol !== '' && !is_numeric($vol)) {
-                        $erreurs[] = sprintf('Mise en œuvre n°%d : le volume « %s » n\'est pas un nombre.', $id, $c['volume']);
+                        $erreurs[] = sprintf('MEO produit n°%d : le volume « %s » n\'est pas un nombre.', $id, $c['volume']);
                         $vol = '';
                     }
                     $meos[(int) $id] = [
@@ -123,11 +123,11 @@ final class RemplacementProduitController extends AbstractController
                 $r->setChoix($choix);
                 $plan = $this->service->plan($r);
                 if ($plan['groupesMeo'] === []) {
-                    $erreurs[] = 'Gardez au moins une mise en œuvre : sinon, désactivez simplement le produit.';
+                    $erreurs[] = 'Gardez au moins une MEO produit : sinon, désactivez simplement le produit.';
                 }
                 // Avertissement : des MEO deviennent identiques → doublons possibles sur des fiches
                 if (!$erreurs && $plan['fusions'] !== [] && !$request->request->getBoolean('confirmer_fusion')) {
-                    $this->addFlash('warning', 'Des mises en œuvre deviennent identiques : lisez l\'avertissement en bas de page, puis modifiez vos choix ou cochez « Continuer quand même ».');
+                    $this->addFlash('warning', 'Des MEO produit deviennent identiques : lisez l\'avertissement en bas de page, puis modifiez vos choix ou cochez « Continuer quand même ».');
                     $suivante = 2;
                 }
             } elseif ($n === 3) {
