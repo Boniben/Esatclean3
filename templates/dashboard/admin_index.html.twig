@@ -233,6 +233,19 @@
                 {% set cle = t.nom|lower|replace({'é': 'e', 'è': 'e', 'ê': 'e', 'â': 'a'}) %}
                 <a href="{{ path('app_necessaire_index', {type: t.id}) }}" class="admin-link">{{ icones[cle] ?? '🧰' }} {{ t.nom }}</a>
             {% endfor %}
+        </div>
+    </div>
+
+    {# Actions #}
+    <div class="admin-cat cat-orange">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">⚙️</div>
+            <div>
+                <div class="admin-cat-title">Actions</div>
+                <div class="admin-cat-desc">Cartes action : tâche, support, matériel et MEO produit</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
             <a href="{{ path('app_actions_index') }}" class="admin-link">⚙️ Actions</a>
         </div>
     </div>
