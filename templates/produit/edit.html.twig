@@ -13,7 +13,7 @@
         <p class="alert alert-flash alert-flash--warning">Ce produit a été remplacé par <a href="{{ path('app_produit_show', {id: produit.remplacePar.id}) }}">{{ produit.remplacePar.libelle }}</a>.</p>
     {% endif %}
 
-    {{ include('produit/_form.html.twig', {'button_label': 'Modifier'}) }}
+    {{ include('produit/_form.html.twig', {'button_label': 'Enregistrer'}) }}
 
     <a href="{{ path('app_produit_index') }}" class="btn btn-secondary">← Retour à la liste</a>
 {% endblock %}

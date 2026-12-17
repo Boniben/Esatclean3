@@ -4,8 +4,9 @@
 
 {% block body %}
     <h1>Créer un nouveau produit</h1>
+    <p class="text-muted text-sm">Après l'enregistrement, on passe directement à la création de sa MEO produit.</p>
 
-    {{ include('produit/_form.html.twig', {'button_label': 'Sauvegarder'}) }}
+    {{ include('produit/_form.html.twig', {'button_label': 'Enregistrer et créer sa MEO produit →'}) }}
 
-    <a href="{{ path('app_produit_index') }}">Retour à la liste</a>
+    <a href="{{ path('app_produit_index') }}" class="btn btn-secondary mt-3">← Retour à la liste</a>
 {% endblock %}

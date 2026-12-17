@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier une température{% endblock %}
+
+{% block body %}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Modifier une température', 'element': element, 'type': 'temperature', 'prefixe': 'app_temperature', 'vue': 'edit'}) }}
+
+    {{ include('temperature/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
+
+    <div class="mt-3">
+        <a href="{{ path('app_temperature_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
+{% endblock %}

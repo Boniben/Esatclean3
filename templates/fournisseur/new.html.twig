@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer un fournisseur{% endblock %}
+
+{% block body %}
+    <h1>Créer un fournisseur</h1>
+
+    {{ include('fournisseur/_form.html.twig') }}
+
+    <div class="mt-3">
+        <a href="{{ path('app_fournisseur_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
+{% endblock %}

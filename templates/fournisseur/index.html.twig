@@ -1,0 +1,37 @@
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
+{% extends 'base.html.twig' %}
+
+{% block title %}Fournisseurs{% endblock %}
+
+{% block body %}
+    <div style="margin-bottom: 20px;">
+        <h1 style="text-align:center; margin:0 0 12px 0;">Fournisseurs</h1>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_fournisseur_inactif', libelle: 'Liste des fournisseurs désactivés'}) }}
+            {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_fournisseur_new') }}" class="btn btn-success">+ Ajouter un fournisseur</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for element in elements %}
+            <tr>
+                <td>{{ element.nom }}</td>
+                <td>{{ boutons_ligne(element, 'app_fournisseur', 'fournisseur') }}</td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="2">Aucun fournisseur pour l'instant.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

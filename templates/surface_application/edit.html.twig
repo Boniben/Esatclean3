@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier une surface d'application préférentielle{% endblock %}
+
+{% block body %}
+    {{ include('_partials/entete_desactivable.html.twig', {'titre': "Modifier une surface d'application préférentielle", 'element': element, 'type': 'surface_application', 'prefixe': 'app_surface_application', 'vue': 'edit'}) }}
+
+    {{ include('surface_application/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
+
+    <div class="mt-3">
+        <a href="{{ path('app_surface_application_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
+{% endblock %}

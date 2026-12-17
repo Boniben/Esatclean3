@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer une température{% endblock %}
+
+{% block body %}
+    <h1>Créer une température</h1>
+
+    {{ include('temperature/_form.html.twig') }}
+
+    <div class="mt-3">
+        <a href="{{ path('app_temperature_index') }}" class="btn btn-secondary">← Retour à la liste</a>
+    </div>
+{% endblock %}

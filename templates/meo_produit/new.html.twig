@@ -5,7 +5,18 @@
 {% block body %}
     <h1>Créer une nouvelle MEO produit</h1>
 
+    {% if produit_depart|default(null) %}
+        <p class="alert alert-flash alert-flash--info" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span>MEO produit pour <strong>{{ produit_depart.libelle }}</strong> (produit déjà choisi).</span>
+            <a href="{{ path('app_produit_show', {id: produit_depart.id}) }}" class="btn btn-outline btn-sm">Plus tard → voir le produit</a>
+        </p>
+    {% endif %}
+
     {{ include('meo_produit/_form.html.twig', {'button_label': 'Sauvegarder'}) }}
 
-    <a href="{{ path('app_meo_produit_index') }}" class="btn btn-secondary mt-3">← Retour à la liste</a>
+    {% if produit_depart|default(null) %}
+        <a href="{{ path('app_produit_show', {id: produit_depart.id}) }}" class="btn btn-secondary mt-3">← Retour au produit</a>
+    {% else %}
+        <a href="{{ path('app_meo_produit_index') }}" class="btn btn-secondary mt-3">← Retour à la liste</a>
+    {% endif %}
 {% endblock %}

@@ -10,6 +10,25 @@
         <div><strong>{{ oranges|length + rouges|length }}</strong>fiche(s) touchée(s)<br><span class="text-sm"><span style="color:#c2410c;">🟠 {{ oranges|length }}</span> · <span style="color:#b91c1c;">🔴 {{ rouges|length }}</span></span></div>
     </div>
 
+    {% set acChoisies = actionsChimiques|filter(a => a.id in (choix.actionsChimiques ?? [])) %}
+    {% set tChoisies = temperatures|filter(t => t.id in (choix.temperatures ?? [])) %}
+    <div class="rp-bloc" style="padding:.7rem 1rem; display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+        {% if choix.photo ?? null %}
+            <img src="{{ path('app_remplacement_produit_photo', {id: r.id}) }}" alt="" style="width:70px; height:70px; object-fit:contain;">
+        {% endif %}
+        <span class="text-sm">
+            Référence client : <strong>{{ choix.referenceClient ?? '-' }}</strong> ·
+            pH : <strong>{{ choix.ph is defined and choix.ph is not null ? choix.ph|replace({'.': ','}) : '-' }}</strong> ·
+            Photo : <strong>{{ (choix.photo ?? null) ? 'oui' : 'non' }}</strong><br>
+            Actions chimiques : <strong>{{ acChoisies|map(a => a.nom)|join(', ') ?: '-' }}</strong> ·
+            Températures : <strong>{{ tChoisies|map(t => t.nom)|join(', ') ?: '-' }}</strong><br>
+            Surface : <strong>{{ (surfaces|filter(sa => sa.id == (choix.surfaceApplication ?? null))|map(sa => sa.nom)|join) ?: '-' }}</strong> ·
+            Fournisseurs : <strong>{{ fournisseurs|filter(f => f.id in (choix.fournisseurs ?? []))|map(f => f.nom)|join(', ') ?: '-' }}</strong>
+            {% if choix.precisionsUtilisation ?? null %}<br>Précisions : {{ choix.precisionsUtilisation }}{% endif %}
+            <a href="{{ path('app_remplacement_produit_etape', {id: r.id, n: 1}) }}" style="margin-left:.5rem;">✏️ modifier</a>
+        </span>
+    </div>
+
     {% for pm in plan.meos %}
         {% set m = pm.ancienne %}
         <div class="rp-bloc {{ pm.choix.mode == 'abandonner' ? 'rp-bloc--off' }}" style="padding:.7rem 1rem;">

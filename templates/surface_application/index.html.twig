@@ -1,0 +1,39 @@
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
+{% extends 'base.html.twig' %}
+
+{% block title %}Surfaces d'application préférentielles{% endblock %}
+
+{% block body %}
+    <div style="margin-bottom: 20px;">
+        <h1 style="text-align:center; margin:0 0 12px 0;">Surfaces d'application préférentielles</h1>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_surface_application_inactif', libelle: "Liste des surfaces d'application préférentielles désactivées"}) }}
+            {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_surface_application_new') }}" class="btn btn-success">+ Ajouter une surface d'application préférentielle</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th style="width:80px;">Couleur</th>
+                <th>Nom</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for element in elements %}
+            <tr>
+                <td><span style="display:inline-block; width:24px; height:24px; border-radius:4px; background:{{ element.couleur ?: 'transparent' }}; border:1px solid #ccc;"></span></td>
+                <td>{{ element.nom }}</td>
+                <td>{{ boutons_ligne(element, 'app_surface_application', 'surface_application') }}</td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="3">Aucune surface d'application préférentielle pour l'instant.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

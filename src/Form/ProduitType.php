@@ -2,10 +2,25 @@
 
 namespace App\Form;
 
+use App\Entity\ActionChimique;
+use App\Entity\Fournisseur;
+use App\Entity\SurfaceApplication;
 use App\Entity\Produit;
+use App\Entity\Temperature;
+use Doctrine\ORM\EntityRepository;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\CallbackTransformer;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Exception\TransformationFailedException;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\File;
 
 class ProduitType extends AbstractType
 {
@@ -15,7 +30,108 @@ class ProduitType extends AbstractType
             ->add('nom')
             ->add('couleur')
             ->add('code')
+            ->add('referenceClient', TextType::class, [
+                'label' => 'Référence client',
+                'required' => false,
+                'attr' => ['maxlength' => 25, 'placeholder' => 'Facultatif'],
+            ])
+            ->add('ph', TextType::class, [
+                'label' => 'pH',
+                'required' => false,
+                'invalid_message' => 'Le pH doit être un nombre (ex. 7,5).',
+                'attr' => ['placeholder' => 'Facultatif, ex. 7,5', 'inputmode' => 'decimal', 'maxlength' => 6],
+            ])
+            ->add('surfaceApplication', EntityType::class, [
+                'class' => SurfaceApplication::class,
+                'label' => 'Surface d\'application préférentielle',
+                'required' => false,
+                'placeholder' => '— Aucune —',
+                'choice_label' => 'nom',
+                'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('s')
+                    ->andWhere('s.actif = true')->orderBy('s.nom', 'ASC'),
+            ])
+            ->add('fournisseurs', EntityType::class, [
+                'class' => Fournisseur::class,
+                'label' => 'Fournisseurs (3 maximum)',
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'by_reference' => false,
+                'choice_label' => 'nom',
+                'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('f')
+                    ->andWhere('f.actif = true')->orderBy('f.nom', 'ASC'),
+            ])
+            ->add('precisionsUtilisation', TextareaType::class, [
+                'label' => 'Précisions d\'utilisation',
+                'required' => false,
+                'attr' => ['maxlength' => 500, 'rows' => 3, 'placeholder' => 'Facultatif, environ 3 lignes'],
+            ])
+            ->add('photoFile', FileType::class, [
+                'mapped' => false,
+                'required' => false,
+                'label' => 'Photo (png ou jpg)',
+                'attr' => ['accept' => '.png,.jpg,.jpeg,image/png,image/jpeg'],
+                'constraints' => [
+                    new File([
+                        'mimeTypes' => ['image/png', 'image/jpeg'],
+                        'mimeTypesMessage' => 'La photo doit être au format PNG ou JPG.',
+                    ]),
+                ],
+            ])
+            ->add('retirerPhoto', CheckboxType::class, [
+                'mapped' => false,
+                'required' => false,
+                'label' => 'Retirer la photo',
+            ])
+            // Seules les données actives sont proposées (comme partout ailleurs).
+            ->add('actionsChimiques', EntityType::class, [
+                'class' => ActionChimique::class,
+                'label' => 'Actions chimiques',
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'by_reference' => false,
+                'choice_label' => 'nom',
+                'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('a')
+                    ->andWhere('a.actif = true')->orderBy('a.nom', 'ASC'),
+            ])
+            ->add('temperatures', EntityType::class, [
+                'class' => Temperature::class,
+                'label' => 'Températures',
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'by_reference' => false,
+                'choice_label' => 'nom',
+                'query_builder' => fn (EntityRepository $r) => $r->createQueryBuilder('t')
+                    ->andWhere('t.actif = true')->orderBy('t.id', 'ASC'),
+            ])
         ;
+
+        // pH affiché à la française (9,5) ; « 9,5 » ou « 9.5 » acceptés à la saisie.
+        $builder->get('ph')->addModelTransformer(new CallbackTransformer(
+            fn (?string $ph) => $ph === null ? '' : rtrim(rtrim(number_format((float) $ph, 2, ',', ''), '0'), ','),
+            function (?string $saisie) {
+                $saisie = str_replace([',', ' '], ['.', ''], trim((string) $saisie));
+                if ($saisie === '') {
+                    return null;
+                }
+                if (!is_numeric($saisie)) {
+                    throw new TransformationFailedException('pH invalide');
+                }
+
+                return $saisie;
+            }
+        ));
+
+        // pH saisi à la française (7,5) ou à l'anglaise (7.5).
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event) {
+            $data = $event->getData();
+            if (is_array($data) && isset($data['ph']) && is_string($data['ph'])) {
+                $data['ph'] = str_replace([',', ' '], ['.', ''], trim($data['ph']));
+                $event->setData($data);
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

@@ -9,6 +9,8 @@ use App\Form\ProduitType;
 use App\Repository\ProduitRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -48,10 +50,14 @@ final class ProduitController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->gererPhoto($form, $produit, null);
             $entityManager->persist($produit);
             $entityManager->flush();
 
-            return $this->redirectToRoute('app_produit_index', [], Response::HTTP_SEE_OTHER);
+            // Dans la foulée : création de la première MEO produit, produit déjà choisi.
+            $this->addFlash('success', sprintf('Produit « %s » créé. Ajoutez maintenant sa MEO produit.', $produit->getLibelle()));
+
+            return $this->redirectToRoute('app_meo_produit_new', ['produit' => $produit->getId()], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('produit/new.html.twig', [
@@ -72,10 +78,12 @@ final class ProduitController extends AbstractController
     #[Route('/{id}/edit', name: 'app_produit_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Produit $produit, EntityManagerInterface $entityManager): Response
     {
+        $ancienCode = $produit->getCode();
         $form = $this->createForm(ProduitType::class, $produit);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->gererPhoto($form, $produit, $ancienCode);
             $entityManager->flush();
 
             return $this->redirectToRoute('app_produit_index', [], Response::HTTP_SEE_OTHER);
@@ -190,5 +198,53 @@ final class ProduitController extends AbstractController
 
         $this->addFlash('success', sprintf('%d produit(s) réactivé(s).', $count));
         return $this->redirectToRoute('app_produit_inactif');
+    }
+
+    /**
+     * Photo du produit, rangée comme les pictos : public/PhotoProduit/<code>.png (ou .jpg).
+     * Nouveau fichier → remplace l'ancien ; case « Retirer la photo » → supprimée ;
+     * code modifié sans nouveau fichier → la photo est renommée selon le nouveau code.
+     */
+    private function gererPhoto(FormInterface $form, Produit $produit, ?string $ancienCode): void
+    {
+        $dossier = $this->getParameter('kernel.project_dir').'/public/'.Produit::DOSSIER_PHOTO;
+        if (!is_dir($dossier)) {
+            mkdir($dossier, 0775, true);
+        }
+        $ancienne = $produit->getPhoto();
+        $supprimer = function (?string $nom) use ($dossier): void {
+            if ($nom && is_file($dossier.'/'.$nom)) {
+                unlink($dossier.'/'.$nom);
+            }
+        };
+
+        /** @var UploadedFile|null $fichier */
+        $fichier = $form->get('photoFile')->getData();
+        if ($fichier) {
+            $ext = $fichier->guessExtension() === 'png' ? 'png' : 'jpg';
+            $nom = Produit::nomFichierPhoto((string) $produit->getCode(), $ext);
+            $supprimer($ancienne);
+            $supprimer($nom);
+            $fichier->move($dossier, $nom);
+            $produit->setPhoto($nom);
+
+            return;
+        }
+
+        if ($form->get('retirerPhoto')->getData()) {
+            $supprimer($ancienne);
+            $produit->setPhoto(null);
+
+            return;
+        }
+
+        if ($ancienne && $ancienCode !== null && $ancienCode !== $produit->getCode()) {
+            $ext = pathinfo($ancienne, PATHINFO_EXTENSION) ?: 'png';
+            $nom = Produit::nomFichierPhoto((string) $produit->getCode(), $ext);
+            if (is_file($dossier.'/'.$ancienne) && !is_file($dossier.'/'.$nom)) {
+                rename($dossier.'/'.$ancienne, $dossier.'/'.$nom);
+            }
+            $produit->setPhoto($nom);
+        }
     }
 }

@@ -1,0 +1,39 @@
+{% from '_macros/action_buttons.html.twig' import boutons_ligne %}
+{% extends 'base.html.twig' %}
+
+{% block title %}Températures{% endblock %}
+
+{% block body %}
+    <div style="margin-bottom: 20px;">
+        <h1 style="text-align:center; margin:0 0 12px 0;">Températures</h1>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_temperature_inactif', libelle: 'Liste des températures désactivées'}) }}
+            {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_temperature_new') }}" class="btn btn-success">+ Ajouter une température</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th style="width: 100px;">Picto</th>
+                <th>Nom</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for element in elements %}
+            <tr>
+                <td><img style="width: 60px; height:auto;" src="{{ asset('PictoTemperaturePNG/' ~ (element.picto ?: element.id ~ '.png')) }}" alt="" onerror="this.style.opacity='0.2'"></td>
+                <td>{{ element.nom }}</td>
+                <td>{{ boutons_ligne(element, 'app_temperature', 'temperature') }}</td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="3">Aucune température pour l'instant.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
