@@ -90,9 +90,9 @@
     /* ---- Cartes d'action ---- */
     .accueil-cards {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(3, 1fr);
         gap: 1.25rem;
-        max-width: 620px;
+        max-width: 900px;
         width: 100%;
     }
 
@@ -491,7 +491,7 @@
         </p>
     </div>
 
-    {# 2 cartes d'action (selon visiteur / créateur de fiches) #}
+    {# 3 cartes d'action (selon visiteur / créateur de fiches) #}
     <div class="accueil-cards">
 
         {# Carte — Liste des clients (tout le monde) #}
@@ -503,6 +503,20 @@
                     Clients, sites et zones : créer une zone, gérer ses supports et rédiger les fiches.
                 {% else %}
                     Consulter et imprimer les fiches d'intervention des clients.
+                {% endif %}
+            </p>
+            <div class="accueil-card__arrow">→</div>
+        </a>
+
+        {# Carte — Lexique (consultation pour tous, impression pour les moniteurs) #}
+        <a href="{{ path('app_lexique_index') }}" class="accueil-card">
+            <div class="accueil-card__icon icon-clients">📚</div>
+            <div class="accueil-card__title">Lexique</div>
+            <p class="accueil-card__desc">
+                {% if is_granted('ROLE_MONITEUR') %}
+                    Sommaires, fiches et historique des codes de toutes les données, à consulter et imprimer.
+                {% else %}
+                    Consulter les sommaires, les fiches et l'historique des codes de toutes les données.
                 {% endif %}
             </p>
             <div class="accueil-card__arrow">→</div>

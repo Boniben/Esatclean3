@@ -157,6 +157,15 @@
     </div>
 
     </div>
+
+    {# ── Dernière étape : texte de la fiche du lexique ── #}
+    <div class="nf-etape">
+        <p class="nf-etape-titre"><span>📚</span><span id="nf-titre-precisions" style="all:unset;">Précisions si nécessaire (fiche du lexique)</span></p>
+        <div class="form-group">
+            {{ form_widget(form.precisions, {'attr': {'rows': 3, 'placeholder': 'Texte imprimé en bas de la fiche du lexique'}}) }}
+            {{ form_errors(form.precisions) }}
+        </div>
+    </div>
     </div>
 
     <div class="form-actions">
@@ -187,6 +196,8 @@
         blocConso.style.display = consommable ? '' : 'none';
         const num = document.getElementById('nf-num-picto');
         if (num) { num.textContent = (tache || materiel || consommable) ? '5' : '4'; }
+        const titrePrecisions = document.getElementById('nf-titre-precisions');
+        if (titrePrecisions) { titrePrecisions.textContent = tache ? 'Définition ESAT de l\'objectif (fiche du lexique)' : 'Précisions si nécessaire (fiche du lexique)'; }
     };
     radios.forEach(r => r.addEventListener('change', maj));
     maj();

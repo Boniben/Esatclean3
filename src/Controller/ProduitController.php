@@ -6,6 +6,7 @@ use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Produit;
 use App\Form\ProduitType;
+use App\Repository\LexiqueAImprimerRepository;
 use App\Repository\ProduitRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -76,7 +77,7 @@ final class ProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_produit_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Produit $produit, EntityManagerInterface $entityManager): Response
+    public function edit(Request $request, Produit $produit, EntityManagerInterface $entityManager, LexiqueAImprimerRepository $lexique): Response
     {
         $ancienCode = $produit->getCode();
         $form = $this->createForm(ProduitType::class, $produit);
@@ -85,6 +86,9 @@ final class ProduitController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->gererPhoto($form, $produit, $ancienCode);
             $entityManager->flush();
+            if ($form->get('photoFile')->getData()) {
+                $lexique->signalerNouvelleImage($produit);
+            }
 
             return $this->redirectToRoute('app_produit_index', [], Response::HTTP_SEE_OTHER);
         }
