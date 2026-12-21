@@ -284,10 +284,13 @@
         </div>
         <div class="client-hero-card__title">{{ client.nom }} {{ include('_partials/statut_actif.html.twig', {'element': client}) }}</div>
     </div>
-        {% if app.user and is_granted('ROLE_ADMIN') %}
+        {% if app.user and is_granted('ROLE_MONITEUR') %}
             <div class="client-ligne__actions">
-                <a href="{{ path('app_client_edit', {'id': client.id}) }}" class="btn btn-secondary">✏️ Modifier le client</a>
-                {{ include('_partials/bouton_desactivation.html.twig', {'element': client, 'type': 'client', 'prefixe': 'app_client'}) }}
+                <a href="{{ path('app_magnet_client', {'id': client.id}) }}" class="btn" style="background:#eef2ff; color:#3730a3; border:1px solid #a5b4fc; font-weight:600;">🧲 Magnet</a>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_client_edit', {'id': client.id}) }}" class="btn btn-secondary">✏️ Modifier le client</a>
+                    {{ include('_partials/bouton_desactivation.html.twig', {'element': client, 'type': 'client', 'prefixe': 'app_client'}) }}
+                {% endif %}
             </div>
         {% endif %}
     </div>

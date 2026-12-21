@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Client;
 use App\Entity\Magnet;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
@@ -18,7 +19,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * Magnets : pense-bêtes imprimés à taille réelle pour les tableaux.
  *  - /admin/magnet : l'admin crée ses modèles (hauteur, cases, données affichées) ;
- *  - /magnet/produit/{id} et /magnet/necessaire/{id} : choix des magnets d'un élément et impression.
+ *  - /magnet/produit|necessaire|client/{id} : choix des magnets d'un élément et impression.
  */
 #[IsGranted('ROLE_MONITEUR')]
 final class MagnetController extends AbstractController
@@ -80,7 +81,14 @@ final class MagnetController extends AbstractController
             $this->generateUrl('app_necessaire_show', ['id' => $necessaire->getId()]));
     }
 
-    private function imprimer(Produit|Necessaire $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour): Response
+    #[Route('/magnet/client/{id}', name: 'app_magnet_client', methods: ['GET'])]
+    public function client(Client $client, MagnetRepository $repository, MagnetDonnees $donnees): Response
+    {
+        return $this->imprimer($client, $repository, $donnees, 'Client « '.$client->getNom().' »',
+            $this->generateUrl('app_client_show', ['id' => $client->getId()]));
+    }
+
+    private function imprimer(Produit|Necessaire|Client $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour): Response
     {
         return $this->render('magnet/imprimer.html.twig', [
             'titre' => $titre,
@@ -116,7 +124,7 @@ final class MagnetController extends AbstractController
     private function nettoyer(Magnet $magnet): void
     {
         $cible = $magnet->getCible();
-        if ($magnet->isPourProduit()) {
+        if ($cible !== Magnet::CIBLE_NECESSAIRE) {
             $magnet->setTypeNecessaire(null);
         }
         $fonds = MagnetDonnees::FONDS[$cible] ?? [];

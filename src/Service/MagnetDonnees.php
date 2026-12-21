@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Client;
 use App\Entity\Magnet;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
@@ -9,7 +10,7 @@ use Symfony\Component\Asset\Packages;
 
 /**
  * Données qu'un magnet peut afficher : la liste des choix (pour l'admin) et
- * leur valeur pour un produit ou un nécessaire donné (pour l'impression).
+ * leur valeur pour un produit, un nécessaire ou un client donné (pour l'impression).
  */
 class MagnetDonnees
 {
@@ -22,6 +23,9 @@ class MagnetDonnees
             'photo' => 'Photo du produit',
             'surface' => "Couleur de la surface d'application",
             'picto_temps_contact' => 'Picto du temps de contact',
+        ],
+        Magnet::CIBLE_CLIENT => [
+            'logo' => 'Photo / logo du client',
         ],
     ];
 
@@ -43,6 +47,10 @@ class MagnetDonnees
             'surface' => "Surface d'application",
             'fournisseurs' => 'Fournisseurs',
             'reference_client' => 'Référence client',
+        ],
+        Magnet::CIBLE_CLIENT => [
+            'nom' => 'Nom',
+            'sites' => 'Sites du client',
         ],
     ];
 
@@ -86,10 +94,15 @@ class MagnetDonnees
      *
      * @return array{image?: string, couleur?: string}|null
      */
-    public function fond(?string $code, Produit|Necessaire $element): ?array
+    public function fond(?string $code, Produit|Necessaire|Client $element): ?array
     {
         if (!$code) {
             return null;
+        }
+        if ($element instanceof Client) {
+            return $code === 'logo' && $element->getPicto()
+                ? ['image' => $this->packages->getUrl('PictoClientsPNG/'.$element->getPicto())]
+                : null;
         }
         if ($element instanceof Necessaire) {
             return $code === 'picto' && $element->getPictoFichier()
@@ -106,10 +119,17 @@ class MagnetDonnees
     }
 
     /** Texte d'un emplacement pour cet élément (chaîne vide si la donnée manque). */
-    public function texte(?string $code, Produit|Necessaire $element): string
+    public function texte(?string $code, Produit|Necessaire|Client $element): string
     {
         if (!$code) {
             return '';
+        }
+        if ($element instanceof Client) {
+            return (string) match ($code) {
+                'nom' => $element->getNom(),
+                'sites' => implode(', ', array_map(fn ($s) => $s->getNom(), array_filter($element->getSitesClients()->toArray(), fn ($s) => $s->isActif() !== false))),
+                default => null,
+            };
         }
 
         $valeur = match ($code) {
@@ -142,7 +162,7 @@ class MagnetDonnees
      *
      * @return array{magnet: Magnet, cases: list<array{largeur: float, fond: ?array, textes: array<string, array{texte: string, taille: ?int}>}>}
      */
-    public function rendu(Magnet $magnet, Produit|Necessaire $element): array
+    public function rendu(Magnet $magnet, Produit|Necessaire|Client $element): array
     {
         $cases = [];
         foreach ($magnet->getCases() as $case) {

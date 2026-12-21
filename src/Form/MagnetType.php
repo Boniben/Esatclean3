@@ -27,7 +27,7 @@ class MagnetType extends AbstractType
             ->add('cible', ChoiceType::class, [
                 'label' => 'Pour',
                 'expanded' => true,
-                'choices' => ['Les nécessaires' => Magnet::CIBLE_NECESSAIRE, 'Les produits' => Magnet::CIBLE_PRODUIT],
+                'choices' => ['Les nécessaires' => Magnet::CIBLE_NECESSAIRE, 'Les produits' => Magnet::CIBLE_PRODUIT, 'Les clients' => Magnet::CIBLE_CLIENT],
             ])
             ->add('typeNecessaire', EntityType::class, [
                 'class' => TypeNecessaire::class,

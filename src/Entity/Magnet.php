@@ -11,13 +11,14 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * Modèle de magnet (pense-bête imprimé pour les tableaux) : un nom, une hauteur en cm
  * et une suite de cases côte à côte (MagnetCase), chacune avec sa largeur en cm.
- * Il s'applique soit aux produits, soit aux nécessaires (d'un type précis, ou de tous les types).
+ * Il s'applique aux produits, aux clients ou aux nécessaires (d'un type précis, ou de tous les types).
  */
 #[ORM\Entity(repositoryClass: MagnetRepository::class)]
 class Magnet
 {
     public const CIBLE_PRODUIT = 'produit';
     public const CIBLE_NECESSAIRE = 'necessaire';
+    public const CIBLE_CLIENT = 'client';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -35,9 +36,9 @@ class Magnet
     #[Assert\Range(min: 0.5, max: 28, notInRangeMessage: 'La hauteur doit être comprise entre {{ min }} et {{ max }} cm.')]
     private ?string $hauteur = null;
 
-    /** « produit » ou « necessaire ». */
+    /** « produit », « necessaire » ou « client ». */
     #[ORM\Column(length: 20)]
-    #[Assert\Choice(choices: [self::CIBLE_PRODUIT, self::CIBLE_NECESSAIRE])]
+    #[Assert\Choice(choices: [self::CIBLE_PRODUIT, self::CIBLE_NECESSAIRE, self::CIBLE_CLIENT])]
     private ?string $cible = self::CIBLE_NECESSAIRE;
 
     /** Pour un magnet de nécessaire : son type (vide = tous les types). */
@@ -157,17 +158,23 @@ class Magnet
         if ($this->isPourProduit()) {
             return 'Produits';
         }
+        if ($this->cible === self::CIBLE_CLIENT) {
+            return 'Clients';
+        }
 
         return $this->typeNecessaire ? 'Nécessaires : '.$this->typeNecessaire->getNom() : 'Nécessaires (tous types)';
     }
 
-    /** Ce modèle peut-il servir pour ce produit / ce nécessaire ? */
-    public function convientPour(Produit|Necessaire $element): bool
+    /** Ce modèle peut-il servir pour ce produit / ce nécessaire / ce client ? */
+    public function convientPour(Produit|Necessaire|Client $element): bool
     {
         if ($element instanceof Produit) {
             return $this->isPourProduit();
         }
-        if ($this->isPourProduit()) {
+        if ($element instanceof Client) {
+            return $this->cible === self::CIBLE_CLIENT;
+        }
+        if ($this->cible !== self::CIBLE_NECESSAIRE) {
             return false;
         }
 

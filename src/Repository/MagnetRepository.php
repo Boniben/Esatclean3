@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Client;
 use App\Entity\Magnet;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
@@ -24,8 +25,8 @@ class MagnetRepository extends ServiceEntityRepository
         return $this->findBy([], ['cible' => 'DESC', 'nom' => 'ASC']);
     }
 
-    /** Modèles utilisables pour ce produit / ce nécessaire. @return Magnet[] */
-    public function findPour(Produit|Necessaire $element): array
+    /** Modèles utilisables pour ce produit / ce nécessaire / ce client. @return Magnet[] */
+    public function findPour(Produit|Necessaire|Client $element): array
     {
         return array_values(array_filter($this->findBy([], ['nom' => 'ASC']), fn (Magnet $m) => $m->convientPour($element)));
     }
