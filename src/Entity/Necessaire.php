@@ -41,6 +41,10 @@ class Necessaire
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $actionChimique = false;
 
+    /** Matériel mécanisé (machine) ou non (ne concerne que le type Matériel). */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $mecanise = false;
+
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $dateDesactivation = null;
 
@@ -126,6 +130,26 @@ class Necessaire
         $this->actionChimique = $actionChimique;
 
         return $this;
+    }
+
+    public function isMecanise(): bool
+    {
+        return $this->mecanise;
+    }
+
+    public function setMecanise(bool $mecanise): static
+    {
+        $this->mecanise = $mecanise;
+
+        return $this;
+    }
+
+    /** Vrai pour un nécessaire de type « Matériel ». */
+    public function isMateriel(): bool
+    {
+        $nom = mb_strtolower((string) $this->type_necessaire?->getNom());
+
+        return in_array($nom, ['matériel', 'materiel', 'matériels', 'materiels'], true);
     }
 
     /** Vrai pour un nécessaire de type « Tâche ». */

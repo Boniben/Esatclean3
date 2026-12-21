@@ -86,6 +86,16 @@
         <p class="text-muted text-sm" style="margin:4px 0 0;">Cochée, cette tâche pourra être choisie comme action chimique d'un produit.</p>
     </div>
 
+    {# ── 4. Mécanisé : uniquement pour un matériel ── #}
+    <div class="nf-etape" id="bloc-mecanise" style="display:none;">
+        <p class="nf-etape-titre"><span>4</span>Mécanisé</p>
+        <label style="display:inline-flex; align-items:center; gap:8px; font-weight:600; cursor:pointer;">
+            {{ form_widget(form.mecanise, {'attr': {'style': 'width:auto; margin:0;'}}) }}
+            ⚙️ C'est un matériel mécanisé
+        </label>
+        <p class="text-muted text-sm" style="margin:4px 0 0;">Cochez si ce matériel est une machine (autolaveuse, monobrosse…). Laissez décoché pour un matériel manuel.</p>
+    </div>
+
     {# ── 4 ou 5. Picto (les supports n'ont pas de picto) ── #}
     <div class="nf-etape">
         <p class="nf-etape-titre"><span id="nf-num-picto">4</span>Picto</p>
@@ -141,21 +151,22 @@
 {{ form_end(form) }}
 
 <script>
-// La case « Action chimique » n'apparaît que lorsque le type choisi est Tâche.
+// La case « Action chimique » n'apparaît que pour une Tâche, la case « Mécanisé » que pour un Matériel.
 (function () {
     const bloc = document.getElementById('bloc-action-chimique');
-    if (!bloc) { return; }
+    const blocMeca = document.getElementById('bloc-mecanise');
+    if (!bloc || !blocMeca) { return; }
     const radios = document.querySelectorAll('input[name="{{ form.type_necessaire.vars.full_name }}"]');
-    const estTache = (r) => {
-        const texte = (r.closest('label')?.querySelector('.nf-type-nom')?.textContent || '').trim().toLowerCase();
-        return ['tâche', 'tache', 'tâches', 'taches'].includes(texte);
-    };
+    const nomType = (r) => (r.closest('label')?.querySelector('.nf-type-nom')?.textContent || '').trim().toLowerCase();
     const maj = () => {
         const choisi = [...radios].find(r => r.checked);
-        const tache = choisi && estTache(choisi);
+        const nom = choisi ? nomType(choisi) : '';
+        const tache = ['tâche', 'tache', 'tâches', 'taches'].includes(nom);
+        const materiel = ['matériel', 'materiel', 'matériels', 'materiels'].includes(nom);
         bloc.style.display = tache ? '' : 'none';
+        blocMeca.style.display = materiel ? '' : 'none';
         const num = document.getElementById('nf-num-picto');
-        if (num) { num.textContent = tache ? '5' : '4'; }
+        if (num) { num.textContent = (tache || materiel) ? '5' : '4'; }
     };
     radios.forEach(r => r.addEventListener('change', maj));
     maj();
