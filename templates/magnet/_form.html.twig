@@ -4,11 +4,13 @@
 #}
 {{ include('magnet/_style.html.twig') }}
 <style>
-    .mg-form-haut { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; }
+    .mg-form-haut { display: grid; grid-template-columns: minmax(220px, 360px) minmax(220px, 1fr); gap: 12px 32px; align-items: start; }
     .mg-form-haut .form-group { margin: 0; }
-    #magnet_cible { display: flex; gap: 20px; align-items: center; padding-top: 6px; }
-    #magnet_cible input { width: 18px !important; height: 18px !important; margin: 0 6px 0 0; vertical-align: middle; }
-    #magnet_cible label { font-weight: 500; display: inline; margin: 0; }
+    .mg-form-gauche { display: flex; flex-direction: column; gap: 12px; }
+    #magnet_pour { display: grid; grid-template-columns: 18px auto; justify-content: start; align-items: center; gap: 6px 10px; padding-top: 4px; }
+    #magnet_pour input { width: 18px !important; height: 18px !important; margin: 0; }
+    #magnet_pour label { font-weight: 500; display: inline; margin: 0; cursor: pointer; }
+    @media (max-width: 768px) { .mg-form-haut { grid-template-columns: 1fr; } }
     .mg-cases { width: 100%; border-collapse: collapse; margin-top: 8px; }
     .mg-cases th { text-align: left; font-size: .8rem; color: #fff; padding: 4px 6px; border-bottom: 1px solid #ddd; }
     .mg-cases td { padding: 6px; vertical-align: top; border-bottom: 1px solid #eee; }
@@ -29,10 +31,11 @@
 <div class="form-card" style="max-width: none;">
     {{ form_errors(form) }}
     <div class="mg-form-haut">
-        <div class="form-group">{{ form_row(form.nom) }}</div>
-        <div class="form-group">{{ form_row(form.hauteur) }}</div>
-        <div class="form-group">{{ form_row(form.cible) }}</div>
-        <div class="form-group" id="mg-type-bloc">{{ form_row(form.typeNecessaire) }}</div>
+        <div class="mg-form-gauche">
+            <div class="form-group">{{ form_row(form.nom) }}</div>
+            <div class="form-group">{{ form_row(form.hauteur) }}</div>
+        </div>
+        <div class="form-group">{{ form_row(form.pour) }}</div>
     </div>
 
     <h3 style="margin:20px 0 4px;">Cases (de gauche à droite)</h3>
@@ -94,14 +97,13 @@
     var fondsExemple = { picto: 'picto', photo: 'photo', picto_temps_contact: 'picto', logo: 'logo', surface: '#86efac' };
 
     function cible() {
-        var r = form.querySelector('input[name="magnet[cible]"]:checked');
-        return r ? r.value : 'necessaire';
+        var r = form.querySelector('input[name="magnet[pour]"]:checked');
+        return r ? r.value.split(':')[0] : 'necessaire';
     }
 
     /** Ne laisse choisir que les données de la cible (produit ou nécessaire). */
     function filtrerChoix() {
         var c = cible();
-        document.getElementById('mg-type-bloc').style.display = c === 'necessaire' ? '' : 'none';
         corps.querySelectorAll('select').forEach(function (sel) {
             Array.prototype.forEach.call(sel.options, function (o) {
                 if (!o.value) { return; }

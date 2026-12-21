@@ -124,9 +124,6 @@ final class MagnetController extends AbstractController
     private function nettoyer(Magnet $magnet): void
     {
         $cible = $magnet->getCible();
-        if ($cible !== Magnet::CIBLE_NECESSAIRE) {
-            $magnet->setTypeNecessaire(null);
-        }
         $fonds = MagnetDonnees::FONDS[$cible] ?? [];
         $textes = MagnetDonnees::TEXTES[$cible] ?? [];
         $cases = $magnet->getCases()->toArray();
