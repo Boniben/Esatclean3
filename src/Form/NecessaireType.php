@@ -34,6 +34,11 @@ class NecessaireType extends AbstractType
                 'required' => false,
                 'label' => 'Action chimique (sélectionnable dans les produits)',
             ])
+            // Seulement pour un matériel : mécanisé ou non.
+            ->add('mecanise', CheckboxType::class, [
+                'required' => false,
+                'label' => 'Matériel mécanisé',
+            ])
             // Les actions qui utilisent ce nécessaire se choisissent depuis la fiche de l'action.
             ->add('pictoFile', FileType::class, [
                 'mapped' => false,
@@ -49,11 +54,14 @@ class NecessaireType extends AbstractType
             ])
         ;
 
-        // Une case cochée sur un autre type que Tâche n'a pas de sens : on la remet à non.
+        // Une case cochée sur un type qui ne la concerne pas n'a pas de sens : on la remet à non.
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) {
             $necessaire = $event->getData();
             if ($necessaire instanceof Necessaire && !$necessaire->isTache()) {
                 $necessaire->setActionChimique(false);
+            }
+            if ($necessaire instanceof Necessaire && !$necessaire->isMateriel()) {
+                $necessaire->setMecanise(false);
             }
         });
     }
