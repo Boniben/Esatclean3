@@ -4,6 +4,9 @@
 
 {% block body %}
     {{ include('_partials/entete_desactivable.html.twig', {'titre': 'Température « ' ~ element.nom ~ ' »', 'element': element, 'type': 'temperature', 'prefixe': 'app_temperature'}) }}
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin:-.5rem 0 1rem;">
+        <a href="{{ path('app_magnet_temperature', {id: element.id}) }}" class="btn" style="background:#eef2ff; color:#3730a3; border:1px solid #a5b4fc; font-weight:600;">🧲 Magnet</a>
+    </div>
 
     <div class="card mb-3">
         <div class="card-header">

@@ -1,0 +1,20 @@
+{#
+  Un magnet à taille réelle. Paramètre : rendu = MagnetDonnees::rendu() (magnet + cases déjà résolues).
+#}
+<div class="mg" style="height: {{ rendu.magnet.hauteur }}cm;">
+    {% for c in rendu.cases %}
+        <div class="mg-case{{ c.fond and c.fond.image is defined ? ' a-image' }}{{ c.fond and c.fond.couleur is defined ? ' a-couleur' }}"
+             style="width: {{ c.largeur }}cm;{% if c.fond and c.fond.couleur is defined %} background: {{ c.fond.couleur }};{% endif %}">
+            {% if c.fond and c.fond.image is defined %}
+                <img class="mg-fond-img{{ c.fond.couleur is defined ? ' mg-fond-img--sur-couleur' }}" src="{{ c.fond.image }}" alt="" onerror="this.style.display='none'">
+            {% endif %}
+            {% for place, t in c.textes %}
+                <div class="mg-zone mg-zone--{{ place }}">
+                    {%- if t.texte is not same as('') or t.libre -%}
+                        <span class="mg-texte{{ t.libre ? ' mg-texte--libre' }}"{% if t.taille %} data-taille="{{ t.taille }}"{% endif %}{% if t.libre and editable|default(false) %} contenteditable="true" title="Texte libre : clique pour le modifier avant d'imprimer"{% endif %}>{{ t.texte }}</span>
+                    {%- endif -%}
+                </div>
+            {% endfor %}
+        </div>
+    {% endfor %}
+</div>

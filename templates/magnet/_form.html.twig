@@ -1,0 +1,206 @@
+{#
+  Formulaire d'un modèle de magnet : nom, hauteur, cible, puis les cases (largeur, fond, 3 textes).
+  L'aperçu à droite se redessine à chaque modification, avec des valeurs d'exemple.
+#}
+{{ include('magnet/_style.html.twig') }}
+<style>
+    .mg-form-haut { display: grid; grid-template-columns: minmax(220px, 360px) minmax(220px, 1fr); gap: 12px 32px; align-items: start; }
+    .mg-form-haut .form-group { margin: 0; }
+    .mg-form-gauche { display: flex; flex-direction: column; gap: 12px; }
+    #magnet_pour { display: grid; grid-template-columns: 18px auto; justify-content: start; align-items: center; gap: 6px 10px; padding-top: 4px; }
+    #magnet_pour input { width: 18px !important; height: 18px !important; margin: 0; }
+    #magnet_pour label { font-weight: 500; display: inline; margin: 0; cursor: pointer; }
+    @media (max-width: 768px) { .mg-form-haut { grid-template-columns: 1fr; } }
+    .mg-cases { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .mg-cases th { text-align: left; font-size: .8rem; color: #fff; padding: 4px 6px; border-bottom: 1px solid #ddd; }
+    .mg-cases td { padding: 6px; vertical-align: top; border-bottom: 1px solid #eee; }
+    .mg-cases select, .mg-cases input { width: 100%; min-width: 110px; }
+    .mg-cases .mg-largeur { max-width: 100px; min-width: 80px; }
+    .mg-cases .mg-taille { max-width: 90px; min-width: 70px; margin-top: 4px; }
+    .mg-cases .num { font-weight: 700; color: #6b7280; width: 28px; }
+    .mg-cases .outils { white-space: nowrap; width: 1%; }
+    .mg-cases .outils button { padding: 2px 8px; }
+    .mg-apercu-zone { background: #f3f4f6; border-radius: 10px; padding: 16px; overflow-x: auto; margin-top: 16px; }
+    .mg-mesure { font-size: .85rem; color: #374151; margin-top: 6px; }
+    .mg-exemple-img { position: absolute; border: 2px dashed #9ca3af; border-radius: 6px; display: flex;
+                      align-items: center; justify-content: center; color: #9ca3af; font: 600 11px Arial, sans-serif; }
+    @media (max-width: 768px) { .mg-cases thead { display: none; } .mg-cases tr { display: block; border: 1px solid #ddd; margin-bottom: 8px; } .mg-cases td { display: block; } }
+</style>
+
+{{ form_start(form, {'attr': {'id': 'mg-form'}}) }}
+<div class="form-card" style="max-width: none;">
+    {{ form_errors(form) }}
+    <div class="mg-form-haut">
+        <div class="mg-form-gauche">
+            <div class="form-group">{{ form_row(form.nom) }}</div>
+            <div class="form-group">{{ form_row(form.hauteur) }}</div>
+        </div>
+        <div class="form-group">{{ form_row(form.pour) }}</div>
+    </div>
+
+    <h3 style="margin:20px 0 4px;">Cases (de gauche à droite)</h3>
+    <p class="text-muted text-sm" style="margin:0;">Chaque case a un fond facultatif et jusqu'à 3 textes : en haut, au milieu, en bas. Taille vide = le texte s'adapte à la case.</p>
+    {{ form_errors(form.cases) }}
+    <table class="mg-cases">
+        <thead>
+            <tr><th></th><th>Largeur (cm)</th><th>Fond</th><th>Texte en haut</th><th>Texte au milieu</th><th>Texte en bas</th><th></th></tr>
+        </thead>
+        <tbody id="mg-cases"
+                data-prototype="{{ _self.ligne(form.cases.vars.prototype)|e('html_attr') }}"
+                data-index="{{ form.cases|length > 0 ? form.cases|keys|last + 1 : 0 }}">
+            {% for c in form.cases %}
+                {{ _self.ligne(c) }}
+            {% endfor %}
+        </tbody>
+    </table>
+    <button type="button" class="btn btn-secondary" id="mg-ajouter" style="margin-top:8px;">+ Ajouter une case</button>
+
+    <div class="mg-apercu-zone">
+        <strong>Aperçu à taille réelle (valeurs d'exemple)</strong>
+        <div id="mg-apercu" style="margin-top:10px;"></div>
+        <div class="mg-mesure" id="mg-mesure"></div>
+    </div>
+
+    <div class="form-actions" style="margin-top:16px;">
+        <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>
+        <a href="{{ path('app_magnet_index') }}" class="btn btn-outline">Annuler</a>
+    </div>
+</div>
+{{ form_end(form) }}
+
+{% macro ligne(c) %}
+    <tr class="mg-ligne-case">
+        <td class="num"></td>
+        <td>{{ form_widget(c.position) }}{{ form_widget(c.largeur) }}{{ form_errors(c.largeur) }}</td>
+        <td>{{ form_widget(c.fond) }}</td>
+        <td>{{ form_widget(c.texteHaut) }}{{ form_widget(c.tailleHaut) }}</td>
+        <td>{{ form_widget(c.texteMilieu) }}{{ form_widget(c.tailleMilieu) }}</td>
+        <td>{{ form_widget(c.texteBas) }}{{ form_widget(c.tailleBas) }}</td>
+        <td class="outils">
+            <button type="button" class="btn btn-outline" data-action="gauche" title="Déplacer à gauche">◀</button>
+            <button type="button" class="btn btn-outline" data-action="droite" title="Déplacer à droite">▶</button>
+            <button type="button" class="btn btn-danger" data-action="supprimer" title="Supprimer la case">✕</button>
+        </td>
+    </tr>
+{% endmacro %}
+
+<script>
+(function () {
+    var corps = document.getElementById('mg-cases');
+    var form = document.getElementById('mg-form');
+    var exemples = {
+        necessaire: { code: 'M.12', nom: 'Chariot de ménage', code_nom: 'M.12 Chariot de ménage', type: 'Matériel' },
+        produit: { code: 'P.07', nom: 'Détergent sols', code_nom: 'P.07 Détergent sols', couleur: 'Vert', ph: 'pH 7,5',
+                   temps_contact: '5 min', surface: 'Sols', fournisseurs: 'Fournisseur A', reference_client: 'REF-123' },
+        client: { nom: 'Mairie de Caen', sites: 'Hôtel de ville, Gymnase' },
+        temperature: { nom: 'Eau chaude' },
+        meo_produit: { code_meo: 'P.07.D2', code: 'P.07', nom: 'Détergent sols', code_nom: 'P.07 Détergent sols', contenant: 'sceau',
+                       eau: '8 L', volume_produit: '20 mL', moyen_dosage: 'Doseur', temps_contact: '5 min' }
+    };
+    var fondsExemple = { picto: 'picto', photo: 'photo', picto_temps_contact: 'picto', logo: 'logo', picto_contenant: 'contenant', picto_temperature: 'thermomètre', picto_moyen_dosage: 'dosage', picto_contenant_couleur: 'contenant', picto_moyen_dosage_couleur: 'dosage', surface: '#86efac', couleur_produit: '#22c55e' };
+
+    function cible() {
+        var r = form.querySelector('input[name="magnet[pour]"]:checked');
+        return r ? r.value.split(':')[0] : 'necessaire';
+    }
+
+    /** Ne laisse choisir que les données de la cible (produit ou nécessaire). */
+    function filtrerChoix() {
+        var c = cible();
+        corps.querySelectorAll('select').forEach(function (sel) {
+            Array.prototype.forEach.call(sel.options, function (o) {
+                if (!o.value) { return; }
+                var ok = (' ' + (o.dataset.cibles || '') + ' ').indexOf(' ' + c + ' ') !== -1;
+                o.hidden = !ok;
+                o.disabled = !ok;
+            });
+            var opt = sel.options[sel.selectedIndex];
+            if (opt && opt.disabled) { sel.value = ''; }
+        });
+    }
+
+    function numeroter() {
+        corps.querySelectorAll('tr.mg-ligne-case').forEach(function (tr, i) {
+            tr.querySelector('.num').textContent = i + 1;
+            tr.querySelector('.mg-position').value = i;
+        });
+    }
+
+    function valeur(tr, cls) { return tr.querySelector(cls); }
+
+    function apercu() {
+        numeroter();
+        var c = cible();
+        var hauteur = parseFloat(String(document.getElementById('magnet_hauteur').value).replace(',', '.')) || 0;
+        var mg = document.createElement('div');
+        mg.className = 'mg';
+        mg.style.height = hauteur + 'cm';
+        var total = 0;
+        corps.querySelectorAll('tr.mg-ligne-case').forEach(function (tr) {
+            var sels = tr.querySelectorAll('select');
+            var tailles = tr.querySelectorAll('.mg-taille');
+            var largeur = parseFloat(String(tr.querySelector('.mg-largeur').value).replace(',', '.')) || 0;
+            total += largeur;
+            var kase = document.createElement('div');
+            kase.className = 'mg-case';
+            kase.style.width = largeur + 'cm';
+            var fond = sels[0].value;
+            if (fond) {
+                var f = fondsExemple[fond];
+                if (/_couleur$/.test(fond)) { kase.style.background = '#22c55e'; }
+                if (f && f.charAt(0) === '#') { kase.style.background = f; }
+                else { kase.classList.add('a-image'); var d = document.createElement('div'); d.className = 'mg-fond-img mg-exemple-img'; d.textContent = f; kase.appendChild(d); }
+            }
+            ['haut', 'milieu', 'bas'].forEach(function (place, i) {
+                var zone = document.createElement('div');
+                zone.className = 'mg-zone mg-zone--' + place;
+                var code = sels[i + 1].value;
+                if (code) {
+                    var s = document.createElement('span');
+                    s.className = 'mg-texte';
+                    s.textContent = code === 'libre' ? '(texte libre)' : ((exemples[c] || {})[code] || code);
+                    if (tailles[i].value) { s.dataset.taille = tailles[i].value; }
+                    zone.appendChild(s);
+                }
+                kase.appendChild(zone);
+            });
+            mg.appendChild(kase);
+        });
+        var cadre = document.getElementById('mg-apercu');
+        cadre.innerHTML = '';
+        cadre.appendChild(mg);
+        ajusterMagnets(cadre);
+        var fmt = function (n) { return (Math.round(n * 100) / 100).toString().replace('.', ','); };
+        document.getElementById('mg-mesure').textContent = 'Dimensions : ' + fmt(hauteur) + ' cm de haut × ' + fmt(total) + ' cm de large';
+    }
+
+    document.getElementById('mg-ajouter').addEventListener('click', function () {
+        var index = parseInt(corps.dataset.index, 10);
+        var html = corps.dataset.prototype.replace(/__name__/g, index);
+        corps.dataset.index = index + 1;
+        var tmp = document.createElement('tbody');
+        tmp.innerHTML = html.trim();
+        var tr = tmp.firstElementChild;
+        var derniere = corps.querySelector('tr.mg-ligne-case:last-child .mg-largeur');
+        tr.querySelector('.mg-largeur').value = derniere ? derniere.value : '4';
+        corps.appendChild(tr);
+        filtrerChoix();
+        apercu();
+    });
+
+    corps.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-action]');
+        if (!b) { return; }
+        var tr = b.closest('tr');
+        if (b.dataset.action === 'supprimer') { tr.remove(); }
+        if (b.dataset.action === 'gauche' && tr.previousElementSibling) { corps.insertBefore(tr, tr.previousElementSibling); }
+        if (b.dataset.action === 'droite' && tr.nextElementSibling) { corps.insertBefore(tr.nextElementSibling, tr); }
+        apercu();
+    });
+
+    form.addEventListener('input', apercu);
+    form.addEventListener('change', function () { filtrerChoix(); apercu(); });
+    filtrerChoix();
+    apercu();
+})();
+</script>

@@ -1,0 +1,66 @@
+{# Styles et ajustement du texte des magnets (aperçu admin et page d'impression). Les tailles sont en cm réels. #}
+<style>
+    .mg { position: relative; display: inline-flex; background: #fff; box-sizing: border-box; overflow: hidden;
+          -webkit-print-color-adjust: exact; print-color-adjust: exact; vertical-align: top; }
+    /* Cadre noir (= trait de coupe) dessiné par-dessus les fonds de couleur, sans changer les dimensions. */
+    .mg::after { content: ''; position: absolute; inset: 0; border: 1px solid #000; pointer-events: none; z-index: 2; }
+    .mg-case { position: relative; height: 100%; flex: 0 0 auto; box-sizing: border-box; overflow: hidden;
+               border-left: 1px solid #000; display: flex; flex-direction: column; }
+    .mg-case:first-child { border-left: 0; }
+    .mg-fond-img { position: absolute; inset: 4%; width: 92%; height: 92%; object-fit: contain; }
+    /* Picto sur la couleur du produit : le blanc du picto laisse voir la couleur. */
+    .mg-fond-img--sur-couleur { mix-blend-mode: multiply; }
+    .mg-zone { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+               text-align: center; padding: 0 .08cm; min-height: 0; overflow: hidden; }
+    .mg-zone--haut { align-items: flex-start; }
+    .mg-zone--bas { align-items: flex-end; }
+    .mg-zone--milieu { flex: 1 1 auto; }
+    .mg-texte { font-family: Arial, Helvetica, sans-serif; font-weight: 700; line-height: 1.1; color: #000;
+                max-width: 100%; }
+    .mg-case.a-image .mg-texte { background: rgba(255, 255, 255, .85); border-radius: .08cm; padding: 0 .06cm; }
+    .mg-case.a-image.a-couleur .mg-texte { background: none; }
+</style>
+<script>
+    /**
+     * Ajuste la taille des textes « auto » : le plus grand possible sans déborder de leur zone.
+     * Zone haut / bas : au plus un tiers de la hauteur de la case ; milieu : le reste.
+     */
+    window.ajusterMagnets = function (racine) {
+        (racine || document).querySelectorAll('.mg-case').forEach(function (kase) {
+            var h = kase.clientHeight, w = kase.clientWidth;
+            if (!h || !w) { return; }
+            var zones = Array.prototype.filter.call(kase.querySelectorAll('.mg-zone'), function (z) { return z.querySelector('.mg-texte'); });
+            var nbBords = zones.filter(function (z) { return !z.classList.contains('mg-zone--milieu'); }).length;
+            var seule = zones.length === 1;
+            zones.forEach(function (zone) {
+                var milieu = zone.classList.contains('mg-zone--milieu');
+                // Avec un picto en fond, les textes du haut / du bas restent plus petits pour lui laisser la place.
+                var bord = kase.querySelector('.mg-fond-img') ? h / 4 : h / 3 * 0.95;
+                var maxH = milieu ? (seule ? h * 0.9 : h * (1 - nbBords / 3) * 0.88) : (seule && !kase.querySelector('.mg-fond-img') ? h * 0.9 : bord);
+                zone.style.maxHeight = maxH + 'px';
+                var t = zone.querySelector('.mg-texte');
+                if (!t || t.dataset.taille) { if (t && t.dataset.taille) { t.style.fontSize = t.dataset.taille + 'pt'; } return; }
+                var taille = Math.max(6, maxH * 0.85);
+                t.style.fontSize = taille + 'px';
+                while (taille > 5 && (t.scrollHeight > maxH || t.scrollWidth > t.clientWidth + 1 || zone.scrollWidth > zone.clientWidth + 1)) {
+                    taille -= 0.5;
+                    t.style.fontSize = taille + 'px';
+                }
+            });
+            // Picto en fond : s'il n'y a pas de texte au milieu, il se place entre les textes du haut et du bas
+            // au lieu de passer dessous.
+            var img = kase.querySelector('.mg-fond-img');
+            if (img) {
+                var aTexte = function (place) { var z = kase.querySelector('.mg-zone--' + place); return z && z.querySelector('.mg-texte') ? z : null; };
+                var haut = aTexte('haut'), bas = aTexte('bas');
+                if (!aTexte('milieu') && (haut || bas)) {
+                    var marge = h * 0.04;
+                    var dessus = haut ? haut.offsetHeight : marge, dessous = bas ? bas.offsetHeight : marge;
+                    img.style.top = dessus + 'px';
+                    img.style.bottom = dessous + 'px';
+                    img.style.height = Math.max(0, h - dessus - dessous) + 'px';
+                }
+            }
+        });
+    };
+</script>
