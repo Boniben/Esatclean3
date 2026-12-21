@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% set titre = 'Historique des codes ' ~ f.etiquette|lower %}
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+{{ include('lexique/_feuille_style.html.twig') }}
+<style>
+.lx-colonnes { display:flex; gap:30px; align-items:flex-start; }
+.lx-col { flex:1; min-width:0; border:1.5px solid #000; border-bottom:none; }
+.lx-row { display:flex; height:34px; border-bottom:1.5px solid #000; font-size:14px; }
+.lx-row > div { display:flex; align-items:center; padding:0 8px; overflow:hidden; white-space:nowrap; }
+.lx-c-code { width:150px; flex:none; border-right:1.5px solid #000; }
+.lx-c-code b { margin:0 3px; }
+.lx-c-nom { flex:1; font-style:italic; text-overflow:ellipsis; }
+.lx-row.desactive { color:#666; }
+.lx-row.desactive .lx-c-nom::after { content:" (désactivé)"; font-size:12px; margin-left:4px; }
+</style>
+
+{{ include('lexique/_barre.html.twig', {retour: path('app_lexique_menu', {famille: f.cle}), info: nb ~ ' code' ~ (nb > 1 ? 's' : '') ~ ' · ' ~ pages|length ~ ' page' ~ (pages|length > 1 ? 's' : '')}) }}
+
+<div class="lx-wrap">
+{% for page in pages %}
+    <div class="lx-page">
+        {{ include('lexique/_entete_doc.html.twig', {titre: titre|upper, page: loop.index, nbPages: pages|length}) }}
+        <div class="lx-colonnes">
+        {% for colonne in page %}
+            <div class="lx-col">
+                {% for e in colonne %}
+                    <div class="lx-row {{ e.actif is same as(false) ? 'desactive' }}">
+                        <div class="lx-c-code">{{ f.etiquette }} «<b>{{ e.code }}</b>» :</div>
+                        <div class="lx-c-nom">{{ e.nom }}</div>
+                    </div>
+                {% else %}
+                    <div class="lx-row"><div class="lx-c-nom">Aucun code.</div></div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        {% if page|length < 2 %}<div class="lx-col" style="border:none;"></div>{% endif %}
+        </div>
+        <div class="lx-pied">
+            <span>Lexique · {{ f.libelle }}</span>
+            <span>Mis à jour le {{ 'now'|date('d/m/Y') }}</span>
+        </div>
+    </div>
+{% endfor %}
+</div>
+{% endblock %}

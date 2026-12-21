@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Lexique{% endblock %}
+
+{% block body %}
+<style>
+.lx-familles { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-top:18px; }
+.lx-famille { display:flex; align-items:center; justify-content:center; gap:10px; padding:26px 12px; border-radius:14px; background:#fff; border:2px solid #bdd3f0;
+    font-size:1.25rem; font-weight:700; text-decoration:none; color:#1e3a5f; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+.lx-famille:hover { background:#2563ab; color:#fff; border-color:#2563ab; }
+.lx-famille.rouge { border-color:#f1a7b0; border-left:6px solid #dc2626; }
+.lx-famille .nb { font-size:.85rem; background:#dc2626; color:#fff; border-radius:999px; padding:1px 8px; }
+</style>
+
+{% set imprime = is_granted('ROLE_MONITEUR') %}
+<div class="page-header">
+    <div>
+        <h1>📚 Lexique</h1>
+        <p class="text-muted text-sm">Toutes les données utilisées : sommaire, fiches et historique des codes de chaque famille.</p>
+    </div>
+    <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil</a>
+</div>
+
+<div class="lx-familles">
+    {% for f in familles %}
+        <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="lx-famille {{ imprime and f.nb ? 'rouge' }}"
+           {% if imprime and f.nb %}title="{{ f.nb }} document{{ f.nb > 1 ? 's' }} à imprimer"{% endif %}>
+            {{ f.icone }} {{ f.libelle }}
+            {% if imprime and f.nb %}<span class="nb">{{ f.nb }}</span>{% endif %}
+        </a>
+    {% endfor %}
+</div>
+{% endblock %}
