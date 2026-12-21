@@ -42,6 +42,16 @@
             </div>
         </div>
 
+        {% if marquer is defined and marquer is not empty %}
+            {# Venu de « Nouveaux magnets à imprimer » : une fois imprimés, on les retire de la liste. #}
+            <form method="post" action="{{ path('app_magnet_nouveaux_retirer') }}" id="mg-marquer" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; padding:10px 14px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px;">
+                <input type="hidden" name="_token" value="{{ csrf_token('magnets_nouveaux') }}">
+                {% for cle in marquer %}<input type="hidden" name="e[]" value="{{ cle }}">{% endfor %}
+                <span class="text-sm">Les magnets sont bien sortis de l'imprimante ? Retire {{ marquer|length > 1 ? 'ces ' ~ marquer|length ~ ' lignes' : 'cette ligne' }} de « Nouveaux magnets à imprimer ».</span>
+                <button type="submit" class="btn btn-success">✔ Marquer comme imprimés</button>
+            </form>
+        {% endif %}
+
         {% if nb_rendus == 0 %}
             <p class="alert alert-flash alert-flash--warning">
                 Aucun modèle de magnet ne correspond à cet élément.
@@ -99,6 +109,8 @@
                 if (!total) { bouton.textContent = '⚠️ Coche au moins un magnet'; return; }
                 bouton.textContent = '🖨️ Imprimer la sélection';
                 window.print();
+                var marquer = document.getElementById('mg-marquer');
+                if (marquer) { marquer.scrollIntoView({behavior: 'smooth'}); marquer.style.boxShadow = '0 0 0 3px #22c55e'; }
             });
         })();
     </script>

@@ -1,0 +1,179 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Réimprimer des magnets{% endblock %}
+
+{% set pill = 'display:inline-flex; align-items:center; gap:0.3rem; padding:0.25rem 0.7rem; border-radius:999px; font-size:0.82rem; font-weight:600;' %}
+{% set nouveaux = onglet == 'nouveaux' %}
+
+{% block body %}
+    <style>
+        .mg-onglets { display:flex; gap:6px; border-bottom:2px solid #c7d2fe; margin-bottom:18px; flex-wrap:wrap; }
+        .mg-onglet { padding:10px 18px; border-radius:10px 10px 0 0; font-weight:600; text-decoration:none; color:#3730a3; background:#eef2ff; border:1px solid #c7d2fe; border-bottom:none; margin-bottom:-2px; }
+        .mg-onglet.actif { background:#fff; border-color:#a5b4fc; border-bottom:2px solid #fff; }
+        .mg-badge { display:inline-block; min-width:22px; padding:1px 7px; margin-left:6px; border-radius:999px; background:#dc2626; color:#fff; font-size:.8rem; text-align:center; }
+        .mg-barre { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; padding:10px 14px; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:10px; }
+        .mg-barre label { display:flex; align-items:center; gap:8px; font-weight:600; cursor:pointer; }
+        .mg-barre input[type=checkbox], .mg-table input[type=checkbox] { width:20px; height:20px; cursor:pointer; }
+    </style>
+
+    <div style="margin-bottom: 16px;">
+        <h1 style="text-align:center; margin:0 0 12px 0;">🧲 Réimprimer des magnets</h1>
+        {% if is_granted('ROLE_ADMIN') %}
+            <div style="display:flex; justify-content:flex-end;">
+                <a href="{{ path('app_magnet_index') }}" class="btn btn-secondary">⚙️ Modèles de magnets</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <nav class="mg-onglets">
+        <a href="{{ path('app_magnet_reimprimer') }}" class="mg-onglet {{ not nouveaux ? 'actif' }}">📋 Toutes les données</a>
+        <a href="{{ path('app_magnet_reimprimer', {onglet: 'nouveaux'}) }}" class="mg-onglet {{ nouveaux ? 'actif' }}">🆕 Imprimer nouveaux magnets{% if nb_nouveaux %}<span class="mg-badge">{{ nb_nouveaux }}</span>{% endif %}</a>
+    </nav>
+
+    {% if not nouveaux and famille is not defined %}
+        {# ── Choix de la famille ── #}
+        <p class="text-muted text-sm" style="margin:0 0 10px 0;">Choisis le type de données dont tu veux réimprimer les magnets. Seules les données qui ont au moins un modèle de magnet sont proposées.</p>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Données</th>
+                    <th>Avec magnet</th>
+                    <th style="width:220px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for f in familles %}
+                {% set url = path('app_magnet_reimprimer_liste', f.famille == 'necessaire' ? {famille: f.famille, type: f.type ? f.type.id : 0} : {famille: f.famille}) %}
+                <tr style="cursor:pointer;" onclick="window.location='{{ url }}'">
+                    <td><strong>{{ f.icone }} {{ f.libelle }}</strong></td>
+                    <td><span style="{{ pill }} background:#ede9fe; color:#5b21b6; border:1px solid #ddd6fe;">{{ f.nb }}</span></td>
+                    <td><a href="{{ url }}" class="btn btn-primary btn-sm">🧲 Voir la liste</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="3">Aucun modèle de magnet pour l'instant.{% if is_granted('ROLE_ADMIN') %} <a href="{{ path('app_magnet_new') }}">Créer un modèle de magnet</a>.{% endif %}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        {# ── Liste nom / code avec cases à cocher (une famille, ou les nouveaux magnets) ── #}
+        {% set retour = app.request.requestUri %}
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            {% if nouveaux %}
+                <p class="text-muted text-sm" style="margin:0; max-width:760px;">Données ajoutées, modifiées, réactivées ou remplacées depuis la dernière impression de leur magnet. Après l'impression, clique sur <strong>« ✔ Marquer comme imprimés »</strong> pour les retirer de cette liste.</p>
+            {% else %}
+                <h2 style="margin:0;">{{ icone }} {{ titre }} <span class="text-muted text-sm" style="font-weight:400;">({{ lignes|length }})</span></h2>
+                <a href="{{ path('app_magnet_reimprimer') }}" class="btn btn-secondary">↩ Toutes les données</a>
+            {% endif %}
+        </div>
+
+        {% if lignes is empty %}
+            <p class="alert alert-flash alert-flash--success">{{ nouveaux ? 'Aucun nouveau magnet à imprimer. 👍' : 'Aucune donnée active avec un magnet.' }}</p>
+        {% else %}
+            <form method="get" action="{{ path('app_magnet_lot') }}" id="mg-lot">
+                <input type="hidden" name="retour" value="{{ retour }}">
+                {% if nouveaux %}<input type="hidden" name="marquer" value="1">{% endif %}
+
+                <div class="mg-barre">
+                    <label><input type="checkbox" id="mg-tout"> Imprimer tous les magnets</label>
+                    <input type="search" id="mg-filtre" placeholder="🔍 Filtrer par nom ou code…" style="flex:1; min-width:200px; max-width:360px; padding:8px 12px; border-radius:8px; border:1.5px solid #bdd3f0;">
+                    <button type="submit" class="btn btn-success" id="mg-imprimer-lot" disabled>🖨️ Imprimer la sélection</button>
+                    {% if nouveaux %}
+                        <button type="button" class="btn btn-secondary" id="mg-retirer-lot" disabled title="Retire les lignes cochées sans les imprimer">✖ Retirer la sélection</button>
+                    {% endif %}
+                </div>
+
+                <table class="table mg-table" id="mg-liste">
+                    <thead>
+                        <tr>
+                            <th style="width:44px;"></th>
+                            {% if nouveaux %}<th>Motif</th><th>Données</th>{% endif %}
+                            <th>Nom</th>
+                            <th>Code</th>
+                            <th>Magnets</th>
+                            {% if nouveaux %}<th>Date</th>{% endif %}
+                            <th style="width:200px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for l in lignes %}
+                        <tr class="mg-ligne-lot" data-texte="{{ (l.nom ~ ' ' ~ l.code ~ ' ' ~ (l.famille ?? '') ~ ' ' ~ (l.motif ?? ''))|lower }}">
+                            <td><input type="checkbox" name="e[]" value="{{ l.cle }}" data-coche-lot></td>
+                            {% if nouveaux %}
+                                <td><span style="{{ pill }} {{ l.motif == 'Modification' ? 'background:#fef3c7; color:#92400e; border:1px solid #fde68a;' : 'background:#dcfce7; color:#166534; border:1px solid #bbf7d0;' }}">{{ l.motif }}</span></td>
+                                <td>{{ l.famille }}</td>
+                            {% endif %}
+                            <td>{{ l.nom }}</td>
+                            <td>{{ l.code ?: '—' }}</td>
+                            <td class="text-muted text-sm">{{ l.nb_modeles }}</td>
+                            {% if nouveaux %}<td class="text-sm">{{ l.date|date('d/m/Y H:i') }}</td>{% endif %}
+                            <td>
+                                {% if nouveaux %}
+                                    <a href="{{ path('app_magnet_lot', {e: [l.cle], marquer: 1, retour: retour}) }}" class="btn btn-sm" style="background:#eef2ff; color:#3730a3; border:1px solid #a5b4fc; font-weight:600;">🧲 Imprimer magnet</a>
+                                    <button type="submit" form="mg-retirer" name="e[]" value="{{ l.cle }}" class="btn btn-sm btn-secondary" title="Retirer de la liste sans imprimer">✖</button>
+                                {% else %}
+                                    <a href="{{ l.url }}" class="btn btn-sm" style="background:#eef2ff; color:#3730a3; border:1px solid #a5b4fc; font-weight:600;">🧲 Imprimer magnet</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </form>
+
+            {% if nouveaux %}
+                <form method="post" action="{{ path('app_magnet_nouveaux_retirer') }}" id="mg-retirer">
+                    <input type="hidden" name="_token" value="{{ csrf_token('magnets_nouveaux') }}">
+                </form>
+            {% endif %}
+
+            <script>
+            (function () {
+                var norm = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+                var lignes = Array.prototype.slice.call(document.querySelectorAll('#mg-liste .mg-ligne-lot'));
+                var tout = document.getElementById('mg-tout');
+                var filtre = document.getElementById('mg-filtre');
+                var imprimer = document.getElementById('mg-imprimer-lot');
+                var retirer = document.getElementById('mg-retirer-lot');
+                var visibles = function () { return lignes.filter(function (tr) { return tr.style.display !== 'none'; }); };
+                var coche = function (tr) { return tr.querySelector('[data-coche-lot]'); };
+                function maj() {
+                    var n = lignes.filter(function (tr) { return coche(tr).checked; }).length;
+                    var v = visibles();
+                    imprimer.disabled = n === 0;
+                    imprimer.textContent = '🖨️ Imprimer la sélection' + (n ? ' (' + n + ')' : '');
+                    if (retirer) { retirer.disabled = n === 0; }
+                    tout.checked = v.length > 0 && v.every(function (tr) { return coche(tr).checked; });
+                }
+                // « Imprimer tous les magnets » : coche (ou décoche) toutes les lignes affichées.
+                tout.addEventListener('change', function () {
+                    visibles().forEach(function (tr) { coche(tr).checked = tout.checked; });
+                    maj();
+                });
+                lignes.forEach(function (tr) { coche(tr).addEventListener('change', maj); });
+                filtre.addEventListener('input', function () {
+                    var q = norm(filtre.value.trim());
+                    lignes.forEach(function (tr) { tr.style.display = norm(tr.dataset.texte).indexOf(q) === -1 ? 'none' : ''; });
+                    maj();
+                });
+                // Les lignes cachées par le filtre ne partent pas à l'impression.
+                document.getElementById('mg-lot').addEventListener('submit', function () {
+                    lignes.forEach(function (tr) { if (tr.style.display === 'none') { coche(tr).checked = false; } });
+                });
+                if (retirer) {
+                    retirer.addEventListener('click', function () {
+                        var form = document.getElementById('mg-retirer');
+                        lignes.forEach(function (tr) {
+                            if (tr.style.display === 'none' || !coche(tr).checked) { return; }
+                            var i = document.createElement('input');
+                            i.type = 'hidden'; i.name = 'e[]'; i.value = coche(tr).value;
+                            form.appendChild(i);
+                        });
+                        form.submit();
+                    });
+                }
+                maj();
+            })();
+            </script>
+        {% endif %}
+    {% endif %}
+{% endblock %}

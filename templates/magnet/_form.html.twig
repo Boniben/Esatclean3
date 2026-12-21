@@ -89,7 +89,7 @@
     var corps = document.getElementById('mg-cases');
     var form = document.getElementById('mg-form');
     var exemples = {
-        necessaire: { code: 'M.12', nom: 'Chariot de ménage', code_nom: 'M.12 Chariot de ménage', type: 'Matériel' },
+        necessaire: { code: 'M.12', nom: 'Chariot de ménage', code_nom: 'M.12 Chariot de ménage', type: 'Matériel', reference_client: 'REF-123', fournisseur: 'Fournisseur A' },
         produit: { code: 'P.07', nom: 'Détergent sols', code_nom: 'P.07 Détergent sols', couleur: 'Vert', ph: 'pH 7,5',
                    temps_contact: '5 min', surface: 'Sols', fournisseurs: 'Fournisseur A', reference_client: 'REF-123' },
         client: { nom: 'Mairie de Caen', sites: 'Hôtel de ville, Gymnase' },
@@ -104,13 +104,22 @@
         return r ? r.value.split(':')[0] : 'necessaire';
     }
 
-    /** Ne laisse choisir que les données de la cible (produit ou nécessaire). */
+    /**
+     * Ne laisse choisir que les données de la cible, avec le libellé de cette cible
+     * (« Nom » pour un nécessaire, « Nom du produit » pour une MEO). Référence client et
+     * fournisseur ne sont proposés que pour les consommables.
+     */
     function filtrerChoix() {
         var c = cible();
+        var r = form.querySelector('input[name="magnet[pour]"]:checked');
+        var consommable = !!(r && r.dataset.consommable);
         corps.querySelectorAll('select').forEach(function (sel) {
             Array.prototype.forEach.call(sel.options, function (o) {
                 if (!o.value) { return; }
-                var ok = (' ' + (o.dataset.cibles || '') + ' ').indexOf(' ' + c + ' ') !== -1;
+                var libelles = o.dataset.libelles ? JSON.parse(o.dataset.libelles) : {};
+                if (libelles[c]) { o.textContent = libelles[c]; }
+                var ok = (' ' + (o.dataset.cibles || '') + ' ').indexOf(' ' + c + ' ') !== -1
+                    && !(c === 'necessaire' && o.dataset.consommable && !consommable);
                 o.hidden = !ok;
                 o.disabled = !ok;
             });

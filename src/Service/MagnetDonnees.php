@@ -51,6 +51,8 @@ class MagnetDonnees
             'nom' => 'Nom',
             'code_nom' => 'Code + nom',
             'type' => 'Type de nécessaire',
+            'reference_client' => 'Référence client',
+            'fournisseur' => 'Fournisseur',
             'libre' => 'Texte libre',
         ],
         Magnet::CIBLE_PRODUIT => [
@@ -87,6 +89,9 @@ class MagnetDonnees
             'libre' => 'Texte libre',
         ],
     ];
+
+    /** Textes de nécessaire propres aux consommables (masqués pour les autres types). */
+    public const TEXTES_CONSOMMABLE = ['reference_client', 'fournisseur'];
 
     /** Couleurs de produit écrites en toutes lettres (comme le picto MEO produit). */
     private const COULEURS = [
@@ -128,6 +133,15 @@ class MagnetDonnees
         return self::choix(self::TEXTES);
     }
 
+    /**
+     * Libellé du code pour chaque cible, en JSON ({"produit":"Code","meo_produit":"Code du produit"}) :
+     * la page affiche le libellé de la cible choisie (« Nom » pour un nécessaire, pas « Nom du produit »).
+     */
+    public static function libellesDe(array $liste, string $code): string
+    {
+        return json_encode(array_map(fn (array $options) => $options[$code], array_filter($liste, fn (array $options) => isset($options[$code]))), JSON_UNESCAPED_UNICODE);
+    }
+
     /** Cibles (« produit necessaire ») qui proposent ce code, pour filtrer la liste dans la page. */
     public static function ciblesDe(array $liste, string $code): string
     {
@@ -144,7 +158,15 @@ class MagnetDonnees
             }
         }
 
-        return array_flip(array_flip($choix));
+        $choix = array_flip(array_flip($choix));
+        // « Texte libre » toujours en dernier dans la liste.
+        $libre = array_search('libre', $choix, true);
+        if ($libre !== false) {
+            unset($choix[$libre]);
+            $choix[$libre] = 'libre';
+        }
+
+        return $choix;
     }
 
     /**
@@ -247,7 +269,12 @@ class MagnetDonnees
         }
 
         if ($element instanceof Necessaire) {
-            return $code === 'type' ? (string) $element->getTypeNecessaire()?->getNom() : '';
+            return (string) match ($code) {
+                'type' => $element->getTypeNecessaire()?->getNom(),
+                'reference_client' => $element->getReferenceClient(),
+                'fournisseur' => $element->getFournisseur()?->getNom(),
+                default => null,
+            };
         }
 
         return (string) match ($code) {
