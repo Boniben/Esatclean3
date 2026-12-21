@@ -171,8 +171,9 @@ class MagnetDonnees
         foreach ($magnet->getCases() as $case) {
             $textes = [];
             foreach ($case->getTextes() as $place => $t) {
-                $texte = $t['donnee'] === 'libre' ? (string) $t['libre'] : $this->texte($t['donnee'], $element);
-                $textes[$place] = ['texte' => $texte, 'taille' => $t['taille'], 'libre' => $t['donnee'] === 'libre'];
+                // « Texte libre » : encadré vide, rempli sur la page d'impression.
+                $libre = $t['donnee'] === 'libre';
+                $textes[$place] = ['texte' => $libre ? '' : $this->texte($t['donnee'], $element), 'taille' => $t['taille'], 'libre' => $libre];
             }
             $cases[] = [
                 'largeur' => (float) $case->getLargeur(),

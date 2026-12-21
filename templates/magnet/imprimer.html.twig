@@ -13,7 +13,9 @@
         .mg-ligne-info input[type=checkbox] { width: 20px; height: 20px; }
         .mg-ligne-info input[type=number] { width: 70px; }
         .mg-apercu { overflow-x: auto; max-width: 100%; }
-        .mg-apercu .mg-texte--libre[contenteditable] { outline: 1px dashed #6366f1; outline-offset: 1px; cursor: text; min-width: 1cm; min-height: .4cm; display: inline-block; }
+        .mg-apercu .mg-texte--libre[contenteditable] { outline: 1px dashed #6366f1; outline-offset: 1px; cursor: text; min-width: 85%; min-height: .5cm; display: inline-block; background: #eef2ff; }
+        .mg-apercu .mg-texte--libre[contenteditable]:empty::before { content: 'clique pour écrire'; color: #6366f1; font-weight: 400; font-style: italic; font-size: 10px; }
+        #mg-planche .mg-texte--libre { background: none !important; }
         #mg-planche { display: none; }
         @media print {
             @page { size: A4 portrait; margin: 8mm; }
@@ -30,7 +32,7 @@
         <div class="page-header">
             <div>
                 <h1>🧲 Magnets – {{ titre }}</h1>
-                <p class="text-muted text-sm" style="margin:0;">Coche les magnets à imprimer et choisis le nombre d'exemplaires. Aperçu à taille réelle. Les textes libres (pointillés bleus) se modifient en cliquant dessus.</p>
+                <p class="text-muted text-sm" style="margin:0;">Coche les magnets à imprimer et choisis le nombre d'exemplaires. Aperçu à taille réelle. Les encadrés bleus « texte libre » se remplissent en cliquant dessus (laisse vide si besoin).</p>
             </div>
             <div class="btn-group">
                 {% if is_granted('ROLE_ADMIN') %}

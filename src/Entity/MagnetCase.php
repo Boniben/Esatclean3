@@ -43,19 +43,6 @@ class MagnetCase
     #[ORM\Column(length: 30, nullable: true)]
     private ?string $texteBas = null;
 
-    /** Texte saisi quand l'emplacement affiche « Texte libre ». */
-    #[ORM\Column(length: 100, nullable: true)]
-    #[Assert\Length(max: 100)]
-    private ?string $libreHaut = null;
-
-    #[ORM\Column(length: 100, nullable: true)]
-    #[Assert\Length(max: 100)]
-    private ?string $libreMilieu = null;
-
-    #[ORM\Column(length: 100, nullable: true)]
-    #[Assert\Length(max: 100)]
-    private ?string $libreBas = null;
-
     /** Taille du texte en points ; vide = s'adapte à la case. */
     #[ORM\Column(type: 'smallint', nullable: true)]
     #[Assert\Range(min: 4, max: 200)]
@@ -194,53 +181,17 @@ class MagnetCase
         return $this;
     }
 
-    public function getLibreHaut(): ?string
-    {
-        return $this->libreHaut;
-    }
-
-    public function setLibreHaut(?string $libre): static
-    {
-        $this->libreHaut = $libre === '' ? null : $libre;
-
-        return $this;
-    }
-
-    public function getLibreMilieu(): ?string
-    {
-        return $this->libreMilieu;
-    }
-
-    public function setLibreMilieu(?string $libre): static
-    {
-        $this->libreMilieu = $libre === '' ? null : $libre;
-
-        return $this;
-    }
-
-    public function getLibreBas(): ?string
-    {
-        return $this->libreBas;
-    }
-
-    public function setLibreBas(?string $libre): static
-    {
-        $this->libreBas = $libre === '' ? null : $libre;
-
-        return $this;
-    }
-
     /**
      * Les 3 emplacements de texte, dans l'ordre haut / milieu / bas.
      *
-     * @return array<string, array{donnee: ?string, taille: ?int, libre: ?string}>
+     * @return array<string, array{donnee: ?string, taille: ?int}>
      */
     public function getTextes(): array
     {
         return [
-            'haut' => ['donnee' => $this->texteHaut, 'taille' => $this->tailleHaut, 'libre' => $this->libreHaut],
-            'milieu' => ['donnee' => $this->texteMilieu, 'taille' => $this->tailleMilieu, 'libre' => $this->libreMilieu],
-            'bas' => ['donnee' => $this->texteBas, 'taille' => $this->tailleBas, 'libre' => $this->libreBas],
+            'haut' => ['donnee' => $this->texteHaut, 'taille' => $this->tailleHaut],
+            'milieu' => ['donnee' => $this->texteMilieu, 'taille' => $this->tailleMilieu],
+            'bas' => ['donnee' => $this->texteBas, 'taille' => $this->tailleBas],
         ];
     }
 }
