@@ -32,9 +32,14 @@ class Fournisseur
     #[ORM\ManyToMany(targetEntity: Produit::class, mappedBy: 'fournisseurs')]
     private Collection $produits;
 
+    /** @var Collection<int, Necessaire> consommables fournis */
+    #[ORM\OneToMany(targetEntity: Necessaire::class, mappedBy: 'fournisseur')]
+    private Collection $consommables;
+
     public function __construct()
     {
         $this->produits = new ArrayCollection();
+        $this->consommables = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -84,15 +89,21 @@ class Fournisseur
         return $this->produits;
     }
 
-    /** Nombre de produits qui l'utilisent (la suppression définitive les en retire). */
+    /** @return Collection<int, Necessaire> */
+    public function getConsommables(): Collection
+    {
+        return $this->consommables;
+    }
+
+    /** Nombre de produits et consommables qui l'utilisent (la suppression définitive les en retire). */
     public function getNbUtilisations(): int
     {
-        return $this->produits->count();
+        return $this->produits->count() + $this->consommables->count();
     }
 
     public function getLibelleUtilisations(): string
     {
-        return 'produit(s)';
+        return 'produit(s) / consommable(s)';
     }
 
     public function __toString(): string

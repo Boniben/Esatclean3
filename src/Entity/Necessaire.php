@@ -7,6 +7,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: NecessaireRepository::class)]
 // Le picto est rangé sous le nom du code : deux nécessaires ne peuvent pas partager un code.
@@ -44,6 +45,16 @@ class Necessaire
     /** Matériel mécanisé (machine) ou non (ne concerne que le type Matériel). */
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $mecanise = false;
+
+    /** Référence client du consommable (ne concerne que le type Consommable). */
+    #[ORM\Column(length: 25, nullable: true)]
+    #[Assert\Length(max: 25, maxMessage: 'La référence client fait au plus {{ limit }} caractères.')]
+    private ?string $referenceClient = null;
+
+    /** Fournisseur du consommable (ne concerne que le type Consommable). */
+    #[ORM\ManyToOne(inversedBy: 'consommables')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Fournisseur $fournisseur = null;
 
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $dateDesactivation = null;
@@ -142,6 +153,39 @@ class Necessaire
         $this->mecanise = $mecanise;
 
         return $this;
+    }
+
+    public function getReferenceClient(): ?string
+    {
+        return $this->referenceClient;
+    }
+
+    public function setReferenceClient(?string $referenceClient): static
+    {
+        $referenceClient = $referenceClient !== null ? trim($referenceClient) : null;
+        $this->referenceClient = $referenceClient === '' ? null : $referenceClient;
+
+        return $this;
+    }
+
+    public function getFournisseur(): ?Fournisseur
+    {
+        return $this->fournisseur;
+    }
+
+    public function setFournisseur(?Fournisseur $fournisseur): static
+    {
+        $this->fournisseur = $fournisseur;
+
+        return $this;
+    }
+
+    /** Vrai pour un nécessaire de type « Consommable ». */
+    public function isConsommable(): bool
+    {
+        $nom = mb_strtolower((string) $this->type_necessaire?->getNom());
+
+        return in_array($nom, ['consommable', 'consommables'], true);
     }
 
     /** Vrai pour un nécessaire de type « Matériel ». */

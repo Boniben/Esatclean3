@@ -17,14 +17,22 @@
                         <td>{{ element.nom }}</td>
                     </tr>
                     <tr>
-                    </tr>
-                    <tr>
                         <th>Produits</th>
                         <td>
                             {% for p in element.produits.toArray|filter(p => p.actif) %}
                                 {{ not loop.first ? ", " }}<a href="{{ path('app_produit_show', {id: p.id}) }}">{{ p.libelle }}</a>
                             {% else %}
                                 <span class="text-muted">Aucun produit</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Consommables</th>
+                        <td>
+                            {% for c in element.consommables.toArray|filter(c => c.actif) %}
+                                {{ not loop.first ? ", " }}<a href="{{ path('app_necessaire_show', {id: c.id}) }}">{{ c.nom }}</a>
+                            {% else %}
+                                <span class="text-muted">Aucun consommable</span>
                             {% endfor %}
                         </td>
                     </tr>

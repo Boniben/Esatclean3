@@ -103,11 +103,14 @@ final class FournisseurController extends AbstractController
     #[Route('/{id}', name: 'app_fournisseur_delete', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function delete(Request $request, Fournisseur $element, EntityManagerInterface $entityManager): Response
     {
-        // Encore liée à des produits : elle en est simplement retirée.
+        // Encore lié à des produits ou consommables : il en est simplement retiré.
         return $this->supprimerDesactive($request, $entityManager, $element, 'app_fournisseur_inactif', (string) $element->getNom(),
             function (Fournisseur $e) {
                 foreach ($e->getProduits()->toArray() as $produit) {
                     $produit->removeFournisseur($e);
+                }
+                foreach ($e->getConsommables()->toArray() as $consommable) {
+                    $consommable->setFournisseur(null);
                 }
 
                 return 0;
