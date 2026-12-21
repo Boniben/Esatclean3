@@ -298,6 +298,8 @@
             </div>
         </div>
         <div class="admin-cat-links">
+            <a href="{{ path('app_magnet_reimprimer') }}" class="admin-link">🖨️ Réimprimer des magnets</a>
+            <a href="{{ path('app_magnet_reimprimer', {onglet: 'nouveaux'}) }}" class="admin-link">🆕 Imprimer nouveaux magnets{% if nb_nouveaux_magnets() %} ({{ nb_nouveaux_magnets() }}){% endif %}</a>
             <a href="{{ path('app_magnet_index') }}" class="admin-link">🧲 Modèles de magnets</a>
             <a href="{{ path('app_magnet_new') }}" class="admin-link">➕ Ajouter un magnet</a>
         </div>

@@ -11,6 +11,7 @@ use App\Entity\Temperature;
 use App\Form\MagnetType;
 use App\Repository\MagnetRepository;
 use App\Service\MagnetDonnees;
+use App\Service\MagnetLot;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -96,7 +97,7 @@ final class MagnetController extends AbstractController
     #[Route('/magnet/meo-produit/{id}', name: 'app_magnet_meo_produit', methods: ['GET'])]
     public function meoProduit(MeoProduit $meo, MagnetRepository $repository, MagnetDonnees $donnees): Response
     {
-        return $this->imprimer($meo, $repository, $donnees, 'MEO produit « '.self::libelleMeo($meo).' »',
+        return $this->imprimer($meo, $repository, $donnees, 'MEO produit « '.MagnetLot::libelleMeo($meo).' »',
             $this->generateUrl('app_meo_produit_show', ['id' => $meo->getId()]));
     }
 
@@ -119,7 +120,7 @@ final class MagnetController extends AbstractController
         foreach ($meos as $meo) {
             $rendus = array_map(fn (Magnet $m) => $donnees->rendu($m, $meo), $repository->findPour($meo));
             if ($rendus) {
-                $groupes[] = ['titre' => 'MEO '.self::libelleMeo($meo), 'rendus' => $rendus];
+                $groupes[] = ['titre' => 'MEO '.MagnetLot::libelleMeo($meo), 'rendus' => $rendus];
             }
         }
 
@@ -129,14 +130,6 @@ final class MagnetController extends AbstractController
             'groupes' => $groupes,
             'nb_rendus' => array_sum(array_map(fn ($g) => count($g['rendus']), $groupes)),
         ]);
-    }
-
-    /** « P.07.D2 – sceau » : code MEO et contenant. */
-    private static function libelleMeo(MeoProduit $meo): string
-    {
-        $code = (string) $meo->getProduit()?->getCode().($meo->getMoyenDosage() ? '.'.$meo->getMoyenDosage()->getCode() : '');
-
-        return trim($code.($meo->getContenant() ? ' – '.$meo->getContenant()->getNom() : ''), ' –');
     }
 
     private function formulaire(Request $request, Magnet $magnet, EntityManagerInterface $entityManager, string $vue): Response
