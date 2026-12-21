@@ -790,10 +790,6 @@
 				</form>
 				<nav class="header-nav">
 					<a class="btn btn-sm" href="{{ path('app_client_index') }}">Clients</a>
-					{% if is_granted('ROLE_MONITEUR') %}
-						{% set nb_magnets = nb_nouveaux_magnets() %}
-						<a class="btn btn-sm" href="{{ path('app_magnet_reimprimer', nb_magnets ? {onglet: 'nouveaux'} : {}) }}" title="{{ nb_magnets ? nb_magnets ~ ' nouveau(x) magnet(s) à imprimer' : 'Réimprimer des magnets' }}">🧲 Magnets{% if nb_magnets %} <span style="display:inline-block; min-width:18px; padding:0 6px; margin-left:4px; border-radius:999px; background:#dc2626; color:#fff; font-size:.75rem; line-height:18px; text-align:center;">{{ nb_magnets }}</span>{% endif %}</a>
-					{% endif %}
 					{% if app.request.attributes.get('_route') != 'app_dashboard' %}
 						<a class="btn btn-sm" href="{{ path('app_dashboard') }}">Retour page d'accueil</a>
 					{% endif %}
