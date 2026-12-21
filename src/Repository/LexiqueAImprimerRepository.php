@@ -57,4 +57,24 @@ class LexiqueAImprimerRepository extends ServiceEntityRepository
             [\Doctrine\DBAL\ParameterType::STRING, \Doctrine\DBAL\ParameterType::STRING, \Doctrine\DBAL\ArrayParameterType::INTEGER],
         );
     }
+
+    /**
+     * Nouvelle image (picto d'un nécessaire, photo d'un produit) : le fichier change sans que
+     * l'entité change, le listener ne le voit pas. Allume la fiche et le sommaire de la famille.
+     */
+    public function signalerNouvelleImage(object $element): void
+    {
+        $famille = \App\Service\Lexique::familleDe($element);
+        if (!$famille || !$element->getId() || $element->isActif() === false) {
+            return;
+        }
+        $cnx = $this->getEntityManager()->getConnection();
+        $maintenant = (new \DateTime())->format('Y-m-d H:i:s');
+        foreach ([[LexiqueAImprimer::FICHE, (int) $element->getId()], [LexiqueAImprimer::SOMMAIRE, 0]] as [$document, $id]) {
+            $existe = $cnx->fetchOne('SELECT 1 FROM lexique_a_imprimer WHERE famille = ? AND document = ? AND element_id = ?', [$famille, $document, $id]);
+            if ($existe === false) {
+                $cnx->insert('lexique_a_imprimer', ['famille' => $famille, 'document' => $document, 'element_id' => $id, 'motif' => LexiqueAImprimer::MODIFICATION, 'date_signalement' => $maintenant]);
+            }
+        }
+    }
 }
