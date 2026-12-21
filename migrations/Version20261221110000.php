@@ -11,7 +11,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Matériel mécanisé ou non : booléen sur necessaire (ne concerne que le type Matériel).
  * Tous les matériels existants partent à « non mécanisé ».
  */
-final class Version20261221100000 extends AbstractMigration
+final class Version20261221110000 extends AbstractMigration
 {
     public function getDescription(): string
     {
