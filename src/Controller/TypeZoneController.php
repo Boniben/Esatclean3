@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\TypeZone;
 use App\Form\TypeZoneType;
@@ -17,6 +18,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class TypeZoneController extends AbstractController
 {
+    use ImageImportTrait;
+
     use RetourListeTrait;
 
     use SuppressionDesactiveTrait;
@@ -56,7 +59,7 @@ final class TypeZoneController extends AbstractController
                     mkdir($targetDirectory, 0775, true);
                 }
                 $pictoFileName = $typeZone->getId() . '.png';
-                $uploadedPicto->move($targetDirectory, $pictoFileName);
+                $this->imageImport->enregistrer($uploadedPicto, $targetDirectory, $pictoFileName);
                 $typeZone->setPicto($pictoFileName);
                 $entityManager->flush();
             }
@@ -93,7 +96,7 @@ final class TypeZoneController extends AbstractController
                     mkdir($targetDirectory, 0775, true);
                 }
                 $pictoFileName = $typeZone->getId() . '.png';
-                $uploadedPicto->move($targetDirectory, $pictoFileName);
+                $this->imageImport->enregistrer($uploadedPicto, $targetDirectory, $pictoFileName);
                 $typeZone->setPicto($pictoFileName);
             }
 

@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Vigilance;
@@ -18,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class VigilanceController extends AbstractController
 {
+    use ImageImportTrait;
+
     use RetourListeTrait;
 
     use SuppressionDesactiveTrait;
@@ -62,7 +65,7 @@ final class VigilanceController extends AbstractController
                 }
 
                 $pictoFileName = $vigilance->getId().'.png';
-                $uploadedPicto->move($targetDirectory, $pictoFileName);
+                $this->imageImport->enregistrer($uploadedPicto, $targetDirectory, $pictoFileName);
 
                 $vigilance->setPicto($pictoFileName);
                 $entityManager->flush();
@@ -111,7 +114,7 @@ final class VigilanceController extends AbstractController
                     unlink($targetPath);
                 }
 
-                $uploadedPicto->move($targetDirectory, $pictoFileName);
+                $this->imageImport->enregistrer($uploadedPicto, $targetDirectory, $pictoFileName);
                 $vigilance->setPicto($pictoFileName);
             }
 

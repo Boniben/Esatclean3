@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\ImageImportTrait;
 use App\Entity\ElementSecurite;
 use App\Form\ElementSecuriteType;
 use App\Repository\ElementSecuriteRepository;
@@ -19,6 +20,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ElementSecuriteController extends AbstractController
 {
+    use ImageImportTrait;
+
     use RetourListeTrait;
     use SuppressionDesactiveTrait;
 
@@ -163,7 +166,7 @@ final class ElementSecuriteController extends AbstractController
         }
 
         $fileName = $es->getId() . '.png';
-        $file->move($dir, $fileName);
+        $this->imageImport->enregistrer($file, $dir, $fileName);
 
         $es->setPicto($fileName);
         $em->flush();

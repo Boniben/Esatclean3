@@ -103,7 +103,7 @@
                     <img src="{{ path('app_remplacement_produit_photo', {id: r.id}) }}?v={{ 'now'|date('U') }}" alt="photo choisie" style="width:120px; height:120px; object-fit:contain; border:1px solid #ddd; border-radius:8px; padding:6px; background:#fff;">
                 {% endif %}
                 <div>
-                    <input id="rp-photo" type="file" name="photo" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+                    <input id="rp-photo" type="file" name="photo" accept=".png,.jpg,.jpeg,.webp,.bmp,.gif,image/png,image/jpeg,image/webp,image/bmp,image/gif">
                     {% if choix.photo ?? null %}
                         <div style="margin-top:.4rem;"><label><input type="checkbox" name="retirer_photo" value="1"> Retirer la photo</label></div>
                     {% endif %}

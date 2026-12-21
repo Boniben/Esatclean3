@@ -54,6 +54,7 @@ class RemplacementProduitService
         private TempsContactRepository $tempsContacts,
         #[Autowire('%kernel.project_dir%')]
         private string $projectDir,
+        private ImageImport $imageImport,
     ) {
     }
 
@@ -65,12 +66,9 @@ class RemplacementProduitService
 
     public function rangerPhotoBrouillon(RemplacementProduit $r, UploadedFile $photo): string
     {
-        $ext = $photo->guessExtension() === 'png' ? 'png' : 'jpg';
+        $ext = $this->imageImport->aDeLaTransparence($photo) ? 'png' : 'jpg';
         $nom = 'remplacement-' . $r->getId() . '.' . $ext;
-        if (!is_dir($this->dossierPhotosBrouillon())) {
-            mkdir($this->dossierPhotosBrouillon(), 0775, true);
-        }
-        $photo->move($this->dossierPhotosBrouillon(), $nom);
+        $this->imageImport->enregistrer($photo, $this->dossierPhotosBrouillon(), $nom);
 
         return $nom;
     }

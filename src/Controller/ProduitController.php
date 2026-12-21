@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Produit;
@@ -20,6 +21,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ProduitController extends AbstractController
 {
+    use ImageImportTrait;
+
     use RetourListeTrait;
 
     use SuppressionDesactiveTrait;
@@ -221,11 +224,11 @@ final class ProduitController extends AbstractController
         /** @var UploadedFile|null $fichier */
         $fichier = $form->get('photoFile')->getData();
         if ($fichier) {
-            $ext = $fichier->guessExtension() === 'png' ? 'png' : 'jpg';
+            $ext = $this->imageImport->aDeLaTransparence($fichier) ? 'png' : 'jpg';
             $nom = Produit::nomFichierPhoto((string) $produit->getCode(), $ext);
             $supprimer($ancienne);
             $supprimer($nom);
-            $fichier->move($dossier, $nom);
+            $this->imageImport->enregistrer($fichier, $dossier, $nom);
             $produit->setPhoto($nom);
 
             return;

@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Temperature;
 use App\Form\TemperatureType;
@@ -19,6 +20,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class TemperatureController extends AbstractController
 {
+    use ImageImportTrait;
+
     use RetourListeTrait;
 
     use SuppressionDesactiveTrait;
@@ -168,7 +171,7 @@ final class TemperatureController extends AbstractController
         if (is_file($dossier.'/'.$nom)) {
             unlink($dossier.'/'.$nom);
         }
-        $fichier->move($dossier, $nom);
+        $this->imageImport->enregistrer($fichier, $dossier, $nom);
         $element->setPicto($nom);
     }
 }

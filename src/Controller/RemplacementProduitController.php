@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Service\ImageImport;
 use App\Entity\Contenant;
 use App\Entity\MoyenDosage;
 use App\Entity\Produit;
@@ -132,8 +133,8 @@ final class RemplacementProduitController extends AbstractController
 
                 $photo = $request->files->get('photo');
                 if ($photo instanceof UploadedFile && $photo->isValid()) {
-                    if (!in_array($photo->getMimeType(), ['image/png', 'image/jpeg'], true)) {
-                        $erreurs[] = 'La photo doit être au format PNG ou JPG.';
+                    if (!in_array($photo->getMimeType(), ImageImport::TYPES_ACCEPTES, true)) {
+                        $erreurs[] = ImageImport::MESSAGE_TYPE;
                     } else {
                         $this->service->supprimerPhotoBrouillon($choix);
                         $choix['photo'] = $this->service->rangerPhotoBrouillon($r, $photo);

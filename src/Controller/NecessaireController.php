@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Necessaire;
@@ -20,6 +21,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class NecessaireController extends AbstractController
 {
+    use ImageImportTrait;
+
     use RetourListeTrait;
 
     use SuppressionDesactiveTrait;
@@ -296,7 +299,7 @@ final class NecessaireController extends AbstractController
             if (is_file($dossier . '/' . $nom)) {
                 unlink($dossier . '/' . $nom);
             }
-            $fichier->move($dossier, $nom);
+            $this->imageImport->enregistrer($fichier, $dossier, $nom);
             return;
         }
 
