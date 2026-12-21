@@ -7,6 +7,7 @@ use App\Entity\Magnet;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\Temperature;
 use Symfony\Component\Asset\Packages;
 
 /**
@@ -37,6 +38,9 @@ class MagnetDonnees
             'picto_temps_contact' => 'Picto du temps de contact',
             'photo' => 'Photo du produit',
             'couleur_produit' => 'Couleur du produit',
+        ],
+        Magnet::CIBLE_TEMPERATURE => [
+            'picto_temperature' => 'Picto de la température',
         ],
     ];
 
@@ -76,6 +80,10 @@ class MagnetDonnees
             'volume_produit' => 'Volume de produit',
             'moyen_dosage' => 'Moyen de dosage',
             'temps_contact' => 'Temps de contact',
+            'libre' => 'Texte libre',
+        ],
+        Magnet::CIBLE_TEMPERATURE => [
+            'nom' => 'Nom',
             'libre' => 'Texte libre',
         ],
     ];
@@ -144,7 +152,7 @@ class MagnetDonnees
      *
      * @return array{image?: string, couleur?: string}|null
      */
-    public function fond(?string $code, Produit|Necessaire|Client|MeoProduit $element): ?array
+    public function fond(?string $code, Produit|Necessaire|Client|MeoProduit|Temperature $element): ?array
     {
         if (!$code) {
             return null;
@@ -152,6 +160,11 @@ class MagnetDonnees
         if ($element instanceof Client) {
             return $code === 'logo' && $element->getPicto()
                 ? ['image' => $this->packages->getUrl('PictoClientsPNG/'.$element->getPicto())]
+                : null;
+        }
+        if ($element instanceof Temperature) {
+            return $code === 'picto_temperature'
+                ? ['image' => $this->packages->getUrl('PictoTemperaturePNG/'.($element->getPicto() ?: $element->getId().'.png'))]
                 : null;
         }
         if ($element instanceof MeoProduit) {
@@ -192,10 +205,13 @@ class MagnetDonnees
     }
 
     /** Texte d'un emplacement pour cet élément (chaîne vide si la donnée manque). */
-    public function texte(?string $code, Produit|Necessaire|Client|MeoProduit $element): string
+    public function texte(?string $code, Produit|Necessaire|Client|MeoProduit|Temperature $element): string
     {
         if (!$code) {
             return '';
+        }
+        if ($element instanceof Temperature) {
+            return $code === 'nom' ? (string) $element->getNom() : '';
         }
         if ($element instanceof MeoProduit) {
             $produit = $element->getProduit();
@@ -250,7 +266,7 @@ class MagnetDonnees
      *
      * @return array{magnet: Magnet, cases: list<array{largeur: float, fond: ?array, textes: array<string, array{texte: string, taille: ?int}>}>}
      */
-    public function rendu(Magnet $magnet, Produit|Necessaire|Client|MeoProduit $element): array
+    public function rendu(Magnet $magnet, Produit|Necessaire|Client|MeoProduit|Temperature $element): array
     {
         $cases = [];
         foreach ($magnet->getCases() as $case) {

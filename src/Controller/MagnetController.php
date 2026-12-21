@@ -7,6 +7,7 @@ use App\Entity\Magnet;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\Temperature;
 use App\Form\MagnetType;
 use App\Repository\MagnetRepository;
 use App\Service\MagnetDonnees;
@@ -99,13 +100,20 @@ final class MagnetController extends AbstractController
             $this->generateUrl('app_meo_produit_show', ['id' => $meo->getId()]));
     }
 
+    #[Route('/magnet/temperature/{id}', name: 'app_magnet_temperature', methods: ['GET'])]
+    public function temperature(Temperature $temperature, MagnetRepository $repository, MagnetDonnees $donnees): Response
+    {
+        return $this->imprimer($temperature, $repository, $donnees, 'Température « '.$temperature->getNom().' »',
+            $this->generateUrl('app_temperature_show', ['id' => $temperature->getId()]));
+    }
+
     /**
      * Page de choix et d'impression. Les magnets sont rangés par groupe :
      * l'élément lui-même, puis (pour un produit) chacune de ses MEO.
      *
      * @param MeoProduit[] $meos
      */
-    private function imprimer(Produit|Necessaire|Client|MeoProduit $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour, array $meos = []): Response
+    private function imprimer(Produit|Necessaire|Client|MeoProduit|Temperature $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour, array $meos = []): Response
     {
         $groupes = [['titre' => null, 'rendus' => array_map(fn (Magnet $m) => $donnees->rendu($m, $element), $repository->findPour($element))]];
         foreach ($meos as $meo) {
