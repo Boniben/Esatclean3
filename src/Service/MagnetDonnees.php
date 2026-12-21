@@ -31,7 +31,9 @@ class MagnetDonnees
         ],
         Magnet::CIBLE_MEO => [
             'picto_contenant' => 'Picto du contenant',
+            'picto_contenant_couleur' => 'Picto du contenant sur couleur du produit',
             'picto_moyen_dosage' => 'Picto du moyen de dosage',
+            'picto_moyen_dosage_couleur' => 'Picto du moyen de dosage sur couleur du produit',
             'picto_temps_contact' => 'Picto du temps de contact',
             'photo' => 'Photo du produit',
             'couleur_produit' => 'Couleur du produit',
@@ -158,6 +160,11 @@ class MagnetDonnees
                 'picto_moyen_dosage' => $element->getMoyenDosage() ? ['image' => $this->packages->getUrl('PictoMoyenDosagePNG/'.$element->getMoyenDosage()->getId().'.png')] : null,
                 'picto_temps_contact' => $element->getTempsContact() ? ['image' => $this->packages->getUrl('PictoTempContactPNG/'.$element->getTempsContact()->getId().'.png')] : null,
                 'photo', 'couleur_produit' => $element->getProduit() ? $this->fond($code, $element->getProduit()) : null,
+                // Picto posé sur la couleur du produit (comme la carte MEO produit).
+                'picto_contenant_couleur', 'picto_moyen_dosage_couleur' => $this->surCouleur(
+                    $this->fond(str_replace('_couleur', '', $code), $element),
+                    self::couleurProduit($element->getProduit())
+                ),
                 default => null,
             };
         }
@@ -174,6 +181,14 @@ class MagnetDonnees
             'picto_temps_contact' => $element->getTempsContact() ? ['image' => $this->packages->getUrl('PictoTempContactPNG/'.$element->getTempsContact()->getId().'.png')] : null,
             default => null,
         };
+    }
+
+    /** Ajoute une couleur de fond derrière une image (l'un ou l'autre peut manquer). */
+    private function surCouleur(?array $fond, ?string $couleur): ?array
+    {
+        $resultat = ($fond ?? []) + ($couleur ? ['couleur' => $couleur] : []);
+
+        return $resultat ?: null;
     }
 
     /** Texte d'un emplacement pour cet élément (chaîne vide si la donnée manque). */

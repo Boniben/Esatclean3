@@ -22,7 +22,7 @@
     .mg-cases .outils button { padding: 2px 8px; }
     .mg-apercu-zone { background: #f3f4f6; border-radius: 10px; padding: 16px; overflow-x: auto; margin-top: 16px; }
     .mg-mesure { font-size: .85rem; color: #374151; margin-top: 6px; }
-    .mg-exemple-img { position: absolute; inset: 8%; border: 2px dashed #9ca3af; border-radius: 6px; display: flex;
+    .mg-exemple-img { position: absolute; border: 2px dashed #9ca3af; border-radius: 6px; display: flex;
                       align-items: center; justify-content: center; color: #9ca3af; font: 600 11px Arial, sans-serif; }
     @media (max-width: 768px) { .mg-cases thead { display: none; } .mg-cases tr { display: block; border: 1px solid #ddd; margin-bottom: 8px; } .mg-cases td { display: block; } }
 </style>
@@ -96,7 +96,7 @@
         meo_produit: { code_meo: 'P.07.D2', code: 'P.07', nom: 'Détergent sols', code_nom: 'P.07 Détergent sols', contenant: 'sceau',
                        eau: '8 L', volume_produit: '20 mL', moyen_dosage: 'Doseur', temps_contact: '5 min' }
     };
-    var fondsExemple = { picto: 'picto', photo: 'photo', picto_temps_contact: 'picto', logo: 'logo', picto_contenant: 'contenant', picto_moyen_dosage: 'dosage', surface: '#86efac', couleur_produit: '#22c55e' };
+    var fondsExemple = { picto: 'picto', photo: 'photo', picto_temps_contact: 'picto', logo: 'logo', picto_contenant: 'contenant', picto_moyen_dosage: 'dosage', picto_contenant_couleur: 'contenant', picto_moyen_dosage_couleur: 'dosage', surface: '#86efac', couleur_produit: '#22c55e' };
 
     function cible() {
         var r = form.querySelector('input[name="magnet[pour]"]:checked');
@@ -146,8 +146,9 @@
             var fond = sels[0].value;
             if (fond) {
                 var f = fondsExemple[fond];
+                if (/_couleur$/.test(fond)) { kase.style.background = '#22c55e'; }
                 if (f && f.charAt(0) === '#') { kase.style.background = f; }
-                else { kase.classList.add('a-image'); var d = document.createElement('div'); d.className = 'mg-exemple-img'; d.textContent = f; kase.appendChild(d); }
+                else { kase.classList.add('a-image'); var d = document.createElement('div'); d.className = 'mg-fond-img mg-exemple-img'; d.textContent = f; kase.appendChild(d); }
             }
             ['haut', 'milieu', 'bas'].forEach(function (place, i) {
                 var zone = document.createElement('div');
