@@ -7,6 +7,7 @@ use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Necessaire;
 use App\Form\NecessaireType;
+use App\Repository\LexiqueAImprimerRepository;
 use App\Repository\NecessaireRepository;
 use App\Repository\TypeNecessaireRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -115,7 +116,7 @@ final class NecessaireController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_necessaire_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager, NecessaireRepository $necessaireRepository, TypeNecessaireRepository $typeRepository): Response
+    public function edit(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager, NecessaireRepository $necessaireRepository, TypeNecessaireRepository $typeRepository, LexiqueAImprimerRepository $lexique): Response
     {
         $ancienType = $necessaire->getTypeNecessaire()?->getId();
         $ancienCode = $necessaire->getCode();
@@ -126,6 +127,9 @@ final class NecessaireController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
             $this->enregistrerPicto($form->get('pictoFile')->getData(), $necessaire, $ancienPicto);
+            if ($form->get('pictoFile')->getData()) {
+                $lexique->signalerNouvelleImage($necessaire);
+            }
 
             // Retour à la liste du type du nécessaire (ex. Tache), pas à la liste des types.
             return $this->redirectToRoute('app_necessaire_index', ['type' => $necessaire->getTypeNecessaire()?->getId() ?? 'aucun'], Response::HTTP_SEE_OTHER);

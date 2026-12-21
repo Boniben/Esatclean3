@@ -1,0 +1,6 @@
+{# Picto d'un nécessaire ou photo d'un produit. Variables : e, produit (bool). #}
+{% if produit %}
+    {% if e.photo %}<img src="{{ asset('PhotoProduit/' ~ e.photo) }}" alt="">{% endif %}
+{% elseif e.pictoFichier %}
+    <img src="{{ asset('PictoNecessairePNG/' ~ e.pictoFichier) }}" alt="" onerror="this.remove()">
+{% endif %}

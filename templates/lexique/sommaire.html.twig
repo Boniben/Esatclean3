@@ -1,0 +1,93 @@
+{% extends 'base.html.twig' %}
+
+{% set titre = 'Sommaire des ' ~ pluriel|lower %}
+{% set produit = genre == 'produit' %}
+{% set conso = genre == 'consommable' %}
+{% set extras = produit or conso %}
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+{{ include('lexique/_feuille_style.html.twig') }}
+<style>
+.lx-colonnes { display:flex; gap:40px; align-items:flex-start; }
+.lx-col { flex:1; min-width:0; }
+.lx-tab { border:1.5px solid #000; border-bottom:none; }
+.lx-row { display:flex; align-items:stretch; height:42px; border-bottom:1.5px solid #000; font-size:14px; }
+.lx-tab.produit .lx-row { height:56px; }
+.lx-row > div { display:flex; align-items:center; padding:0 8px; overflow:hidden; }
+.lx-c-code { width:{{ genre == 'tache' ? 128 : 170 }}px; flex:none; border-right:1.5px solid #000; white-space:nowrap; }
+.lx-c-code b { margin:0 3px; }
+.lx-c-img { width:{{ produit ? 66 : 56 }}px; flex:none; justify-content:center; {{ conso ? 'border-right:1.5px solid #000;' }} padding:0 !important; }
+.lx-c-img img { max-width:{{ produit ? 50 : 34 }}px; max-height:{{ produit ? 50 : 34 }}px; object-fit:contain; }
+.lx-c-nom { flex:1; font-style:italic; line-height:1.2; }
+.lx-c-four { width:{{ produit ? 130 : 120 }}px; flex:none; border-left:1.5px solid #000; justify-content:center; font-weight:700; font-size:13px; text-align:center; }
+.lx-c-ref { width:{{ produit ? 110 : 130 }}px; flex:none; justify-content:center; font-weight:700; font-size:13px; {{ conso ? 'border-left:1.5px solid #000;' }} }
+.lx-row.entete { height:40px; font-weight:700; font-style:italic; text-decoration:underline; background:#f2f2f2; }
+.lx-row.entete > div { justify-content:center; text-align:center; font-style:italic; }
+.lx-row.bandeau { height:40px; font-weight:700; font-style:italic; font-size:16px; }
+.lx-row.bandeau .lx-b-titre { flex:1; justify-content:center; text-decoration:underline; text-transform:uppercase; }
+.lx-row.bandeau .lx-c-four, .lx-row.bandeau .lx-c-ref { font-weight:400; font-style:italic; text-decoration:underline; }
+.lx-vide { color:#888; }
+</style>
+
+{{ include('lexique/_barre.html.twig', {retour: path('app_lexique_menu', {famille: f.cle}), info: nb ~ ' élément' ~ (nb > 1 ? 's' : '') ~ ' actif' ~ (nb > 1 ? 's' : '') ~ ' · ' ~ pages|length ~ ' page' ~ (pages|length > 1 ? 's' : '')}) }}
+
+<div class="lx-wrap">
+{% for page in pages %}
+    <div class="lx-page">
+        {{ include('lexique/_entete_doc.html.twig', {titre: titre|upper, page: loop.index, nbPages: pages|length}) }}
+        <div class="lx-colonnes">
+        {% for colonne in page %}
+            <div class="lx-col">
+                <div class="lx-tab {{ produit ? 'produit' }}">
+                    {% if conso %}
+                        <div class="lx-row entete">
+                            <div class="lx-c-code" style="justify-content:center;">Encodage interne</div>
+                            <div class="lx-c-img">Image</div>
+                            <div class="lx-c-nom" style="justify-content:center;">Désignation</div>
+                            <div class="lx-c-four">Fournisseur</div>
+                            <div class="lx-c-ref">Réf. client</div>
+                        </div>
+                    {% endif %}
+                    {% for l in colonne %}
+                        {% if l.bandeau is defined %}
+                            {# Nouvelle partie dans la même colonne : on ferme le tableau et on en ouvre un autre. #}
+                            {% if l.ecart %}</div><div style="height:22px;"></div><div class="lx-tab {{ produit ? 'produit' }}">{% endif %}
+                            <div class="lx-row bandeau" style="background:{{ l.bandeau.couleur }};">
+                                <div class="lx-b-titre">{{ l.bandeau.titre }}{% if l.suite %} (suite){% endif %}</div>
+                                {% if produit %}
+                                    <div class="lx-c-four" style="background:rgba(255,255,255,.55);">Fournisseur :</div>
+                                    <div class="lx-c-ref" style="background:rgba(255,255,255,.55);">Réf. :</div>
+                                {% endif %}
+                            </div>
+                        {% elseif l.element %}
+                            {% set e = l.element %}
+                            <div class="lx-row">
+                                <div class="lx-c-code">{{ f.etiquette }} «<b>{{ e.code }}</b>» :</div>
+                                <div class="lx-c-img">{{ include('lexique/_image.html.twig', {e: e, produit: produit}) }}</div>
+                                <div class="lx-c-nom">{{ e.nom }}</div>
+                                {% if produit %}
+                                    <div class="lx-c-four">{{ e.fournisseurs|map(fr => fr.nom)|join(', ') }}</div>
+                                    <div class="lx-c-ref">{{ e.referenceClient }}</div>
+                                {% elseif conso %}
+                                    <div class="lx-c-four">{{ e.fournisseur ? e.fournisseur.nom }}</div>
+                                    <div class="lx-c-ref">{{ e.referenceClient ?: '—' }}</div>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <div class="lx-row"><div class="lx-c-nom lx-vide">Aucun élément actif.</div></div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+        {% if page|length < (genre == 'tache' ? 2 : 1) %}<div class="lx-col"></div>{% endif %}
+        </div>
+        <div class="lx-pied">
+            <span>Lexique · {{ f.libelle }}</span>
+            <span>Mis à jour le {{ 'now'|date('d/m/Y') }}</span>
+        </div>
+    </div>
+{% endfor %}
+</div>
+{% endblock %}

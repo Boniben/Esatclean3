@@ -11,6 +11,7 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -64,6 +65,11 @@ class NecessaireType extends AbstractType
 
                     return $qb;
                 },
+            ])
+            // Texte de la fiche du lexique (tous les types).
+            ->add('precisions', TextareaType::class, [
+                'required' => false,
+                'label' => 'Texte de la fiche du lexique',
             ])
             // Les actions qui utilisent ce nécessaire se choisissent depuis la fiche de l'action.
             ->add('pictoFile', FileType::class, [

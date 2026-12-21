@@ -41,6 +41,10 @@
             </tr>
             {% endif %}
             <tr>
+                <th>{{ necessaire.tache ? 'Définition ESAT de l\'objectif' : 'Précisions' }}</th>
+                <td>{{ necessaire.precisions ? necessaire.precisions|nl2br : '—' }}</td>
+            </tr>
+            <tr>
                 <th>Picto</th>
                 <td>
                     {% set fname = (necessaire.typeNecessaire and necessaire.typeNecessaire.nom|lower == 'consommable')

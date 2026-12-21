@@ -59,6 +59,10 @@ class Necessaire
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $dateDesactivation = null;
 
+    /** Texte de la fiche du lexique : « Définition ESAT de l'objectif » (tâche) ou « Précisions si nécessaire ». */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $precisions = null;
+
     public function __construct()
     {
         $this->actions = new ArrayCollection();
@@ -250,5 +254,17 @@ class Necessaire
     public function getLibelleUtilisations(): string
     {
         return "action(s)";
+    }
+
+    public function getPrecisions(): ?string
+    {
+        return $this->precisions;
+    }
+
+    public function setPrecisions(?string $precisions): static
+    {
+        $this->precisions = $precisions !== null && trim($precisions) !== '' ? trim($precisions) : null;
+
+        return $this;
     }
 }

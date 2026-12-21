@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Lexique — {{ f.libelle }}{% endblock %}
+
+{% set imprime = is_granted('ROLE_MONITEUR') %}
+{% block body %}
+{{ include('lexique/_style.html.twig') }}
+<style>
+.lx-tuiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:18px; margin-top:18px; }
+.lx-tuile { display:flex; flex-direction:column; gap:10px; padding:22px; border-radius:14px; background:#fff; border:2px solid #bdd3f0; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+.lx-tuile.rouge { border-color:#f1a7b0; border-left:6px solid #dc2626; }
+.lx-tuile a.lx-gros { display:flex; align-items:center; justify-content:center; gap:10px; padding:22px 12px; border-radius:12px; font-size:1.35rem; font-weight:700; text-decoration:none; color:#1e3a5f; background:#f0f6ff; border:1px solid #bdd3f0; }
+.lx-tuile a.lx-gros:hover { background:#2563ab; color:#fff; }
+.lx-etat { display:flex; align-items:center; gap:6px; font-size:.92rem; }
+.lx-tuile form { margin:0; }
+.lx-aide { font-size:.85rem; color:#555; margin:0; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1>📚 Lexique — {{ f.icone }} {{ f.libelle }}</h1>
+        <p class="text-muted text-sm">{{ nbActifs }} élément{{ nbActifs > 1 ? 's' }} actif{{ nbActifs > 1 ? 's' }}. {{ imprime ? 'Choisis le document à imprimer pour le classeur.' : 'Choisis le document à consulter.' }}</p>
+    </div>
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
+    {% else %}
+        <a href="{{ path('app_lexique_index') }}" class="btn btn-secondary">← Lexique</a>
+    {% endif %}
+</div>
+
+<div class="lx-tuiles">
+    {# Sommaire #}
+    <div class="lx-tuile {{ imprime and sommaire ? 'rouge' }}">
+        <a href="{{ path('app_lexique_sommaire', {famille: f.cle}) }}" class="lx-gros">📑 Sommaire</a>
+        <p class="lx-aide">Éléments actifs seulement.</p>
+        {% if imprime %}{{ _self.etat(sommaire, 'sommaire', f) }}{% endif %}
+    </div>
+
+    {# Fiches #}
+    <div class="lx-tuile {{ imprime and nbFichesAImprimer ? 'rouge' }}">
+        <a href="{{ path('app_lexique_fiches', {famille: f.cle}) }}" class="lx-gros">📄 Fiche</a>
+        <p class="lx-aide">Une fiche descriptive par élément actif{{ imprime ? ', à cocher pour en imprimer plusieurs' }}.</p>
+        {% if imprime %}
+        <div class="lx-etat">
+            {{ include('lexique/_voyant.html.twig', {rouge: nbFichesAImprimer > 0}) }}
+            {% if nbFichesAImprimer %}
+                <strong style="color:#b91c1c;">{{ nbFichesAImprimer }} fiche{{ nbFichesAImprimer > 1 ? 's' }} à imprimer</strong>
+            {% else %}
+                Toutes les fiches sont à jour
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    {# Historique des codes #}
+    <div class="lx-tuile {{ imprime and historique ? 'rouge' }}">
+        <a href="{{ path('app_lexique_historique', {famille: f.cle}) }}" class="lx-gros">🗂️ Historique des codes</a>
+        <p class="lx-aide">Actifs et désactivés.</p>
+        {% if imprime %}{{ _self.etat(historique, 'historique', f) }}{% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% macro etat(ligne, document, f) %}
+    <div class="lx-etat">
+        {{ include('lexique/_voyant.html.twig', {rouge: ligne is not null}) }}
+        {% if ligne %}
+            <strong style="color:#b91c1c;">À imprimer</strong>
+            <span class="text-muted text-sm">({{ ligne.libelleMotif|lower }} le {{ ligne.dateSignalement|date('d/m/Y') }})</span>
+        {% else %}
+            À jour
+        {% endif %}
+    </div>
+    {% if ligne %}
+        <form method="post" action="{{ path('app_lexique_imprime', {famille: f.cle}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('lexique_imprime') }}">
+            <input type="hidden" name="document" value="{{ document }}">
+            <button class="btn btn-sm btn-success">✔ C'est imprimé</button>
+        </form>
+    {% endif %}
+{% endmacro %}
