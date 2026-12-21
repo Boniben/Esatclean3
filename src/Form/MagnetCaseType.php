@@ -30,7 +30,7 @@ class MagnetCaseType extends AbstractType
                 'required' => false,
                 'placeholder' => 'Aucun',
                 'choices' => MagnetDonnees::choixFonds(),
-                'choice_attr' => fn ($code) => ['data-cibles' => MagnetDonnees::ciblesDe(MagnetDonnees::FONDS, (string) $code)],
+                'choice_attr' => fn ($code) => ['data-cibles' => MagnetDonnees::ciblesDe(MagnetDonnees::FONDS, (string) $code), 'data-libelles' => MagnetDonnees::libellesDe(MagnetDonnees::FONDS, (string) $code)],
                 'attr' => ['class' => 'mg-donnee'],
             ]);
 
@@ -41,7 +41,11 @@ class MagnetCaseType extends AbstractType
                     'required' => false,
                     'placeholder' => 'Aucun',
                     'choices' => MagnetDonnees::choixTextes(),
-                    'choice_attr' => fn ($code) => ['data-cibles' => MagnetDonnees::ciblesDe(MagnetDonnees::TEXTES, (string) $code)],
+                    'choice_attr' => fn ($code) => [
+                        'data-cibles' => MagnetDonnees::ciblesDe(MagnetDonnees::TEXTES, (string) $code),
+                        'data-libelles' => MagnetDonnees::libellesDe(MagnetDonnees::TEXTES, (string) $code),
+                        'data-consommable' => in_array($code, MagnetDonnees::TEXTES_CONSOMMABLE, true) ? '1' : null,
+                    ],
                     'attr' => ['class' => 'mg-donnee'],
                 ])
                 ->add('taille'.$place, IntegerType::class, [

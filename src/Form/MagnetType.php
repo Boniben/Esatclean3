@@ -28,8 +28,12 @@ class MagnetType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $choix = [];
+        $typesConsommable = [];
         foreach ($this->em->getRepository(TypeNecessaire::class)->findBy([], ['id' => 'ASC']) as $type) {
             $choix[(string) $type->getNom()] = Magnet::CIBLE_NECESSAIRE.':'.$type->getId();
+            if (in_array(mb_strtolower((string) $type->getNom()), ['consommable', 'consommables'], true)) {
+                $typesConsommable[] = Magnet::CIBLE_NECESSAIRE.':'.$type->getId();
+            }
         }
         $choix['Tous les nécessaires'] = Magnet::CIBLE_NECESSAIRE;
         $choix['Produits'] = Magnet::CIBLE_PRODUIT;
@@ -50,6 +54,8 @@ class MagnetType extends AbstractType
                 'mapped' => false,
                 'expanded' => true,
                 'choices' => $choix,
+                // Les textes « Référence client » et « Fournisseur » ne s'affichent que pour les consommables.
+                'choice_attr' => fn ($valeur) => in_array($valeur, $typesConsommable, true) ? ['data-consommable' => '1'] : [],
             ])
             ->add('cases', CollectionType::class, [
                 'entry_type' => MagnetCaseType::class,
