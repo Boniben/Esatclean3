@@ -9,6 +9,7 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -43,6 +44,11 @@ class MagnetCaseType extends AbstractType
                     'choices' => MagnetDonnees::choixTextes(),
                     'choice_attr' => fn ($code) => ['data-cibles' => MagnetDonnees::ciblesDe(MagnetDonnees::TEXTES, (string) $code)],
                     'attr' => ['class' => 'mg-donnee'],
+                ])
+                ->add('libre'.$place, TextType::class, [
+                    'label' => 'Texte libre',
+                    'required' => false,
+                    'attr' => ['maxlength' => 100, 'placeholder' => 'Ton texte…', 'class' => 'mg-libre'],
                 ])
                 ->add('taille'.$place, IntegerType::class, [
                     'label' => 'Taille (pt)',

@@ -13,6 +13,7 @@
         .mg-ligne-info input[type=checkbox] { width: 20px; height: 20px; }
         .mg-ligne-info input[type=number] { width: 70px; }
         .mg-apercu { overflow-x: auto; max-width: 100%; }
+        .mg-apercu .mg-texte--libre[contenteditable] { outline: 1px dashed #6366f1; outline-offset: 1px; cursor: text; min-width: 1cm; min-height: .4cm; display: inline-block; }
         #mg-planche { display: none; }
         @media print {
             @page { size: A4 portrait; margin: 8mm; }
@@ -29,7 +30,7 @@
         <div class="page-header">
             <div>
                 <h1>🧲 Magnets – {{ titre }}</h1>
-                <p class="text-muted text-sm" style="margin:0;">Coche les magnets à imprimer et choisis le nombre d'exemplaires. Aperçu à taille réelle.</p>
+                <p class="text-muted text-sm" style="margin:0;">Coche les magnets à imprimer et choisis le nombre d'exemplaires. Aperçu à taille réelle. Les textes libres (pointillés bleus) se modifient en cliquant dessus.</p>
             </div>
             <div class="btn-group">
                 {% if is_granted('ROLE_ADMIN') %}
@@ -54,7 +55,7 @@
                             <span class="text-muted text-sm">{{ rendu.magnet.hauteur|number_format(2, ',', '')|trim('0', 'right')|trim(',', 'right') }} cm × {{ rendu.magnet.largeurTotale|number_format(2, ',', '')|trim('0', 'right')|trim(',', 'right') }} cm</span>
                             <span class="text-sm">Exemplaires : <input type="number" min="1" max="50" value="1" data-quantite></span>
                         </div>
-                        <div class="mg-apercu">{{ include('magnet/_rendu.html.twig', {'rendu': rendu}) }}</div>
+                        <div class="mg-apercu">{{ include('magnet/_rendu.html.twig', {'rendu': rendu, 'editable': true}) }}</div>
                     </div>
                 {% endfor %}
             </div>
@@ -70,6 +71,10 @@
     <script>
         (function () {
             ajusterMagnets();
+            // Texte libre modifiable avant impression : on réajuste la taille à chaque frappe.
+            document.querySelectorAll('.mg-texte--libre[contenteditable]').forEach(function (t) {
+                t.addEventListener('input', function () { ajusterMagnets(t.closest('.mg')); });
+            });
             document.querySelectorAll('[data-magnet]').forEach(function (ligne) {
                 var coche = ligne.querySelector('[data-coche]');
                 coche.addEventListener('change', function () { ligne.classList.toggle('decoche', !coche.checked); });

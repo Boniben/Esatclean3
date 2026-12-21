@@ -10,8 +10,8 @@
             {% endif %}
             {% for place, t in c.textes %}
                 <div class="mg-zone mg-zone--{{ place }}">
-                    {%- if t.texte is not same as('') -%}
-                        <span class="mg-texte"{% if t.taille %} data-taille="{{ t.taille }}"{% endif %}>{{ t.texte }}</span>
+                    {%- if t.texte is not same as('') or t.libre -%}
+                        <span class="mg-texte{{ t.libre ? ' mg-texte--libre' }}"{% if t.taille %} data-taille="{{ t.taille }}"{% endif %}{% if t.libre and editable|default(false) %} contenteditable="true" title="Texte libre : clique pour le modifier avant d'imprimer"{% endif %}>{{ t.texte }}</span>
                     {%- endif -%}
                 </div>
             {% endfor %}

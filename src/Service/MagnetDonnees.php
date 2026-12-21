@@ -36,6 +36,7 @@ class MagnetDonnees
             'nom' => 'Nom',
             'code_nom' => 'Code + nom',
             'type' => 'Type de nécessaire',
+            'libre' => 'Texte libre',
         ],
         Magnet::CIBLE_PRODUIT => [
             'code' => 'Code',
@@ -47,10 +48,12 @@ class MagnetDonnees
             'surface' => "Surface d'application",
             'fournisseurs' => 'Fournisseurs',
             'reference_client' => 'Référence client',
+            'libre' => 'Texte libre',
         ],
         Magnet::CIBLE_CLIENT => [
             'nom' => 'Nom',
             'sites' => 'Sites du client',
+            'libre' => 'Texte libre',
         ],
     ];
 
@@ -168,7 +171,8 @@ class MagnetDonnees
         foreach ($magnet->getCases() as $case) {
             $textes = [];
             foreach ($case->getTextes() as $place => $t) {
-                $textes[$place] = ['texte' => $this->texte($t['donnee'], $element), 'taille' => $t['taille']];
+                $texte = $t['donnee'] === 'libre' ? (string) $t['libre'] : $this->texte($t['donnee'], $element);
+                $textes[$place] = ['texte' => $texte, 'taille' => $t['taille'], 'libre' => $t['donnee'] === 'libre'];
             }
             $cases[] = [
                 'largeur' => (float) $case->getLargeur(),

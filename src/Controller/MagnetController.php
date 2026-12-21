@@ -142,6 +142,16 @@ final class MagnetController extends AbstractController
             if ($case->getTexteBas() && !isset($textes[$case->getTexteBas()])) {
                 $case->setTexteBas(null);
             }
+            // Le texte libre n'est gardé que si l'emplacement l'affiche.
+            if ($case->getTexteHaut() !== 'libre') {
+                $case->setLibreHaut(null);
+            }
+            if ($case->getTexteMilieu() !== 'libre') {
+                $case->setLibreMilieu(null);
+            }
+            if ($case->getTexteBas() !== 'libre') {
+                $case->setLibreBas(null);
+            }
         }
     }
 }

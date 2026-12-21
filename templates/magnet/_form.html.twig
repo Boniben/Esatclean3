@@ -17,6 +17,7 @@
     .mg-cases select, .mg-cases input { width: 100%; min-width: 110px; }
     .mg-cases .mg-largeur { max-width: 100px; min-width: 80px; }
     .mg-cases .mg-taille { max-width: 90px; min-width: 70px; margin-top: 4px; }
+    .mg-cases .mg-libre { margin-top: 4px; }
     .mg-cases .num { font-weight: 700; color: #6b7280; width: 28px; }
     .mg-cases .outils { white-space: nowrap; width: 1%; }
     .mg-cases .outils button { padding: 2px 8px; }
@@ -73,9 +74,9 @@
         <td class="num"></td>
         <td>{{ form_widget(c.position) }}{{ form_widget(c.largeur) }}{{ form_errors(c.largeur) }}</td>
         <td>{{ form_widget(c.fond) }}</td>
-        <td>{{ form_widget(c.texteHaut) }}{{ form_widget(c.tailleHaut) }}</td>
-        <td>{{ form_widget(c.texteMilieu) }}{{ form_widget(c.tailleMilieu) }}</td>
-        <td>{{ form_widget(c.texteBas) }}{{ form_widget(c.tailleBas) }}</td>
+        <td>{{ form_widget(c.texteHaut) }}{{ form_widget(c.libreHaut) }}{{ form_widget(c.tailleHaut) }}</td>
+        <td>{{ form_widget(c.texteMilieu) }}{{ form_widget(c.libreMilieu) }}{{ form_widget(c.tailleMilieu) }}</td>
+        <td>{{ form_widget(c.texteBas) }}{{ form_widget(c.libreBas) }}{{ form_widget(c.tailleBas) }}</td>
         <td class="outils">
             <button type="button" class="btn btn-outline" data-action="gauche" title="Déplacer à gauche">◀</button>
             <button type="button" class="btn btn-outline" data-action="droite" title="Déplacer à droite">▶</button>
@@ -116,6 +117,15 @@
         });
     }
 
+    /** Le champ « texte libre » ne s'affiche que si l'emplacement est sur « Texte libre ». */
+    function afficherLibres() {
+        corps.querySelectorAll('tr.mg-ligne-case').forEach(function (tr) {
+            var sels = tr.querySelectorAll('select');
+            var libres = tr.querySelectorAll('.mg-libre');
+            [1, 2, 3].forEach(function (i) { libres[i - 1].style.display = sels[i].value === 'libre' ? '' : 'none'; });
+        });
+    }
+
     function numeroter() {
         corps.querySelectorAll('tr.mg-ligne-case').forEach(function (tr, i) {
             tr.querySelector('.num').textContent = i + 1;
@@ -127,6 +137,7 @@
 
     function apercu() {
         numeroter();
+        afficherLibres();
         var c = cible();
         var hauteur = parseFloat(String(document.getElementById('magnet_hauteur').value).replace(',', '.')) || 0;
         var mg = document.createElement('div');
@@ -136,6 +147,7 @@
         corps.querySelectorAll('tr.mg-ligne-case').forEach(function (tr) {
             var sels = tr.querySelectorAll('select');
             var tailles = tr.querySelectorAll('.mg-taille');
+            var libres = tr.querySelectorAll('.mg-libre');
             var largeur = parseFloat(String(tr.querySelector('.mg-largeur').value).replace(',', '.')) || 0;
             total += largeur;
             var kase = document.createElement('div');
@@ -154,7 +166,7 @@
                 if (code) {
                     var s = document.createElement('span');
                     s.className = 'mg-texte';
-                    s.textContent = (exemples[c] || {})[code] || code;
+                    s.textContent = code === 'libre' ? (libres[i].value || 'Texte libre') : ((exemples[c] || {})[code] || code);
                     if (tailles[i].value) { s.dataset.taille = tailles[i].value; }
                     zone.appendChild(s);
                 }
