@@ -139,6 +139,15 @@
     .icon-admin {
         background: linear-gradient(135deg, #f3d6d6, #e8b8b8);
     }
+    .icon-magnets {
+        background: linear-gradient(135deg, #ede9fe, #c4b5fd);
+    }
+    .accueil-card--large { grid-column: 1 / -1; }
+    .accueil-card__pastille {
+        display: inline-block; min-width: 20px; padding: 0 7px; margin-left: 6px;
+        border-radius: 999px; background: #dc2626; color: #fff;
+        font-size: .8rem; line-height: 20px; text-align: center; vertical-align: middle;
+    }
 
     .accueil-card__title {
         font-family: var(--font-heading);
@@ -516,6 +525,19 @@
                 <div class="accueil-card__icon icon-admin">🔐</div>
                 <div class="accueil-card__title">Connexion</div>
                 <p class="accueil-card__desc">Pour les créateurs de fiches et l'administrateur : créer et modifier les fiches.</p>
+                <div class="accueil-card__arrow">→</div>
+            </a>
+        {% endif %}
+
+        {% if is_granted('ROLE_MONITEUR') %}
+            {# Carte — Imprimer des magnets (créateurs de fiches : impression seulement, pas les modèles) #}
+            {% set nb_magnets = nb_nouveaux_magnets() %}
+            <a href="{{ path('app_magnet_reimprimer', nb_magnets ? {onglet: 'nouveaux'} : {}) }}" class="accueil-card accueil-card--large">
+                <div class="accueil-card__icon icon-magnets">🧲</div>
+                <div class="accueil-card__title">Imprimer des magnets{% if nb_magnets %}<span class="accueil-card__pastille" title="Nouveaux magnets à imprimer">{{ nb_magnets }}</span>{% endif %}</div>
+                <p class="accueil-card__desc">
+                    Réimprimer les magnets des produits, MEO, nécessaires, clients et températures{% if nb_magnets %}, dont {{ nb_magnets }} nouveau{{ nb_magnets > 1 ? 'x' }} à imprimer{% endif %}.
+                </p>
                 <div class="accueil-card__arrow">→</div>
             </a>
         {% endif %}
