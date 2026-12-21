@@ -2,9 +2,13 @@
 <div class="lx-barre">
     <a href="{{ retour }}" class="btn btn-secondary">← Lexique {{ f.libelle }}</a>
     <span class="text-muted text-sm">{{ info }}</span>
-    <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+    {% if is_granted('ROLE_MONITEUR') %}
+        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+    {% else %}
+        <span></span>
+    {% endif %}
 </div>
-{% if alerte %}
+{% if alerte and is_granted('ROLE_MONITEUR') %}
 <div class="lx-alerte">
     🔴 <strong>{{ titre }} à imprimer</strong> ({{ alerte.libelleMotif|lower }} le {{ alerte.dateSignalement|date('d/m/Y à H:i') }}).
     Une fois imprimé, éteins le voyant avec « ✔ C'est imprimé » sur la page du lexique {{ f.libelle }}.

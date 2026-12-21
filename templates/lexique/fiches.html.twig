@@ -2,6 +2,7 @@
 
 {% block title %}Fiches — {{ f.libelle }}{% endblock %}
 
+{% set imprime = is_granted('ROLE_MONITEUR') %}
 {% block body %}
 {{ include('lexique/_style.html.twig') }}
 <style>
@@ -16,7 +17,7 @@
 <div class="page-header">
     <div>
         <h1>📄 Fiches — {{ f.icone }} {{ f.libelle }}</h1>
-        <p class="text-muted text-sm">Coche les fiches à imprimer. Un voyant rouge signale une fiche créée ou modifiée depuis sa dernière impression.</p>
+        <p class="text-muted text-sm">{{ imprime ? 'Coche les fiches à imprimer. Un voyant rouge signale une fiche créée ou modifiée depuis sa dernière impression.' : 'Clique sur « Voir la fiche » pour consulter un élément.' }}</p>
     </div>
     <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="btn btn-secondary">← Lexique {{ f.libelle }}</a>
 </div>
@@ -26,36 +27,44 @@
 {% else %}
 <form method="get" action="{{ path('app_lexique_fiches_imprimer', {famille: f.cle}) }}" id="lx-form">
     <div class="lx-barre-fiches">
+        {% if imprime %}
         <label><input type="checkbox" id="lx-tout"> Tout cocher</label>
-        {% if aImprimer|length %}
+        {% endif %}
+        {% if imprime and aImprimer|length %}
             <button type="button" class="btn btn-sm" id="lx-rouges" style="background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0; font-weight:600;">🔴 Cocher les fiches à imprimer ({{ aImprimer|length }})</button>
         {% endif %}
         <input type="search" id="lx-filtre" placeholder="🔍 Filtrer par nom ou code…" style="flex:1; min-width:200px; max-width:360px; padding:8px 12px; border-radius:8px; border:1.5px solid #bdd3f0;">
+        {% if imprime %}
         <button type="submit" class="btn btn-success" id="lx-imprimer" disabled>🖨️ Imprimer la sélection</button>
         <button type="button" class="btn btn-secondary" id="lx-marquer" disabled title="Éteint le voyant rouge des fiches cochées">✔ Marquer comme imprimées</button>
+        {% endif %}
     </div>
 
     <div class="lx-liste">
     <table class="table lx-table" id="lx-liste">
         <thead>
             <tr>
+                {% if imprime %}
                 <th style="width:44px;"></th>
                 <th style="width:40px;"></th>
+                {% endif %}
                 <th>Code</th>
                 <th>Nom</th>
-                <th>À imprimer</th>
+                {% if imprime %}<th>À imprimer</th>{% endif %}
                 <th style="width:150px;"></th>
             </tr>
         </thead>
         <tbody>
         {% for e in elements %}
-            {% set ligne = aImprimer[e.id] ?? null %}
+            {% set ligne = imprime ? (aImprimer[e.id] ?? null) : null %}
             <tr class="lx-ligne-fiche {{ ligne ? 'rouge' }}" data-texte="{{ (e.code ~ ' ' ~ e.nom)|lower }}" data-rouge="{{ ligne ? 1 : 0 }}">
+                {% if imprime %}
                 <td><input type="checkbox" name="ids[]" value="{{ e.id }}" data-coche></td>
                 <td>{{ include('lexique/_voyant.html.twig', {rouge: ligne is not null}) }}</td>
+                {% endif %}
                 <td><strong>{{ e.code ?: '—' }}</strong></td>
                 <td>{{ e.nom }}</td>
-                <td>{% if ligne %}<span class="lx-motif">{{ ligne.libelleMotif }}</span> <span class="text-muted text-sm">{{ ligne.dateSignalement|date('d/m/Y') }}</span>{% else %}<span class="text-muted text-sm">À jour</span>{% endif %}</td>
+                {% if imprime %}<td>{% if ligne %}<span class="lx-motif">{{ ligne.libelleMotif }}</span> <span class="text-muted text-sm">{{ ligne.dateSignalement|date('d/m/Y') }}</span>{% else %}<span class="text-muted text-sm">À jour</span>{% endif %}</td>{% endif %}
                 <td><a href="{{ path('app_lexique_fiches_imprimer', {famille: f.cle, 'ids[]': e.id}) }}" class="btn btn-sm" style="background:#eef4fb; color:#1e3a5f; border:1px solid #bdd3f0; font-weight:600;">👁️ Voir la fiche</a></td>
             </tr>
         {% endfor %}
@@ -78,6 +87,14 @@
     var filtre = document.getElementById('lx-filtre');
     var imprimer = document.getElementById('lx-imprimer');
     var marquer = document.getElementById('lx-marquer');
+    if (!imprimer) {
+        // Consultation seule : uniquement le filtre.
+        filtre.addEventListener('input', function () {
+            var q = norm(filtre.value.trim());
+            lignes.forEach(function (tr) { tr.style.display = norm(tr.dataset.texte).indexOf(q) === -1 ? 'none' : ''; });
+        });
+        return;
+    }
     var coche = function (tr) { return tr.querySelector('[data-coche]'); };
     var visibles = function () { return lignes.filter(function (tr) { return tr.style.display !== 'none'; }); };
     var cochees = function () { return visibles().filter(function (tr) { return coche(tr).checked; }); };

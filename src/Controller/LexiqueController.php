@@ -13,10 +13,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Lexique (classeur papier des données) : menu par famille, sommaire, historique des codes
- * et fiches descriptives. Mises en page provisoires, à remplacer par les trames de Benjamin.
+ * et fiches descriptives.
+ * Consultation ouverte à tous, visiteur compris, sans impression ; impression, voyants et
+ * « C'est imprimé » pour les moniteurs et l'administrateur (demande de Benjamin, 21/12).
  */
-#[IsGranted('ROLE_ADMIN')]
-#[Route('/admin/lexique/{famille}', requirements: ['famille' => 'produit|\d+'])]
+#[Route('/lexique')]
 final class LexiqueController extends AbstractController
 {
     /** Lignes par colonne d'une feuille de l'historique des codes. */
@@ -28,7 +29,14 @@ final class LexiqueController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'app_lexique_menu', methods: ['GET'])]
+    /** Choix de la famille (accès des non-administrateurs, depuis l'accueil). */
+    #[Route('', name: 'app_lexique_index', methods: ['GET'])]
+    public function index(): Response
+    {
+        return $this->render('lexique/index.html.twig', ['familles' => $this->lexique->familles()]);
+    }
+
+    #[Route('/{famille}', name: 'app_lexique_menu', requirements: ['famille' => 'produit|\d+'], methods: ['GET'])]
     public function menu(string $famille): Response
     {
         $f = $this->familleOu404($famille);
@@ -43,19 +51,19 @@ final class LexiqueController extends AbstractController
         ]);
     }
 
-    #[Route('/sommaire', name: 'app_lexique_sommaire', methods: ['GET'])]
+    #[Route('/{famille}/sommaire', name: 'app_lexique_sommaire', requirements: ['famille' => 'produit|\d+'], methods: ['GET'])]
     public function sommaire(string $famille): Response
     {
         return $this->liste($famille, LexiqueAImprimer::SOMMAIRE);
     }
 
-    #[Route('/historique', name: 'app_lexique_historique', methods: ['GET'])]
+    #[Route('/{famille}/historique', name: 'app_lexique_historique', requirements: ['famille' => 'produit|\d+'], methods: ['GET'])]
     public function historique(string $famille): Response
     {
         return $this->liste($famille, LexiqueAImprimer::HISTORIQUE);
     }
 
-    #[Route('/fiches', name: 'app_lexique_fiches', methods: ['GET'])]
+    #[Route('/{famille}/fiches', name: 'app_lexique_fiches', requirements: ['famille' => 'produit|\d+'], methods: ['GET'])]
     public function fiches(string $famille): Response
     {
         return $this->render('lexique/fiches.html.twig', [
@@ -65,7 +73,7 @@ final class LexiqueController extends AbstractController
         ]);
     }
 
-    #[Route('/fiches/imprimer', name: 'app_lexique_fiches_imprimer', methods: ['GET'])]
+    #[Route('/{famille}/fiches/voir', name: 'app_lexique_fiches_imprimer', requirements: ['famille' => 'produit|\d+'], methods: ['GET'])]
     public function imprimerFiches(string $famille, Request $request): Response
     {
         $f = $this->familleOu404($famille);
@@ -80,7 +88,8 @@ final class LexiqueController extends AbstractController
     }
 
     /** « C'est imprimé » : éteint le voyant d'un sommaire, d'un historique ou de fiches. */
-    #[Route('/imprime', name: 'app_lexique_imprime', methods: ['POST'])]
+    #[IsGranted('ROLE_MONITEUR')]
+    #[Route('/{famille}/imprime', name: 'app_lexique_imprime', requirements: ['famille' => 'produit|\d+'], methods: ['POST'])]
     public function imprime(string $famille, Request $request): Response
     {
         $this->familleOu404($famille);

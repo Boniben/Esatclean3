@@ -18,5 +18,10 @@
     .lx-page { border:none !important; box-shadow:none !important; margin:0 auto !important; height:1380px !important; page-break-after:always; break-after:page; }
     .lx-page:last-child { page-break-after:auto; break-after:auto; }
     *, *::before, *::after { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    {% if not is_granted('ROLE_MONITEUR') %}
+    /* Visiteur : consultation seulement, l'impression est réservée aux moniteurs et à l'admin. */
+    .lx-wrap { display:none !important; }
+    body::after { content:"Impression du lexique réservée aux moniteurs."; display:block; padding:40px; font-size:20px; }
+    {% endif %}
 }
 </style>

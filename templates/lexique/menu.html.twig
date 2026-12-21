@@ -2,6 +2,7 @@
 
 {% block title %}Lexique — {{ f.libelle }}{% endblock %}
 
+{% set imprime = is_granted('ROLE_MONITEUR') %}
 {% block body %}
 {{ include('lexique/_style.html.twig') }}
 <style>
@@ -18,23 +19,28 @@
 <div class="page-header">
     <div>
         <h1>📚 Lexique — {{ f.icone }} {{ f.libelle }}</h1>
-        <p class="text-muted text-sm">{{ nbActifs }} élément{{ nbActifs > 1 ? 's' }} actif{{ nbActifs > 1 ? 's' }}. Choisis le document à imprimer pour le classeur.</p>
+        <p class="text-muted text-sm">{{ nbActifs }} élément{{ nbActifs > 1 ? 's' }} actif{{ nbActifs > 1 ? 's' }}. {{ imprime ? 'Choisis le document à imprimer pour le classeur.' : 'Choisis le document à consulter.' }}</p>
     </div>
-    <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
+    {% else %}
+        <a href="{{ path('app_lexique_index') }}" class="btn btn-secondary">← Lexique</a>
+    {% endif %}
 </div>
 
 <div class="lx-tuiles">
     {# Sommaire #}
-    <div class="lx-tuile {{ sommaire ? 'rouge' }}">
+    <div class="lx-tuile {{ imprime and sommaire ? 'rouge' }}">
         <a href="{{ path('app_lexique_sommaire', {famille: f.cle}) }}" class="lx-gros">📑 Sommaire</a>
         <p class="lx-aide">Éléments actifs seulement.</p>
-        {{ _self.etat(sommaire, 'sommaire', f) }}
+        {% if imprime %}{{ _self.etat(sommaire, 'sommaire', f) }}{% endif %}
     </div>
 
     {# Fiches #}
-    <div class="lx-tuile {{ nbFichesAImprimer ? 'rouge' }}">
+    <div class="lx-tuile {{ imprime and nbFichesAImprimer ? 'rouge' }}">
         <a href="{{ path('app_lexique_fiches', {famille: f.cle}) }}" class="lx-gros">📄 Fiche</a>
-        <p class="lx-aide">Une fiche descriptive par élément actif, à cocher pour en imprimer plusieurs.</p>
+        <p class="lx-aide">Une fiche descriptive par élément actif{{ imprime ? ', à cocher pour en imprimer plusieurs' }}.</p>
+        {% if imprime %}
         <div class="lx-etat">
             {{ include('lexique/_voyant.html.twig', {rouge: nbFichesAImprimer > 0}) }}
             {% if nbFichesAImprimer %}
@@ -43,13 +49,14 @@
                 Toutes les fiches sont à jour
             {% endif %}
         </div>
+        {% endif %}
     </div>
 
     {# Historique des codes #}
-    <div class="lx-tuile {{ historique ? 'rouge' }}">
+    <div class="lx-tuile {{ imprime and historique ? 'rouge' }}">
         <a href="{{ path('app_lexique_historique', {famille: f.cle}) }}" class="lx-gros">🗂️ Historique des codes</a>
         <p class="lx-aide">Actifs et désactivés.</p>
-        {{ _self.etat(historique, 'historique', f) }}
+        {% if imprime %}{{ _self.etat(historique, 'historique', f) }}{% endif %}
     </div>
 </div>
 {% endblock %}
