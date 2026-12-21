@@ -102,42 +102,6 @@
 				color: rgba(255, 255, 255, 0.85);
 			}
 
-			.header-search {
-				display: flex;
-				align-items: center;
-				gap: 0.5rem;
-				flex: 0 1 360px;
-			}
-			.header-search input {
-				flex: 1;
-				height: 36px;
-				padding: 0 0.75rem;
-				border: 1px solid rgba(255, 255, 255, 0.15);
-				border-radius: var(--radius-md);
-				background: rgba(255, 255, 255, 0.1);
-				font: inherit;
-				font-size: 0.85rem;
-				color: #fff;
-				transition: all var(--transition);
-			}
-			.header-search input::placeholder {
-				color: rgba(255, 255, 255, 0.45);
-			}
-			.header-search input:focus {
-				outline: none;
-				background: rgba(255, 255, 255, 0.18);
-				border-color: rgba(255, 255, 255, 0.3);
-			}
-			.header-search .btn {
-				background: rgba(255, 255, 255, 0.12);
-				color: #fff;
-				border: 1px solid rgba(255, 255, 255, 0.18);
-			}
-			.header-search .btn:hover {
-				background: rgba(255, 255, 255, 0.22);
-				color: #fff;
-			}
-
 			.header-nav {
 				display: flex;
 				align-items: center;
@@ -604,10 +568,6 @@
 					padding: 0.75rem 0;
 					flex-wrap: wrap;
 				}
-				.header-search {
-					flex: 1 1 100%;
-					order: 3;
-				}
 				.page-header {
 					flex-direction: column;
 					align-items: flex-start;
@@ -784,16 +744,8 @@
 		<header class="app-header">
 			<div class="container app-header__inner">
 				<a class="app-brand" href="{{ path('app_dashboard') }}">🧹 EasyCleanESAT</a>
-				<form class="header-search" action="{{ path('app_search') }}" method="GET">
-					<input type="text" name="q" placeholder="Rechercher client, site, zone, contrat..." value="{{ app.request.query.get('q') }}">
-					<button type="submit" class="btn btn-sm">Rechercher</button>
-				</form>
 				<nav class="header-nav">
 					<a class="btn btn-sm" href="{{ path('app_client_index') }}">Clients</a>
-					{% if is_granted('ROLE_MONITEUR') %}
-						{% set nb_magnets = nb_nouveaux_magnets() %}
-						<a class="btn btn-sm" href="{{ path('app_magnet_reimprimer', nb_magnets ? {onglet: 'nouveaux'} : {}) }}" title="{{ nb_magnets ? nb_magnets ~ ' nouveau(x) magnet(s) à imprimer' : 'Réimprimer des magnets' }}">🧲 Magnets{% if nb_magnets %} <span style="display:inline-block; min-width:18px; padding:0 6px; margin-left:4px; border-radius:999px; background:#dc2626; color:#fff; font-size:.75rem; line-height:18px; text-align:center;">{{ nb_magnets }}</span>{% endif %}</a>
-					{% endif %}
 					{% if app.request.attributes.get('_route') != 'app_dashboard' %}
 						<a class="btn btn-sm" href="{{ path('app_dashboard') }}">Retour page d'accueil</a>
 					{% endif %}

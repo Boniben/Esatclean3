@@ -13,15 +13,6 @@ class ContratRepository extends ServiceEntityRepository
         parent::__construct($registry, Contrat::class);
     }
 
-    public function searchByNumero(string $query): array
-    {
-        $conn = $this->getEntityManager()->getConnection();
-        $sql = 'SELECT * FROM contrat WHERE numero LIKE :q ORDER BY numero ASC';
-        $result = $conn->executeQuery($sql, ['q' => '%' . $query . '%']);
-
-        return $this->findBy(['id' => array_column($result->fetchAllAssociative(), 'id')]);
-    }
-
     /** @return Contrat[] contrats désactivés, les plus anciens d'abord */
     public function findAllInactif(): array
     {

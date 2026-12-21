@@ -13,15 +13,6 @@ class ClientRepository extends ServiceEntityRepository
         parent::__construct($registry, Client::class);
     }
 
-    public function searchByNom(string $query): array
-    {
-        $conn = $this->getEntityManager()->getConnection();
-        $sql = 'SELECT * FROM client WHERE nom LIKE :q ORDER BY nom ASC';
-        $result = $conn->executeQuery($sql, ['q' => '%' . $query . '%']);
-
-        return $this->findBy(['id' => array_column($result->fetchAllAssociative(), 'id')]);
-    }
-
     /** @return Client[] */
     public function findAllActif(): array
     {

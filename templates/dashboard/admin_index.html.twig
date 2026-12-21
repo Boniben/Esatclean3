@@ -130,6 +130,36 @@
 
     .cat-teal .admin-link { color: #0f766e; border-color: #99ddd8; background: #f0fdfb; }
     .cat-teal .admin-link:hover { background: #0f766e; color: #fff; border-color: #0f766e; }
+    /* Sections (1 - Données / 2 - Impression document / 3 - Gestion rôle) */
+    .admin-section { margin-bottom: 2.25rem; }
+    .admin-section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 1.3rem;
+        color: #1e2028;
+        margin: 0 0 0.2rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 2px solid #e5e7eb;
+    }
+    .admin-section-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #2c3e50;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .admin-section-desc {
+        font-size: 0.85rem;
+        color: #6b7280;
+        margin: 0 0 1rem;
+    }
 </style>
 
 {# ── Hero ── #}
@@ -141,24 +171,11 @@
     <div class="admin-hero-icon">🧹</div>
 </div>
 
-{# ── Grille de catégories ── #}
-<div class="admin-grid">
-
-    {# Créateurs de fiches & accès #}
-    <div class="admin-cat cat-red">
-        <div class="admin-cat-header">
-            <div class="admin-cat-icon">🔑</div>
-            <div>
-                <div class="admin-cat-title">Créateurs de fiches & accès</div>
-                <div class="admin-cat-desc">Ajouter, couper ou supprimer un accès, relier un rédacteur</div>
-            </div>
-        </div>
-        <div class="admin-cat-links">
-            <a href="{{ path('app_user_index') }}" class="admin-link">👥 Gérer les accès</a>
-            <a href="{{ path('app_user_new') }}" class="admin-link">➕ Ajouter un accès</a>
-            <a href="{{ path('app_redacteur_index') }}" class="admin-link">✍️ Rédacteurs</a>
-        </div>
-    </div>
+{# ── 1 - Données ── #}
+<section class="admin-section">
+    <h2 class="admin-section-title"><span class="admin-section-num">1</span> 🗂️ Données</h2>
+    <p class="admin-section-desc">Clients, interventions, nécessaires, actions, produits et référentiels</p>
+    <div class="admin-grid">
 
     {# Clients & Contrats #}
     <div class="admin-cat cat-blue">
@@ -173,45 +190,6 @@
             <a href="{{ path('app_client_index') }}" class="admin-link">👤 Clients</a>
             <a href="{{ path('app_sites_client_index') }}" class="admin-link">📍 Sites</a>
             <a href="{{ path('app_contrat_index') }}" class="admin-link">📄 Contrats</a>
-        </div>
-    </div>
-
-    {# Sommaires #}
-    <div class="admin-cat cat-blue">
-        <div class="admin-cat-header">
-            <div class="admin-cat-icon">📑</div>
-            <div>
-                <div class="admin-cat-title">Sommaire classeur client</div>
-                <div class="admin-cat-desc">Rubriques fixes et sommaires à réimprimer</div>
-            </div>
-        </div>
-        <div class="admin-cat-links">
-            {% if nbSommairesAReimprimer|default(0) > 0 %}
-                <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;">🔴 Sommaire des contrats à réimprimer ({{ nbSommairesAReimprimer }})</a>
-            {% else %}
-                <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link">🟢 Sommaire des contrats à réimprimer (0)</a>
-            {% endif %}
-            <a href="{{ path('app_sommaire_admin') }}" class="admin-link">🔤 Modifier tous les sommaires classeur clients</a>
-        </div>
-    </div>
-
-    {# Lexique (classeur papier des données) #}
-    <div class="admin-cat cat-teal">
-        <div class="admin-cat-header">
-            <div class="admin-cat-icon">📚</div>
-            <div>
-                <div class="admin-cat-title">Lexique</div>
-                <div class="admin-cat-desc">Sommaire, fiches et historique des codes de chaque famille</div>
-            </div>
-        </div>
-        <div class="admin-cat-links">
-            {% for f in lexique|default([]) %}
-                {% if f.nb > 0 %}
-                    <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;" title="{{ f.nb }} document{{ f.nb > 1 ? 's' }} à imprimer">{{ f.icone }} {{ f.libelle }} 🔴 {{ f.nb }}</a>
-                {% else %}
-                    <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="admin-link">{{ f.icone }} {{ f.libelle }}</a>
-                {% endif %}
-            {% endfor %}
         </div>
     </div>
 
@@ -308,6 +286,54 @@
         </div>
     </div>
 
+    </div>
+</section>
+
+{# ── 2 - Impression document ── #}
+<section class="admin-section">
+    <h2 class="admin-section-title"><span class="admin-section-num">2</span> 🖨️ Impression document</h2>
+    <p class="admin-section-desc">Sommaires des classeurs clients, lexique et magnets à imprimer</p>
+    <div class="admin-grid">
+
+    {# Sommaires #}
+    <div class="admin-cat cat-blue">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">📑</div>
+            <div>
+                <div class="admin-cat-title">Sommaire classeur client</div>
+                <div class="admin-cat-desc">Rubriques fixes et sommaires à réimprimer</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            {% if nbSommairesAReimprimer|default(0) > 0 %}
+                <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;">🔴 Sommaire des contrats à réimprimer ({{ nbSommairesAReimprimer }})</a>
+            {% else %}
+                <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link">🟢 Sommaire des contrats à réimprimer (0)</a>
+            {% endif %}
+            <a href="{{ path('app_sommaire_admin') }}" class="admin-link">🔤 Modifier tous les sommaires classeur clients</a>
+        </div>
+    </div>
+
+    {# Lexique (classeur papier des données) #}
+    <div class="admin-cat cat-teal">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">📚</div>
+            <div>
+                <div class="admin-cat-title">Lexique</div>
+                <div class="admin-cat-desc">Sommaire, fiches et historique des codes de chaque famille</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            {% for f in lexique|default([]) %}
+                {% if f.nb > 0 %}
+                    <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;" title="{{ f.nb }} document{{ f.nb > 1 ? 's' }} à imprimer">{{ f.icone }} {{ f.libelle }} 🔴 {{ f.nb }}</a>
+                {% else %}
+                    <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="admin-link">{{ f.icone }} {{ f.libelle }}</a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
     {# Magnets #}
     <div class="admin-cat cat-purple">
         <div class="admin-cat-header">
@@ -325,5 +351,32 @@
         </div>
     </div>
 
-</div>
+    </div>
+</section>
+
+{# ── 3 - Gestion rôle ── #}
+<section class="admin-section">
+    <h2 class="admin-section-title"><span class="admin-section-num">3</span> 🔑 Gestion rôle</h2>
+    <p class="admin-section-desc">Créateurs de fiches, accès et rédacteurs</p>
+    <div class="admin-grid">
+
+    {# Créateurs de fiches & accès #}
+    <div class="admin-cat cat-red">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">🔑</div>
+            <div>
+                <div class="admin-cat-title">Créateurs de fiches & accès</div>
+                <div class="admin-cat-desc">Ajouter, couper ou supprimer un accès, relier un rédacteur</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            <a href="{{ path('app_user_index') }}" class="admin-link">👥 Gérer les accès</a>
+            <a href="{{ path('app_user_new') }}" class="admin-link">➕ Ajouter un accès</a>
+            <a href="{{ path('app_redacteur_index') }}" class="admin-link">✍️ Rédacteurs</a>
+        </div>
+    </div>
+
+    </div>
+</section>
+
 {% endblock %}
