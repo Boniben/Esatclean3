@@ -30,6 +30,16 @@
                 <td>{{ necessaire.actionChimique ? '🧪 Oui (sélectionnable dans les produits)' : 'Non' }}</td>
             </tr>
             {% endif %}
+            {% if necessaire.consommable %}
+            <tr>
+                <th>Référence client</th>
+                <td>{{ necessaire.referenceClient ?: '—' }}</td>
+            </tr>
+            <tr>
+                <th>Fournisseur</th>
+                <td>{% if necessaire.fournisseur %}<a href="{{ path('app_fournisseur_show', {id: necessaire.fournisseur.id}) }}">{{ necessaire.fournisseur.nom }}</a>{% if not necessaire.fournisseur.actif %} <span class="text-muted text-sm">(désactivé)</span>{% endif %}{% else %}—{% endif %}</td>
+            </tr>
+            {% endif %}
             <tr>
                 <th>Picto</th>
                 <td>

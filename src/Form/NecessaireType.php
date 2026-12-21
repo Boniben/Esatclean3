@@ -2,12 +2,14 @@
 
 namespace App\Form;
 
+use App\Entity\Fournisseur;
 use App\Entity\Necessaire;
 use App\Entity\TypeNecessaire;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -39,6 +41,29 @@ class NecessaireType extends AbstractType
                 'required' => false,
                 'label' => 'Matériel mécanisé',
             ])
+            // Seulement pour un consommable : référence client et fournisseur.
+            ->add('referenceClient', TextType::class, [
+                'required' => false,
+                'label' => 'Référence client',
+                'attr' => ['maxlength' => 25],
+            ])
+            ->add('fournisseur', EntityType::class, [
+                'class' => Fournisseur::class,
+                'choice_label' => 'nom',
+                'required' => false,
+                'placeholder' => '— Aucun fournisseur —',
+                'label' => 'Fournisseur',
+                // Fournisseurs actifs, plus celui déjà choisi s'il a été désactivé depuis.
+                'query_builder' => function ($r) use ($options) {
+                    $qb = $r->createQueryBuilder('f')->where('f.actif = true')->orderBy('f.nom', 'ASC');
+                    $actuel = ($options['data'] ?? null)?->getFournisseur();
+                    if ($actuel && $actuel->getId()) {
+                        $qb->orWhere('f.id = :actuel')->setParameter('actuel', $actuel->getId());
+                    }
+
+                    return $qb;
+                },
+            ])
             // Les actions qui utilisent ce nécessaire se choisissent depuis la fiche de l'action.
             ->add('pictoFile', FileType::class, [
                 'mapped' => false,
@@ -62,6 +87,10 @@ class NecessaireType extends AbstractType
             }
             if ($necessaire instanceof Necessaire && !$necessaire->isMateriel()) {
                 $necessaire->setMecanise(false);
+            }
+            if ($necessaire instanceof Necessaire && !$necessaire->isConsommable()) {
+                $necessaire->setReferenceClient(null);
+                $necessaire->setFournisseur(null);
             }
         });
     }

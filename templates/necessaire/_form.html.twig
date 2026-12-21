@@ -96,6 +96,22 @@
         <p class="text-muted text-sm" style="margin:4px 0 0;">Cochez si ce matériel est une machine (autolaveuse, monobrosse…). Laissez décoché pour un matériel manuel.</p>
     </div>
 
+    {# ── 4. Référence client et fournisseur : uniquement pour un consommable ── #}
+    <div class="nf-etape" id="bloc-consommable" style="display:none;">
+        <p class="nf-etape-titre"><span>4</span>Référence client et fournisseur</p>
+        <div class="form-group">
+            {{ form_label(form.referenceClient) }}
+            {{ form_widget(form.referenceClient, {'attr': {'style': 'max-width:320px;', 'placeholder': '25 caractères maximum'}}) }}
+            {{ form_errors(form.referenceClient) }}
+        </div>
+        <div class="form-group">
+            {{ form_label(form.fournisseur) }}
+            {{ form_widget(form.fournisseur, {'attr': {'style': 'max-width:320px;'}}) }}
+            {{ form_errors(form.fournisseur) }}
+            <p class="text-muted text-sm" style="margin:4px 0 0;">Les fournisseurs se gèrent dans l'administration (les mêmes que pour les produits).</p>
+        </div>
+    </div>
+
     {# ── 4 ou 5. Picto (les supports n'ont pas de picto) ── #}
     <div class="nf-etape">
         <p class="nf-etape-titre"><span id="nf-num-picto">4</span>Picto</p>
@@ -151,11 +167,13 @@
 {{ form_end(form) }}
 
 <script>
-// La case « Action chimique » n'apparaît que pour une Tâche, la case « Mécanisé » que pour un Matériel.
+// La case « Action chimique » n'apparaît que pour une Tâche, la case « Mécanisé » que pour un Matériel,
+// la référence client et le fournisseur que pour un Consommable.
 (function () {
     const bloc = document.getElementById('bloc-action-chimique');
     const blocMeca = document.getElementById('bloc-mecanise');
-    if (!bloc || !blocMeca) { return; }
+    const blocConso = document.getElementById('bloc-consommable');
+    if (!bloc || !blocMeca || !blocConso) { return; }
     const radios = document.querySelectorAll('input[name="{{ form.type_necessaire.vars.full_name }}"]');
     const nomType = (r) => (r.closest('label')?.querySelector('.nf-type-nom')?.textContent || '').trim().toLowerCase();
     const maj = () => {
@@ -163,10 +181,12 @@
         const nom = choisi ? nomType(choisi) : '';
         const tache = ['tâche', 'tache', 'tâches', 'taches'].includes(nom);
         const materiel = ['matériel', 'materiel', 'matériels', 'materiels'].includes(nom);
+        const consommable = ['consommable', 'consommables'].includes(nom);
         bloc.style.display = tache ? '' : 'none';
         blocMeca.style.display = materiel ? '' : 'none';
+        blocConso.style.display = consommable ? '' : 'none';
         const num = document.getElementById('nf-num-picto');
-        if (num) { num.textContent = (tache || materiel) ? '5' : '4'; }
+        if (num) { num.textContent = (tache || materiel || consommable) ? '5' : '4'; }
     };
     radios.forEach(r => r.addEventListener('change', maj));
     maj();

@@ -54,6 +54,7 @@
 
         {% set est_tache = type and type.nom|lower in ['tâche', 'tache', 'tâches', 'taches'] %}
         {% set est_materiel = type and type.nom|lower in ['matériel', 'materiel', 'matériels', 'materiels'] %}
+        {% set est_consommable = type and type.nom|lower in ['consommable', 'consommables'] %}
         <table class="table" id="liste-necessaires">
             <thead>
                 <tr>
@@ -62,6 +63,7 @@
                     <th>Code</th>
                     {% if est_tache %}<th>Action chimique</th>{% endif %}
                     {% if est_materiel %}<th>Mécanisé</th>{% endif %}
+                    {% if est_consommable %}<th>Réf. client</th><th>Fournisseur</th>{% endif %}
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -70,7 +72,7 @@
                 {% set fname = (necessaire.typeNecessaire and necessaire.typeNecessaire.nom|lower == 'consommable')
                     ? '_' ~ necessaire.code
                     : necessaire.code %}
-                <tr class="ligne-necessaire" data-texte="{{ (necessaire.nom ~ ' ' ~ necessaire.code)|lower }}">
+                <tr class="ligne-necessaire" data-texte="{{ (necessaire.nom ~ ' ' ~ necessaire.code ~ ' ' ~ necessaire.referenceClient ~ ' ' ~ (necessaire.fournisseur ? necessaire.fournisseur.nom : ''))|lower }}">
                     <td style="width:48px;">
                         <img src="{{ asset('PictoNecessairePNG/' ~ fname ~ '.png') }}"
                              alt="{{ necessaire.nom }}"
@@ -85,13 +87,17 @@
                     {% if est_materiel %}
                     <td>{% if necessaire.mecanise %}<span style="display:inline-block; padding:1px 8px; border-radius:10px; background:#dbeafe; color:#1e40af; font-size:.85rem; font-weight:600;">⚙️ Oui</span>{% else %}<span class="text-muted">Non</span>{% endif %}</td>
                     {% endif %}
+                    {% if est_consommable %}
+                    <td>{{ necessaire.referenceClient ?: '—' }}</td>
+                    <td>{{ necessaire.fournisseur ? necessaire.fournisseur.nom : '—' }}</td>
+                    {% endif %}
                     <td>
                         {{ boutons_ligne(necessaire, 'app_necessaire', 'necessaire') }}
                     </td>
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="{{ (est_tache or est_materiel) ? 5 : 4 }}">Aucun nécessaire actif de ce type.</td>
+                    <td colspan="{{ est_consommable ? 6 : ((est_tache or est_materiel) ? 5 : 4) }}">Aucun nécessaire actif de ce type.</td>
                 </tr>
             {% endfor %}
             </tbody>
