@@ -1,0 +1,122 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Fiches — {{ f.libelle }}{% endblock %}
+
+{% block body %}
+{{ include('lexique/_style.html.twig') }}
+<style>
+.lx-barre-fiches { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:12px; padding:10px 14px; background:#f0f6ff; border:1px solid #bdd3f0; border-radius:10px; }
+.lx-barre-fiches label { display:flex; align-items:center; gap:8px; font-weight:600; cursor:pointer; }
+.lx-barre-fiches input[type=checkbox], .lx-table input[type=checkbox] { width:20px; height:20px; cursor:pointer; }
+.lx-liste { max-height:62vh; overflow-y:auto; border:1px solid #d6e2f0; border-radius:10px; }
+.lx-table { margin:0; }
+.lx-table tr.rouge td:first-child { border-left:4px solid #dc2626; }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1>📄 Fiches — {{ f.icone }} {{ f.libelle }}</h1>
+        <p class="text-muted text-sm">Coche les fiches à imprimer. Un voyant rouge signale une fiche créée ou modifiée depuis sa dernière impression.</p>
+    </div>
+    <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="btn btn-secondary">← Lexique {{ f.libelle }}</a>
+</div>
+
+{% if elements is empty %}
+    <p class="alert alert-flash alert-flash--success">Aucun élément actif.</p>
+{% else %}
+<form method="get" action="{{ path('app_lexique_fiches_imprimer', {famille: f.cle}) }}" id="lx-form">
+    <div class="lx-barre-fiches">
+        <label><input type="checkbox" id="lx-tout"> Tout cocher</label>
+        {% if aImprimer|length %}
+            <button type="button" class="btn btn-sm" id="lx-rouges" style="background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0; font-weight:600;">🔴 Cocher les fiches à imprimer ({{ aImprimer|length }})</button>
+        {% endif %}
+        <input type="search" id="lx-filtre" placeholder="🔍 Filtrer par nom ou code…" style="flex:1; min-width:200px; max-width:360px; padding:8px 12px; border-radius:8px; border:1.5px solid #bdd3f0;">
+        <button type="submit" class="btn btn-success" id="lx-imprimer" disabled>🖨️ Imprimer la sélection</button>
+        <button type="button" class="btn btn-secondary" id="lx-marquer" disabled title="Éteint le voyant rouge des fiches cochées">✔ Marquer comme imprimées</button>
+    </div>
+
+    <div class="lx-liste">
+    <table class="table lx-table" id="lx-liste">
+        <thead>
+            <tr>
+                <th style="width:44px;"></th>
+                <th style="width:40px;"></th>
+                <th>Code</th>
+                <th>Nom</th>
+                <th>À imprimer</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for e in elements %}
+            {% set ligne = aImprimer[e.id] ?? null %}
+            <tr class="lx-ligne-fiche {{ ligne ? 'rouge' }}" data-texte="{{ (e.code ~ ' ' ~ e.nom)|lower }}" data-rouge="{{ ligne ? 1 : 0 }}">
+                <td><input type="checkbox" name="ids[]" value="{{ e.id }}" data-coche></td>
+                <td>{{ include('lexique/_voyant.html.twig', {rouge: ligne is not null}) }}</td>
+                <td><strong>{{ e.code ?: '—' }}</strong></td>
+                <td>{{ e.nom }}</td>
+                <td>{% if ligne %}<span class="lx-motif">{{ ligne.libelleMotif }}</span> <span class="text-muted text-sm">{{ ligne.dateSignalement|date('d/m/Y') }}</span>{% else %}<span class="text-muted text-sm">À jour</span>{% endif %}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</form>
+
+<form method="post" action="{{ path('app_lexique_imprime', {famille: f.cle}) }}" id="lx-form-marquer">
+    <input type="hidden" name="_token" value="{{ csrf_token('lexique_imprime') }}">
+    <input type="hidden" name="document" value="fiche">
+</form>
+
+<script>
+(function () {
+    var norm = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+    var lignes = Array.prototype.slice.call(document.querySelectorAll('#lx-liste .lx-ligne-fiche'));
+    var tout = document.getElementById('lx-tout');
+    var rouges = document.getElementById('lx-rouges');
+    var filtre = document.getElementById('lx-filtre');
+    var imprimer = document.getElementById('lx-imprimer');
+    var marquer = document.getElementById('lx-marquer');
+    var coche = function (tr) { return tr.querySelector('[data-coche]'); };
+    var visibles = function () { return lignes.filter(function (tr) { return tr.style.display !== 'none'; }); };
+    var cochees = function () { return visibles().filter(function (tr) { return coche(tr).checked; }); };
+    function maj() {
+        var n = cochees().length;
+        var v = visibles();
+        imprimer.disabled = marquer.disabled = n === 0;
+        imprimer.textContent = '🖨️ Imprimer la sélection' + (n ? ' (' + n + ')' : '');
+        tout.checked = v.length > 0 && v.every(function (tr) { return coche(tr).checked; });
+    }
+    tout.addEventListener('change', function () {
+        visibles().forEach(function (tr) { coche(tr).checked = tout.checked; });
+        maj();
+    });
+    if (rouges) {
+        rouges.addEventListener('click', function () {
+            lignes.forEach(function (tr) { coche(tr).checked = tr.dataset.rouge === '1' && tr.style.display !== 'none'; });
+            maj();
+        });
+    }
+    lignes.forEach(function (tr) { coche(tr).addEventListener('change', maj); });
+    filtre.addEventListener('input', function () {
+        var q = norm(filtre.value.trim());
+        lignes.forEach(function (tr) { tr.style.display = norm(tr.dataset.texte).indexOf(q) === -1 ? 'none' : ''; });
+        maj();
+    });
+    // Les lignes cachées par le filtre ne partent pas à l'impression.
+    document.getElementById('lx-form').addEventListener('submit', function () {
+        lignes.forEach(function (tr) { if (tr.style.display === 'none') { coche(tr).checked = false; } });
+    });
+    marquer.addEventListener('click', function () {
+        var form = document.getElementById('lx-form-marquer');
+        cochees().forEach(function (tr) {
+            var i = document.createElement('input');
+            i.type = 'hidden'; i.name = 'ids[]'; i.value = coche(tr).value;
+            form.appendChild(i);
+        });
+        form.submit();
+    });
+    maj();
+})();
+</script>
+{% endif %}
+{% endblock %}

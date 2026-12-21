@@ -1,0 +1,12 @@
+{# Barre d'outils (écran) + alerte « à imprimer ». Variables : f, retour, info, alerte, titre. #}
+<div class="lx-barre">
+    <a href="{{ retour }}" class="btn btn-secondary">← Lexique {{ f.libelle }}</a>
+    <span class="text-muted text-sm">{{ info }}</span>
+    <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+</div>
+{% if alerte %}
+<div class="lx-alerte">
+    🔴 <strong>{{ titre }} à imprimer</strong> ({{ alerte.libelleMotif|lower }} le {{ alerte.dateSignalement|date('d/m/Y à H:i') }}).
+    Une fois imprimé, éteins le voyant avec « ✔ C'est imprimé » sur la page du lexique {{ f.libelle }}.
+</div>
+{% endif %}

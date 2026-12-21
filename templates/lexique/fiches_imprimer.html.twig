@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% set genre = f.cle == 'produit' ? 'produit' : f.etiquette %}
+{% block title %}Fiches à imprimer — {{ f.libelle }}{% endblock %}
+
+{% block body %}
+{{ include('lexique/_feuille_style.html.twig') }}
+<style>
+.lx-fiche { position:absolute; inset:60px 64px 70px; border:2.5px solid #000; display:flex; flex-direction:column; }
+.lx-fiche-tete { height:104px; flex:none; border-bottom:2.5px solid #000; display:flex; align-items:center; justify-content:center; gap:18px; font-size:30px; }
+.lx-fiche-tete u { text-underline-offset:4px; }
+.lx-fiche-nom { margin-top:90px; text-align:center; font-size:62px; font-weight:800; line-height:1.15; padding:0 24px; }
+.lx-fiche-image { margin:60px auto 0; width:340px; height:340px; display:flex; align-items:center; justify-content:center; }
+.lx-fiche-image img { width:340px; height:340px; object-fit:contain; border:2px solid #000; background:#fff; }
+.lx-fiche-bas { margin-top:auto; padding:0 30px 46px; text-align:center; font-style:italic; }
+.lx-fiche-bas .titre { font-size:22px; text-decoration:underline; margin-bottom:14px; }
+.lx-fiche-bas .texte { font-size:18px; line-height:1.4; min-height:26px; }
+.lx-fiche-produit { padding:30px 40px; font-size:20px; }
+.lx-fiche-produit div { padding:10px 0; border-bottom:1px solid #bbb; }
+.lx-fiche-produit b { display:inline-block; width:160px; }
+</style>
+
+<div class="lx-barre">
+    <a href="{{ path('app_lexique_fiches', {famille: f.cle}) }}" class="btn btn-secondary">← Liste des fiches</a>
+    <span class="text-muted text-sm">{{ elements|length }} fiche{{ elements|length > 1 ? 's' }}</span>
+    <button type="button" class="btn btn-primary" onclick="window.print()" {{ elements is empty ? 'disabled' }}>🖨️ Imprimer</button>
+</div>
+
+{% if elements is empty %}
+    <p class="lx-alerte">Aucune fiche sélectionnée.</p>
+{% else %}
+<div class="lx-alerte" style="background:#f0f6ff; color:#1e3a5f; border-color:#bdd3f0; border-left-color:#2563ab;">
+    Après l'impression, reviens à la liste et clique sur « ✔ Marquer comme imprimées » pour éteindre les voyants rouges.
+</div>
+<div class="lx-wrap">
+{% for e in elements %}
+    <div class="lx-page">
+        <div class="lx-fiche">
+        {% if f.cle == 'produit' %}
+            {# Fiche produit : trame à construire avec Benjamin. #}
+            <div class="lx-fiche-tete"><span>Produit :</span><u>{{ e.code }}</u></div>
+            <div class="lx-fiche-nom" style="margin-top:50px;">« {{ e.nom }} »</div>
+            <div class="lx-fiche-image">{{ include('lexique/_image.html.twig', {e: e, produit: true}) }}</div>
+            <p style="text-align:center; color:#888; font-style:italic; margin-top:30px;">Fiche produit provisoire, trame à construire.</p>
+        {% else %}
+            {% set libelle = {
+                'Tâche': 'Tâche :',
+                'Matériel': e.mecanise ? 'Matériel mécanisé :' : 'Matériel non mécanisé :',
+                'Support': 'Support de réalisation :',
+                'Consommable': 'Consommable ESAT :',
+            }[genre] ?? (genre ~ ' :') %}
+            <div class="lx-fiche-tete"><span>{{ libelle }}</span><u>{{ e.code }}</u></div>
+            <div class="lx-fiche-nom">« {{ e.nom }} »</div>
+            <div class="lx-fiche-image">{{ include('lexique/_image.html.twig', {e: e, produit: false}) }}</div>
+            <div class="lx-fiche-bas">
+                <div class="titre">{{ genre == 'Tâche' ? 'Définition ESAT de l’objectif :' : 'Précisions si nécessaire :' }}</div>
+                <div class="texte">{% if e.precisions %}« {{ e.precisions }} »{% endif %}</div>
+            </div>
+        {% endif %}
+        </div>
+    </div>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

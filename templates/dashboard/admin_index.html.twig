@@ -195,6 +195,26 @@
         </div>
     </div>
 
+    {# Lexique (classeur papier des données) #}
+    <div class="admin-cat cat-teal">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">📚</div>
+            <div>
+                <div class="admin-cat-title">Lexique</div>
+                <div class="admin-cat-desc">Sommaire, fiches et historique des codes de chaque famille</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            {% for f in lexique|default([]) %}
+                {% if f.nb > 0 %}
+                    <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;" title="{{ f.nb }} document{{ f.nb > 1 ? 's' }} à imprimer">{{ f.icone }} {{ f.libelle }} 🔴 {{ f.nb }}</a>
+                {% else %}
+                    <a href="{{ path('app_lexique_menu', {famille: f.cle}) }}" class="admin-link">{{ f.icone }} {{ f.libelle }}</a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
     {# Interventions #}
     <div class="admin-cat cat-green">
         <div class="admin-cat-header">
