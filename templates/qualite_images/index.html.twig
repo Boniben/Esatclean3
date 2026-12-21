@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Qualité des images{% endblock %}
+
+{% block body %}
+<style>
+    .qi-intro { max-width: 900px; margin: 0 auto 20px; color: #374151; }
+    .qi-totaux { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin: 12px 0 20px; }
+    .qi-pastille { padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: .9rem; border: 1.5px solid; }
+    .qi-rouge  { background:#fdecee; color:#b91c1c; border-color:#f1a7b0; }
+    .qi-orange { background:#fff7ed; color:#9a3412; border-color:#fdba74; }
+    .qi-vert   { background:#f0faf4; color:#1a7a45; border-color:#b3dfc4; }
+    .qi-gris   { background:#f3f4f6; color:#374151; border-color:#d1d5db; }
+    .qi-table img { width: 64px; height: 64px; object-fit: contain; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/12px 12px; border-radius: 6px; }
+    .qi-table td { vertical-align: middle; }
+    .qi-groupe { margin-top: 28px; }
+</style>
+
+<h1 style="text-align:center; margin:0 0 12px 0;">🖼️ Qualité des images</h1>
+
+<div class="qi-intro">
+    <p>Sur une fiche A4, un picto s'imprime sur plusieurs centimètres. Pour qu'il soit net, l'image d'origine doit faire
+    au moins <strong>{{ tailleConseillee }} px</strong> de côté (idéalement 1000 px). Agrandir une petite image ne la rend pas plus nette :
+    il faut en importer une nouvelle, plus grande, avec le bouton « Modifier » de l'élément.</p>
+    <p>Depuis cette version, toute image importée est enregistrée au vrai format PNG (transparence gardée, sans perte) ou JPEG haute qualité pour les photos,
+    et un message prévient si elle est trop petite.</p>
+    {% if not gd %}
+        <div class="alert alert-warning">L'extension PHP <strong>GD</strong> n'est pas active : les images sont encore enregistrées telles quelles. Activez <code>extension=gd</code> dans <code>php.ini</code> (XAMPP : <code>C:\xampp\php\php.ini</code>) puis redémarrez Apache.</div>
+    {% endif %}
+</div>
+
+<div class="qi-totaux">
+    <span class="qi-pastille qi-rouge">🔴 Floues (moins de {{ tailleFloue }} px) : {{ totaux.rouge }}</span>
+    <span class="qi-pastille qi-orange">🟠 Un peu petites ({{ tailleFloue }} à {{ tailleConseillee - 1 }} px) : {{ totaux.orange }}</span>
+    <span class="qi-pastille qi-vert">🟢 Nettes ({{ tailleConseillee }} px et plus) : {{ totaux.vert }}</span>
+    <span class="qi-pastille qi-gris">Mauvais format (ex. BMP nommé .png) : {{ totaux.fauxFormat }}</span>
+</div>
+
+<div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+    {% if tout %}
+        <a href="{{ path('app_qualite_images') }}" class="btn btn-secondary">Ne montrer que les images à refaire</a>
+    {% else %}
+        <a href="{{ path('app_qualite_images', {tout: 1}) }}" class="btn btn-secondary">Montrer aussi les images nettes</a>
+    {% endif %}
+    {% if totaux.fauxFormat and gd %}
+        <form method="post" action="{{ path('app_qualite_images_convertir') }}" style="display:inline">
+            <input type="hidden" name="_token" value="{{ csrf_token('convertir_images') }}">
+            <button class="btn btn-primary" title="Réécrit ces fichiers au vrai format PNG, sans perte. Ne les rend pas plus grands.">Convertir les {{ totaux.fauxFormat }} images au bon format</button>
+        </form>
+    {% endif %}
+</div>
+
+{% for g in groupes %}
+    <div class="qi-groupe">
+        <h2 style="font-size:1.2rem;">{{ g.titre }} <small style="color:#6b7280; font-weight:400;">({{ g.lignes|length }} affichée(s) sur {{ g.total }})</small></h2>
+        {% if g.lignes is empty %}
+            <p style="color:#6b7280;">{{ g.total ? '🟢 Toutes les images sont nettes.' : 'Aucune image.' }}</p>
+        {% else %}
+        <table class="table qi-table">
+            <thead><tr><th></th><th>Élément</th><th>Fichier</th><th>Taille</th><th>Format</th><th></th></tr></thead>
+            <tbody>
+            {% for l in g.lignes %}
+                <tr>
+                    <td><img src="{{ asset(l.url) }}?v={{ l.largeur }}x{{ l.hauteur }}" alt="" loading="lazy"></td>
+                    <td>{{ l.nom ?? '—' }}</td>
+                    <td><code>{{ l.fichier }}</code></td>
+                    <td><span class="qi-pastille qi-{{ l.voyant }}">{{ l.largeur }} × {{ l.hauteur }} px</span></td>
+                    <td>{% if l.fauxFormat %}<span class="qi-pastille qi-gris">{{ l.format }} nommé en {{ l.fichier|split('.')|last|upper }}</span>{% else %}{{ l.format }}{% endif %}</td>
+                    <td>{% if l.lien %}<a href="{{ l.lien }}" class="btn btn-sm btn-primary">Modifier</a>{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+{% endfor %}
+{% endblock %}

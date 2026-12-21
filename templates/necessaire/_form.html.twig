@@ -145,7 +145,7 @@
                    onmouseout="this.style.background='var(--color-primary)'">
                 📁 Parcourir…
             </label>
-            {{ form_widget(form.pictoFile, {'attr': {'style': 'display:none', 'accept': '.png,image/png', 'onchange': 'previewPicto(this)'}}) }}
+            {{ form_widget(form.pictoFile, {'attr': {'style': 'display:none', 'onchange': 'previewPicto(this)'}}) }}
             <span id="file-name" class="text-muted text-sm">Aucun fichier sélectionné</span>
         </div>
         {{ form_errors(form.pictoFile) }}

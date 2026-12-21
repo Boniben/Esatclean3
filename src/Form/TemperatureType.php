@@ -3,6 +3,7 @@
 namespace App\Form;
 
 use App\Entity\Temperature;
+use App\Service\ImageImport;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -18,12 +19,13 @@ class TemperatureType extends AbstractType
             ->add('pictoFile', FileType::class, [
                 'mapped' => false,
                 'required' => false,
-                'label' => 'Picto (format png)',
-                'attr' => ['accept' => '.png,image/png'],
+                'label' => 'Picto (image nette, 1000 px conseillé)',
+                'attr' => ['accept' => ImageImport::ACCEPT_HTML],
                 'constraints' => [
                     new File([
-                        'mimeTypes' => ['image/png'],
-                        'mimeTypesMessage' => 'Le fichier doit être au format PNG.',
+                        'maxSize' => '10M',
+                        'mimeTypes' => ImageImport::TYPES_ACCEPTES,
+                        'mimeTypesMessage' => ImageImport::MESSAGE_TYPE,
                     ]),
                 ],
             ])

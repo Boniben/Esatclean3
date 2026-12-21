@@ -3,6 +3,7 @@
 namespace App\Form;
 
 use App\Entity\Client;
+use App\Service\ImageImport;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -16,13 +17,15 @@ class ClientType extends AbstractType
         $builder
             ->add('nom')
             ->add('pictoFile', FileType::class, [
-                'label' => 'Logo / Pictogramme (PNG)',
+                'label' => 'Logo / Pictogramme (image nette, 1000 px conseillé)',
                 'mapped' => false,
+                'attr' => ['accept' => ImageImport::ACCEPT_HTML],
                 'required' => false,
                 'constraints' => [
                     new Image([
-                        'maxSize' => '2M',
-                        'mimeTypes' => ['image/png', 'image/jpeg'],
+                        'maxSize' => '10M',
+                        'mimeTypes' => ImageImport::TYPES_ACCEPTES,
+                        'mimeTypesMessage' => ImageImport::MESSAGE_TYPE,
                     ]),
                 ],
             ])

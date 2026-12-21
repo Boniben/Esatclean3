@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\ImageImportTrait;
 use App\Entity\TempsContact;
 use App\Form\TempsContactType;
 use App\Repository\TempsContactRepository;
@@ -18,6 +19,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class TempsContactController extends AbstractController
 {
+    use ImageImportTrait;
+
     use RetourListeTrait;
     use SuppressionDesactiveTrait;
 
@@ -61,7 +64,7 @@ final class TempsContactController extends AbstractController
                 }
 
                 $pictoFileName = $tempsContact->getId().'.png';
-                $uploadedPicto->move($targetDirectory, $pictoFileName);
+                $this->imageImport->enregistrer($uploadedPicto, $targetDirectory, $pictoFileName);
 
                 $tempsContact->setPicto($pictoFileName);
                 $entityManager->flush();
@@ -110,7 +113,7 @@ final class TempsContactController extends AbstractController
                     unlink($targetPath);
                 }
 
-                $uploadedPicto->move($targetDirectory, $pictoFileName);
+                $this->imageImport->enregistrer($uploadedPicto, $targetDirectory, $pictoFileName);
                 $tempsContact->setPicto($pictoFileName);
             }
 

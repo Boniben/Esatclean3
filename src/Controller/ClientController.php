@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Client;
 use App\Form\ClientType;
@@ -16,6 +17,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/client')]
 final class ClientController extends AbstractController
 {
+    use ImageImportTrait;
+
     use RetourListeTrait;
 
     use SuppressionDesactiveTrait;
@@ -149,7 +152,7 @@ final class ClientController extends AbstractController
                     mkdir($targetDirectory, 0775, true);
                 }
                 $pictoFileName = $client->getId() . '.png';
-                $uploadedPicto->move($targetDirectory, $pictoFileName);
+                $this->imageImport->enregistrer($uploadedPicto, $targetDirectory, $pictoFileName);
                 $client->setPicto($pictoFileName);
                 $entityManager->flush();
             }
@@ -184,7 +187,7 @@ final class ClientController extends AbstractController
                     mkdir($targetDirectory, 0775, true);
                 }
                 $pictoFileName = $client->getId() . '.png';
-                $uploadedPicto->move($targetDirectory, $pictoFileName);
+                $this->imageImport->enregistrer($uploadedPicto, $targetDirectory, $pictoFileName);
                 $client->setPicto($pictoFileName);
             }
             $entityManager->flush();

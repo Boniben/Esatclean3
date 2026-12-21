@@ -11,6 +11,7 @@ use App\Entity\Temperature;
 use App\Repository\NecessaireRepository;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use App\Service\ImageImport;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
@@ -87,12 +88,13 @@ class ProduitType extends AbstractType
             ->add('photoFile', FileType::class, [
                 'mapped' => false,
                 'required' => false,
-                'label' => 'Photo (png ou jpg)',
-                'attr' => ['accept' => '.png,.jpg,.jpeg,image/png,image/jpeg'],
+                'label' => 'Photo (image nette, 1000 px conseillé)',
+                'attr' => ['accept' => ImageImport::ACCEPT_HTML],
                 'constraints' => [
                     new File([
-                        'mimeTypes' => ['image/png', 'image/jpeg'],
-                        'mimeTypesMessage' => 'La photo doit être au format PNG ou JPG.',
+                        'maxSize' => '10M',
+                        'mimeTypes' => ImageImport::TYPES_ACCEPTES,
+                        'mimeTypesMessage' => ImageImport::MESSAGE_TYPE,
                     ]),
                 ],
             ])
