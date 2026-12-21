@@ -181,17 +181,17 @@
         <div class="admin-cat-header">
             <div class="admin-cat-icon">📑</div>
             <div>
-                <div class="admin-cat-title">Sommaires</div>
+                <div class="admin-cat-title">Sommaire classeur client</div>
                 <div class="admin-cat-desc">Rubriques fixes et sommaires à réimprimer</div>
             </div>
         </div>
         <div class="admin-cat-links">
             {% if nbSommairesAReimprimer|default(0) > 0 %}
-                <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;">🔴 Sommaires à réimprimer ({{ nbSommairesAReimprimer }})</a>
+                <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link" style="background:#fdecee; color:#b91c1c; border-color:#f1a7b0;">🔴 Sommaire des contrats à réimprimer ({{ nbSommairesAReimprimer }})</a>
             {% else %}
-                <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link">🟢 Sommaires à réimprimer (0)</a>
+                <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link">🟢 Sommaire des contrats à réimprimer (0)</a>
             {% endif %}
-            <a href="{{ path('app_sommaire_admin') }}" class="admin-link">🔤 Rubriques des sommaires</a>
+            <a href="{{ path('app_sommaire_admin') }}" class="admin-link">🔤 Modifier tous les sommaires classeur clients</a>
         </div>
     </div>
 
