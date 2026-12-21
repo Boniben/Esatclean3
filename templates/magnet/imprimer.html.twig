@@ -38,29 +38,32 @@
                 {% if is_granted('ROLE_ADMIN') %}
                     <a href="{{ path('app_magnet_index') }}" class="btn btn-secondary">⚙️ Modèles de magnets</a>
                 {% endif %}
-                <button type="button" class="btn btn-success" id="mg-imprimer" {{ rendus is empty ? 'disabled' }}>🖨️ Imprimer la sélection</button>
+                <button type="button" class="btn btn-success" id="mg-imprimer" {{ nb_rendus == 0 ? 'disabled' }}>🖨️ Imprimer la sélection</button>
             </div>
         </div>
 
-        {% if rendus is empty %}
+        {% if nb_rendus == 0 %}
             <p class="alert alert-flash alert-flash--warning">
                 Aucun modèle de magnet ne correspond à cet élément.
                 {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_magnet_new') }}">Créer un modèle de magnet</a>.{% endif %}
             </p>
         {% else %}
             <p class="text-sm" style="color:#9a3412;">À l'impression, choisis <strong>« Taille réelle » / échelle 100 %</strong> (pas « Ajuster à la page ») pour garder les dimensions en cm.</p>
-            <div class="mg-choix">
-                {% for rendu in rendus %}
-                    <div class="mg-ligne" data-magnet>
-                        <div class="mg-ligne-info">
-                            <label><input type="checkbox" checked data-coche> {{ rendu.magnet.nom }}</label>
-                            <span class="text-muted text-sm">{{ rendu.magnet.hauteur|number_format(2, ',', '')|trim('0', 'right')|trim(',', 'right') }} cm × {{ rendu.magnet.largeurTotale|number_format(2, ',', '')|trim('0', 'right')|trim(',', 'right') }} cm</span>
-                            <span class="text-sm">Exemplaires : <input type="number" min="1" max="50" value="1" data-quantite></span>
+            {% for groupe in groupes|filter(g => g.rendus is not empty) %}
+                {% if groupe.titre %}<h3 style="margin:22px 0 8px;">{{ groupe.titre }}</h3>{% endif %}
+                <div class="mg-choix">
+                    {% for rendu in groupe.rendus %}
+                        <div class="mg-ligne" data-magnet>
+                            <div class="mg-ligne-info">
+                                <label><input type="checkbox" checked data-coche> {{ rendu.magnet.nom }}</label>
+                                <span class="text-muted text-sm">{{ rendu.magnet.hauteur|number_format(2, ',', '')|trim('0', 'right')|trim(',', 'right') }} cm × {{ rendu.magnet.largeurTotale|number_format(2, ',', '')|trim('0', 'right')|trim(',', 'right') }} cm</span>
+                                <span class="text-sm">Exemplaires : <input type="number" min="1" max="50" value="1" data-quantite></span>
+                            </div>
+                            <div class="mg-apercu">{{ include('magnet/_rendu.html.twig', {'rendu': rendu, 'editable': true}) }}</div>
                         </div>
-                        <div class="mg-apercu">{{ include('magnet/_rendu.html.twig', {'rendu': rendu, 'editable': true}) }}</div>
-                    </div>
-                {% endfor %}
-            </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
         {% endif %}
 
         <div class="mt-3">

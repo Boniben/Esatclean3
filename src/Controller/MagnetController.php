@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Client;
 use App\Entity\Magnet;
+use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
 use App\Form\MagnetType;
@@ -70,8 +71,11 @@ final class MagnetController extends AbstractController
     #[Route('/magnet/produit/{id}', name: 'app_magnet_produit', methods: ['GET'])]
     public function produit(Produit $produit, MagnetRepository $repository, MagnetDonnees $donnees): Response
     {
+        // Les magnets « MEO produit » de chacune de ses MEO actives s'affichent en dessous.
+        $meos = array_filter($produit->getMeoProduits()->toArray(), fn (MeoProduit $m) => $m->isActif() !== false);
+
         return $this->imprimer($produit, $repository, $donnees, 'Produit « '.$produit->getNom().' »',
-            $this->generateUrl('app_produit_show', ['id' => $produit->getId()]));
+            $this->generateUrl('app_produit_show', ['id' => $produit->getId()]), $meos);
     }
 
     #[Route('/magnet/necessaire/{id}', name: 'app_magnet_necessaire', methods: ['GET'])]
@@ -88,14 +92,43 @@ final class MagnetController extends AbstractController
             $this->generateUrl('app_client_show', ['id' => $client->getId()]));
     }
 
-    private function imprimer(Produit|Necessaire|Client $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour): Response
+    #[Route('/magnet/meo-produit/{id}', name: 'app_magnet_meo_produit', methods: ['GET'])]
+    public function meoProduit(MeoProduit $meo, MagnetRepository $repository, MagnetDonnees $donnees): Response
     {
+        return $this->imprimer($meo, $repository, $donnees, 'MEO produit « '.self::libelleMeo($meo).' »',
+            $this->generateUrl('app_meo_produit_show', ['id' => $meo->getId()]));
+    }
+
+    /**
+     * Page de choix et d'impression. Les magnets sont rangés par groupe :
+     * l'élément lui-même, puis (pour un produit) chacune de ses MEO.
+     *
+     * @param MeoProduit[] $meos
+     */
+    private function imprimer(Produit|Necessaire|Client|MeoProduit $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour, array $meos = []): Response
+    {
+        $groupes = [['titre' => null, 'rendus' => array_map(fn (Magnet $m) => $donnees->rendu($m, $element), $repository->findPour($element))]];
+        foreach ($meos as $meo) {
+            $rendus = array_map(fn (Magnet $m) => $donnees->rendu($m, $meo), $repository->findPour($meo));
+            if ($rendus) {
+                $groupes[] = ['titre' => 'MEO '.self::libelleMeo($meo), 'rendus' => $rendus];
+            }
+        }
+
         return $this->render('magnet/imprimer.html.twig', [
             'titre' => $titre,
             'retour' => $retour,
-            'rendus' => array_map(fn (Magnet $m) => $donnees->rendu($m, $element), $repository->findPour($element)),
-            'element' => $element,
+            'groupes' => $groupes,
+            'nb_rendus' => array_sum(array_map(fn ($g) => count($g['rendus']), $groupes)),
         ]);
+    }
+
+    /** « P.07.D2 – sceau » : code MEO et contenant. */
+    private static function libelleMeo(MeoProduit $meo): string
+    {
+        $code = (string) $meo->getProduit()?->getCode().($meo->getMoyenDosage() ? '.'.$meo->getMoyenDosage()->getCode() : '');
+
+        return trim($code.($meo->getContenant() ? ' – '.$meo->getContenant()->getNom() : ''), ' –');
     }
 
     private function formulaire(Request $request, Magnet $magnet, EntityManagerInterface $entityManager, string $vue): Response

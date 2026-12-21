@@ -19,6 +19,7 @@ class Magnet
     public const CIBLE_PRODUIT = 'produit';
     public const CIBLE_NECESSAIRE = 'necessaire';
     public const CIBLE_CLIENT = 'client';
+    public const CIBLE_MEO = 'meo_produit';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -36,9 +37,9 @@ class Magnet
     #[Assert\Range(min: 0.5, max: 28, notInRangeMessage: 'La hauteur doit être comprise entre {{ min }} et {{ max }} cm.')]
     private ?string $hauteur = null;
 
-    /** « produit », « necessaire » ou « client ». */
+    /** « produit », « necessaire », « client » ou « meo_produit ». */
     #[ORM\Column(length: 20)]
-    #[Assert\Choice(choices: [self::CIBLE_PRODUIT, self::CIBLE_NECESSAIRE, self::CIBLE_CLIENT])]
+    #[Assert\Choice(choices: [self::CIBLE_PRODUIT, self::CIBLE_NECESSAIRE, self::CIBLE_CLIENT, self::CIBLE_MEO])]
     private ?string $cible = self::CIBLE_NECESSAIRE;
 
     /** Pour un magnet de nécessaire : son type (vide = tous les types). */
@@ -161,13 +162,19 @@ class Magnet
         if ($this->cible === self::CIBLE_CLIENT) {
             return 'Clients';
         }
+        if ($this->cible === self::CIBLE_MEO) {
+            return 'MEO produit';
+        }
 
         return $this->typeNecessaire ? 'Nécessaires : '.$this->typeNecessaire->getNom() : 'Nécessaires (tous types)';
     }
 
-    /** Ce modèle peut-il servir pour ce produit / ce nécessaire / ce client ? */
-    public function convientPour(Produit|Necessaire|Client $element): bool
+    /** Ce modèle peut-il servir pour cet élément (produit, nécessaire, client, MEO produit) ? */
+    public function convientPour(Produit|Necessaire|Client|MeoProduit $element): bool
     {
+        if ($element instanceof MeoProduit) {
+            return $this->cible === self::CIBLE_MEO;
+        }
         if ($element instanceof Produit) {
             return $this->isPourProduit();
         }

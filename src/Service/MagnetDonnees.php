@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Client;
 use App\Entity\Magnet;
+use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
 use Symfony\Component\Asset\Packages;
@@ -21,11 +22,19 @@ class MagnetDonnees
         ],
         Magnet::CIBLE_PRODUIT => [
             'photo' => 'Photo du produit',
+            'couleur_produit' => 'Couleur du produit',
             'surface' => "Couleur de la surface d'application",
             'picto_temps_contact' => 'Picto du temps de contact',
         ],
         Magnet::CIBLE_CLIENT => [
             'logo' => 'Photo / logo du client',
+        ],
+        Magnet::CIBLE_MEO => [
+            'picto_contenant' => 'Picto du contenant',
+            'picto_moyen_dosage' => 'Picto du moyen de dosage',
+            'picto_temps_contact' => 'Picto du temps de contact',
+            'photo' => 'Photo du produit',
+            'couleur_produit' => 'Couleur du produit',
         ],
     ];
 
@@ -55,7 +64,43 @@ class MagnetDonnees
             'sites' => 'Sites du client',
             'libre' => 'Texte libre',
         ],
+        Magnet::CIBLE_MEO => [
+            'code_meo' => 'Code MEO (produit.dosage)',
+            'code' => 'Code du produit',
+            'nom' => 'Nom du produit',
+            'code_nom' => 'Code + nom du produit',
+            'contenant' => 'Contenant',
+            'eau' => "Volume d'eau",
+            'volume_produit' => 'Volume de produit',
+            'moyen_dosage' => 'Moyen de dosage',
+            'temps_contact' => 'Temps de contact',
+            'libre' => 'Texte libre',
+        ],
     ];
+
+    /** Couleurs de produit écrites en toutes lettres (comme le picto MEO produit). */
+    private const COULEURS = [
+        'vert' => '#22c55e', 'green' => '#22c55e', 'rouge' => '#ef4444', 'red' => '#ef4444',
+        'bleu' => '#3b82f6', 'blue' => '#3b82f6', 'jaune' => '#f4d40b', 'yellow' => '#f4d40b',
+        'orange' => '#fb923c', 'violet' => '#a855f7', 'purple' => '#a855f7', 'rose' => '#ec4899',
+        'pink' => '#ec4899', 'noir' => '#111827', 'black' => '#111827', 'blanc' => '#ffffff',
+        'white' => '#ffffff', 'gris' => '#9ca3af', 'gray' => '#9ca3af', 'grey' => '#9ca3af',
+        'marron' => '#92400e', 'brown' => '#92400e',
+    ];
+
+    /** Couleur CSS d'un produit (« vert », « #22c55e »…), ou null si inconnue. */
+    public static function couleurProduit(?Produit $produit): ?string
+    {
+        $nom = mb_strtolower(trim((string) $produit?->getCouleur()));
+        if ($nom === '') {
+            return null;
+        }
+        if (preg_match('/^#[0-9a-f]{3,8}$/', $nom)) {
+            return $nom;
+        }
+
+        return self::COULEURS[$nom] ?? null;
+    }
 
     public function __construct(private readonly Packages $packages)
     {
@@ -97,7 +142,7 @@ class MagnetDonnees
      *
      * @return array{image?: string, couleur?: string}|null
      */
-    public function fond(?string $code, Produit|Necessaire|Client $element): ?array
+    public function fond(?string $code, Produit|Necessaire|Client|MeoProduit $element): ?array
     {
         if (!$code) {
             return null;
@@ -107,6 +152,15 @@ class MagnetDonnees
                 ? ['image' => $this->packages->getUrl('PictoClientsPNG/'.$element->getPicto())]
                 : null;
         }
+        if ($element instanceof MeoProduit) {
+            return match ($code) {
+                'picto_contenant' => $element->getContenant() ? ['image' => $this->packages->getUrl('PictoContenantPNG/'.$element->getContenant()->getId().'.png')] : null,
+                'picto_moyen_dosage' => $element->getMoyenDosage() ? ['image' => $this->packages->getUrl('PictoMoyenDosagePNG/'.$element->getMoyenDosage()->getId().'.png')] : null,
+                'picto_temps_contact' => $element->getTempsContact() ? ['image' => $this->packages->getUrl('PictoTempContactPNG/'.$element->getTempsContact()->getId().'.png')] : null,
+                'photo', 'couleur_produit' => $element->getProduit() ? $this->fond($code, $element->getProduit()) : null,
+                default => null,
+            };
+        }
         if ($element instanceof Necessaire) {
             return $code === 'picto' && $element->getPictoFichier()
                 ? ['image' => $this->packages->getUrl('PictoNecessairePNG/'.$element->getPictoFichier())]
@@ -115,6 +169,7 @@ class MagnetDonnees
 
         return match ($code) {
             'photo' => $element->getPhoto() ? ['image' => $this->packages->getUrl('PhotoProduit/'.$element->getPhoto())] : null,
+            'couleur_produit' => self::couleurProduit($element) ? ['couleur' => self::couleurProduit($element)] : null,
             'surface' => $element->getSurfaceApplication()?->getCouleur() ? ['couleur' => $element->getSurfaceApplication()->getCouleur()] : null,
             'picto_temps_contact' => $element->getTempsContact() ? ['image' => $this->packages->getUrl('PictoTempContactPNG/'.$element->getTempsContact()->getId().'.png')] : null,
             default => null,
@@ -122,10 +177,25 @@ class MagnetDonnees
     }
 
     /** Texte d'un emplacement pour cet élément (chaîne vide si la donnée manque). */
-    public function texte(?string $code, Produit|Necessaire|Client $element): string
+    public function texte(?string $code, Produit|Necessaire|Client|MeoProduit $element): string
     {
         if (!$code) {
             return '';
+        }
+        if ($element instanceof MeoProduit) {
+            $produit = $element->getProduit();
+            $avecUnite = fn ($valeur, $unite) => $valeur === null ? null : rtrim(rtrim(number_format((float) $valeur, 2, ',', ''), '0'), ',').($unite ? ' '.$unite->getNom() : '');
+
+            return (string) match ($code) {
+                'code_meo' => $produit ? $produit->getCode().($element->getMoyenDosage() ? '.'.$element->getMoyenDosage()->getCode() : '') : null,
+                'code', 'nom', 'code_nom' => $produit ? $this->texte($code, $produit) : null,
+                'contenant' => $element->getContenant()?->getNom(),
+                'eau' => $element->getContenant() ? $avecUnite($element->getContenant()->getVolumeEau(), $element->getContenant()->getUniteVolume()) : null,
+                'volume_produit' => $avecUnite($element->getVolumeProduit(), $element->getUniteVolume()),
+                'moyen_dosage' => $element->getMoyenDosage()?->getNom(),
+                'temps_contact' => $element->getTempsContact() ? $element->getTempsContact()->getTempsContact().' min' : null,
+                default => null,
+            };
         }
         if ($element instanceof Client) {
             return (string) match ($code) {
@@ -165,7 +235,7 @@ class MagnetDonnees
      *
      * @return array{magnet: Magnet, cases: list<array{largeur: float, fond: ?array, textes: array<string, array{texte: string, taille: ?int}>}>}
      */
-    public function rendu(Magnet $magnet, Produit|Necessaire|Client $element): array
+    public function rendu(Magnet $magnet, Produit|Necessaire|Client|MeoProduit $element): array
     {
         $cases = [];
         foreach ($magnet->getCases() as $case) {

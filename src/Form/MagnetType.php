@@ -33,6 +33,7 @@ class MagnetType extends AbstractType
         }
         $choix['Tous les nécessaires'] = Magnet::CIBLE_NECESSAIRE;
         $choix['Produits'] = Magnet::CIBLE_PRODUIT;
+        $choix['MEO produit'] = Magnet::CIBLE_MEO;
         $choix['Clients'] = Magnet::CIBLE_CLIENT;
 
         $builder

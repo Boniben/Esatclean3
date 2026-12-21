@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Client;
 use App\Entity\Magnet;
+use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -26,7 +27,7 @@ class MagnetRepository extends ServiceEntityRepository
     }
 
     /** Modèles utilisables pour ce produit / ce nécessaire / ce client. @return Magnet[] */
-    public function findPour(Produit|Necessaire|Client $element): array
+    public function findPour(Produit|Necessaire|Client|MeoProduit $element): array
     {
         return array_values(array_filter($this->findBy([], ['nom' => 'ASC']), fn (Magnet $m) => $m->convientPour($element)));
     }
