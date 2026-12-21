@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Magnets – {{ titre }}{% endblock %}
+
+{% block body %}
+    {{ include('magnet/_style.html.twig') }}
+    <style>
+        .mg-choix { display: flex; flex-direction: column; gap: 14px; }
+        .mg-ligne { display: flex; align-items: flex-start; gap: 16px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; flex-wrap: wrap; }
+        .mg-ligne.decoche { opacity: .45; }
+        .mg-ligne-info { min-width: 220px; display: flex; flex-direction: column; gap: 6px; }
+        .mg-ligne-info label { font-weight: 600; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+        .mg-ligne-info input[type=checkbox] { width: 20px; height: 20px; }
+        .mg-ligne-info input[type=number] { width: 70px; }
+        .mg-apercu { overflow-x: auto; max-width: 100%; }
+        #mg-planche { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 8mm; }
+            .app-header, .app-footer, .no-print, .alert-flash { display: none !important; }
+            html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+            .app-main, .app-main > .container { margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important; }
+            #mg-planche { display: flex !important; flex-wrap: wrap; gap: 0; align-content: flex-start; }
+            /* Traits de coupe : chaque magnet garde son cadre noir, un léger espace sépare les magnets. */
+            #mg-planche .mg { margin: 0 2mm 2mm 0; break-inside: avoid; page-break-inside: avoid; }
+        }
+    </style>
+
+    <div class="no-print">
+        <div class="page-header">
+            <div>
+                <h1>🧲 Magnets – {{ titre }}</h1>
+                <p class="text-muted text-sm" style="margin:0;">Coche les magnets à imprimer et choisis le nombre d'exemplaires. Aperçu à taille réelle.</p>
+            </div>
+            <div class="btn-group">
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_magnet_index') }}" class="btn btn-secondary">⚙️ Modèles de magnets</a>
+                {% endif %}
+                <button type="button" class="btn btn-success" id="mg-imprimer" {{ rendus is empty ? 'disabled' }}>🖨️ Imprimer la sélection</button>
+            </div>
+        </div>
+
+        {% if rendus is empty %}
+            <p class="alert alert-flash alert-flash--warning">
+                Aucun modèle de magnet ne correspond à cet élément.
+                {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_magnet_new') }}">Créer un modèle de magnet</a>.{% endif %}
+            </p>
+        {% else %}
+            <p class="text-sm" style="color:#9a3412;">À l'impression, choisis <strong>« Taille réelle » / échelle 100 %</strong> (pas « Ajuster à la page ») pour garder les dimensions en cm.</p>
+            <div class="mg-choix">
+                {% for rendu in rendus %}
+                    <div class="mg-ligne" data-magnet>
+                        <div class="mg-ligne-info">
+                            <label><input type="checkbox" checked data-coche> {{ rendu.magnet.nom }}</label>
+                            <span class="text-muted text-sm">{{ rendu.magnet.hauteur|number_format(2, ',', '')|trim('0', 'right')|trim(',', 'right') }} cm × {{ rendu.magnet.largeurTotale|number_format(2, ',', '')|trim('0', 'right')|trim(',', 'right') }} cm</span>
+                            <span class="text-sm">Exemplaires : <input type="number" min="1" max="50" value="1" data-quantite></span>
+                        </div>
+                        <div class="mg-apercu">{{ include('magnet/_rendu.html.twig', {'rendu': rendu}) }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="mt-3">
+            <a href="{{ retour }}" class="btn btn-secondary">← Retour</a>
+        </div>
+    </div>
+
+    <div id="mg-planche"></div>
+
+    <script>
+        (function () {
+            ajusterMagnets();
+            document.querySelectorAll('[data-magnet]').forEach(function (ligne) {
+                var coche = ligne.querySelector('[data-coche]');
+                coche.addEventListener('change', function () { ligne.classList.toggle('decoche', !coche.checked); });
+            });
+            var bouton = document.getElementById('mg-imprimer');
+            if (!bouton) { return; }
+            bouton.addEventListener('click', function () {
+                var planche = document.getElementById('mg-planche');
+                planche.innerHTML = '';
+                var total = 0;
+                document.querySelectorAll('[data-magnet]').forEach(function (ligne) {
+                    if (!ligne.querySelector('[data-coche]').checked) { return; }
+                    var n = Math.max(1, Math.min(50, parseInt(ligne.querySelector('[data-quantite]').value, 10) || 1));
+                    var modele = ligne.querySelector('.mg');
+                    for (var i = 0; i < n; i++) { planche.appendChild(modele.cloneNode(true)); total++; }
+                });
+                if (!total) { bouton.textContent = '⚠️ Coche au moins un magnet'; return; }
+                bouton.textContent = '🖨️ Imprimer la sélection';
+                window.print();
+            });
+        })();
+    </script>
+{% endblock %}
