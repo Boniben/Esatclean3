@@ -10,13 +10,15 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Fiche besoin d'une prestation : on choisit un client, un contrat et une plage horaire,
  * puis on imprime la liste de ce qu'il faut emporter.
- * Lecture et impression ouvertes à tous, comme les fiches d'intervention.
+ * Réservé aux moniteurs et à l'admin.
  */
 #[Route('/fiche-besoin')]
+#[IsGranted('ROLE_MONITEUR')]
 final class FicheBesoinController extends AbstractController
 {
     public function __construct(private readonly FicheBesoin $ficheBesoin)

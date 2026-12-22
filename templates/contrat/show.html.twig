@@ -33,7 +33,7 @@
         <a href="{{ path('app_contrat_sommaire', {'id': contrat.id}) }}" class="btn btn-primary">Voir le sommaire</a>
     </div>
 
-    {% if contrat.actif %}
+    {% if contrat.actif and is_granted('ROLE_MONITEUR') %}
     <div class="card" style="margin-bottom: 1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.9rem 1.1rem; border-left:4px solid #9DC3E6;">
         <div>
             <strong>🧺 Fiche besoin intervention</strong>
