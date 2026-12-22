@@ -15,9 +15,41 @@
 .lx-fiche-bas { margin-top:auto; padding:0 30px 46px; text-align:center; font-style:italic; }
 .lx-fiche-bas .titre { font-size:22px; text-decoration:underline; margin-bottom:14px; }
 .lx-fiche-bas .texte { font-size:18px; line-height:1.4; min-height:26px; }
-.lx-fiche-produit { padding:30px 40px; font-size:20px; }
-.lx-fiche-produit div { padding:10px 0; border-bottom:1px solid #bbb; }
-.lx-fiche-produit b { display:inline-block; width:160px; }
+.lx-fiche.produit { inset:50px 50px 60px; }
+/* ---- Fiche produit ---- */
+.lxp-tete { border-bottom:2.5px solid #000; flex:none; }
+.lxp-titre { text-align:center; font-size:34px; font-weight:800; padding:10px 0; border-bottom:2px solid #000; }
+.lxp-actions { display:flex; padding:8px; gap:8px; }
+.lxp-action { flex:1; min-height:150px; border:1.5px dashed rgba(255,255,255,.9); display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:8px 4px; text-align:center; }
+.lxp-action-nom { font-size:24px; font-style:italic; }
+.lxp-action-suite { font-size:15px; font-style:italic; min-height:20px; text-transform:lowercase; }
+.lxp-action img { width:70px; height:70px; object-fit:contain; border:1px solid #000; background:#fff; margin-top:8px; }
+.lxp-nom { text-align:center; font-size:56px; font-weight:800; line-height:1.15; margin:34px 30px 18px; }
+.lxp-photo { height:340px; display:flex; align-items:center; justify-content:center; }
+.lxp-photo img { max-width:420px; max-height:340px; object-fit:contain; }
+.lxp-methode { display:flex; margin:auto 14px 0; border:2px solid #000; }
+.lxp-m-gauche { flex:1; border-right:2px solid #000; }
+.lxp-m-droite { width:150px; flex:none; display:flex; flex-direction:column; }
+.lxp-m-entete { background:#d9d9d9; border-bottom:2px solid #000; text-align:center; font-weight:700; text-decoration:underline; font-size:19px; height:36px; line-height:36px; }
+.lxp-m-droite .lxp-m-entete { font-size:15px; }
+.lxp-m-lignes { display:grid; grid-template-columns:44px repeat(var(--nb), 1fr); }
+.lxp-m-label { border-right:1.5px solid #000; border-bottom:1.5px solid #000; display:flex; align-items:center; justify-content:center; height:110px; }
+.lxp-m-label span { writing-mode:vertical-rl; transform:rotate(180deg); font-style:italic; font-size:14px; max-height:100px; text-align:center; line-height:1.15; }
+.lxp-m-case { border-right:1.5px solid #000; border-bottom:1.5px solid #000; display:flex; align-items:center; justify-content:center; padding:6px; }
+.lxp-duo { display:flex; border:1.5px solid #000; width:100%; height:92px; }
+.lxp-contenant, .lxp-dosage { width:55%; border-right:1.5px solid #000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+.lxp-contenant img { width:56px; height:56px; object-fit:contain; mix-blend-mode:multiply; }
+.lxp-contenant b { font-size:13px; }
+.lxp-dosage img { width:70px; height:70px; object-fit:contain; }
+.lxp-dosage span { font-size:12px; text-align:center; }
+.lxp-valeur { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:18px; }
+.lxp-valeur i { font-size:12px; text-decoration:underline; align-self:flex-start; margin-left:6px; }
+.lxp-temps { flex:1; display:flex; align-items:center; justify-content:center; }
+.lxp-temps img { width:80px; height:80px; object-fit:contain; border:1.5px solid #000; }
+.lxp-precisions { margin:22px 14px 14px; border:2px solid #000; }
+.lxp-p-entete { background:#d9d9d9; border-bottom:2px solid #000; text-align:center; font-weight:700; text-decoration:underline; font-size:18px; height:34px; line-height:34px; }
+.lxp-p-texte { min-height:70px; padding:8px 14px; font-style:italic; font-size:16px; }
+.lxp-p-texte div::before { content:"♦"; font-style:normal; margin-right:18px; }
 </style>
 
 <div class="lx-barre">
@@ -41,13 +73,9 @@
 <div class="lx-wrap">
 {% for e in elements %}
     <div class="lx-page">
-        <div class="lx-fiche">
+        <div class="lx-fiche {{ f.cle == 'produit' ? 'produit' }}">
         {% if f.cle == 'produit' %}
-            {# Fiche produit : trame à construire avec Benjamin. #}
-            <div class="lx-fiche-tete"><span>Produit :</span><u>{{ e.code }}</u></div>
-            <div class="lx-fiche-nom" style="margin-top:50px;">« {{ e.nom }} »</div>
-            <div class="lx-fiche-image">{{ include('lexique/_image.html.twig', {e: e, produit: true}) }}</div>
-            <p style="text-align:center; color:#888; font-style:italic; margin-top:30px;">Fiche produit provisoire, trame à construire.</p>
+            {{ include('lexique/_fiche_produit.html.twig', {e: e}) }}
         {% else %}
             {% set libelle = {
                 'Tâche': 'Tâche :',

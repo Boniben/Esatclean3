@@ -2,12 +2,14 @@
 
 namespace App\Twig;
 
+use App\Service\MagnetDonnees;
 use App\Service\MagnetLot;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
  * nb_nouveaux_magnets() : nombre de « Nouveaux magnets à imprimer » (pastille rouge du bandeau).
+ * couleur_produit(produit) : couleur CSS du produit.
  */
 class MagnetExtension extends AbstractExtension
 {
@@ -21,6 +23,8 @@ class MagnetExtension extends AbstractExtension
     {
         return [
             new TwigFunction('nb_nouveaux_magnets', fn (): int => $this->nb ??= count($this->lot->nouveaux())),
+            // Couleur CSS d'un produit (« vert » → #22c55e), comme sur les magnets et les cartes MEO.
+            new TwigFunction('couleur_produit', fn ($produit): ?string => MagnetDonnees::couleurProduit($produit)),
         ];
     }
 }
