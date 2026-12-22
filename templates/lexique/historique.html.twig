@@ -1,6 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% set titre = 'Historique des codes ' ~ f.etiquette|lower %}
+{% set produit = f.cle == 'produit' %}
 {% block title %}{{ titre }}{% endblock %}
 
 {% block body %}
@@ -13,6 +14,10 @@
 .lx-c-code { width:150px; flex:none; border-right:1.5px solid #000; }
 .lx-c-code b { margin:0 3px; }
 .lx-c-nom { flex:1; font-style:italic; text-overflow:ellipsis; }
+.lx-c-four { width:220px; flex:none; border-left:1.5px solid #000; justify-content:center; text-align:center; font-weight:700; font-size:13px; white-space:normal !important; line-height:1.1; }
+.lx-c-ref { width:140px; flex:none; border-left:1.5px solid #000; justify-content:center; font-weight:700; font-size:13px; }
+.lx-row.entete { font-weight:700; font-style:italic; text-decoration:underline; background:#f2f2f2; }
+.lx-row.entete > div { justify-content:center; }
 .lx-row.desactive { color:#666; }
 .lx-row.desactive .lx-c-nom::after { content:" (désactivé)"; font-size:12px; margin-left:4px; }
 </style>
@@ -26,17 +31,29 @@
         <div class="lx-colonnes">
         {% for colonne in page %}
             <div class="lx-col">
+                {% if produit %}
+                    <div class="lx-row entete">
+                        <div class="lx-c-code">Code</div>
+                        <div class="lx-c-nom">Nom</div>
+                        <div class="lx-c-four">Fournisseur</div>
+                        <div class="lx-c-ref">Réf. client</div>
+                    </div>
+                {% endif %}
                 {% for e in colonne %}
                     <div class="lx-row {{ e.actif is same as(false) ? 'desactive' }}">
                         <div class="lx-c-code">{{ f.etiquette }} «<b>{{ e.code }}</b>» :</div>
                         <div class="lx-c-nom">{{ e.nom }}</div>
+                        {% if produit %}
+                            <div class="lx-c-four">{{ e.fournisseurs|map(fr => fr.nom)|join(', ') }}</div>
+                            <div class="lx-c-ref">{{ e.referenceClient }}</div>
+                        {% endif %}
                     </div>
                 {% else %}
                     <div class="lx-row"><div class="lx-c-nom">Aucun code.</div></div>
                 {% endfor %}
             </div>
         {% endfor %}
-        {% if page|length < 2 %}<div class="lx-col" style="border:none;"></div>{% endif %}
+        {% if not produit and page|length < 2 %}<div class="lx-col" style="border:none;"></div>{% endif %}
         </div>
         <div class="lx-pied">
             <span>Lexique · {{ f.libelle }}</span>

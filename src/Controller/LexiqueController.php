@@ -117,14 +117,16 @@ final class LexiqueController extends AbstractController
         $alerte = $this->aImprimer->documentDeLaFamille($famille, $document);
 
         if ($document === LexiqueAImprimer::HISTORIQUE) {
-            // Historique : simple liste code + nom, actifs et désactivés, deux colonnes par feuille.
+            // Historique : liste code + nom, actifs et désactivés, deux colonnes par feuille
+            // (une seule pour les produits, avec fournisseur et réf. client).
             $elements = $this->lexique->elements($famille, true);
             $colonnes = $elements ? array_chunk($elements, self::LIGNES_HISTORIQUE) : [[]];
 
             return $this->render('lexique/historique.html.twig', [
                 'f' => $f,
                 'pluriel' => Lexique::pluriel($f),
-                'pages' => array_chunk($colonnes, 2),
+                // Produits : une seule colonne large (fournisseur et réf. client en plus).
+                'pages' => array_chunk($colonnes, $famille === 'produit' ? 1 : 2),
                 'nb' => \count($elements),
                 'alerte' => $alerte,
             ]);

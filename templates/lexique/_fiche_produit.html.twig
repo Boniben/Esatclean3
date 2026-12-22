@@ -1,0 +1,89 @@
+{# Fiche produit du lexique, d'après la fiche P.07 de Benjamin (22/12). Variable : e (Produit). #}
+{% set couleur = couleur_produit(e) ?: '#ffffff' %}
+{# Listes réindexées (0, 1, 2…) : seulement les actions chimiques et MEO actives. #}
+{% set actions = [] %}
+{% for a in e.actionsChimiques %}{% if a.actif is not same as(false) %}{% set actions = actions|merge([a]) %}{% endif %}{% endfor %}
+{% set meos = [] %}
+{% for m in e.meoProduits %}{% if m.actif is not same as(false) %}{% set meos = meos|merge([m]) %}{% endif %}{% endfor %}
+{% set nbCases = max(3, actions|length) %}
+{% set nbColonnes = max(4, meos|length) %}
+
+<div class="lxp-tete" style="background:{{ couleur }};">
+    <div class="lxp-titre">PRODUIT :&nbsp;&nbsp;<u>{{ e.code }}</u></div>
+    <div class="lxp-actions">
+        {% for i in 0..(nbCases - 1) %}
+            {% set a = actions[i] ?? null %}
+            <div class="lxp-action">
+                {% if a %}
+                    {% set mots = a.nom|split(' ', 2) %}
+                    <div class="lxp-action-nom">{{ mots[0]|lower|capitalize }}</div>
+                    <div class="lxp-action-suite">{{ mots[1] ?? '' }}</div>
+                    {% if a.pictoFichier %}<img src="{{ asset('PictoNecessairePNG/' ~ a.pictoFichier) }}" alt="" onerror="this.remove()">{% endif %}
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="lxp-nom">« {{ e.nom }} »</div>
+<div class="lxp-photo">
+    {% if e.photo %}<img src="{{ asset('PhotoProduit/' ~ e.photo) }}" alt="">{% endif %}
+</div>
+
+<div class="lxp-methode">
+    <div class="lxp-m-gauche">
+        <div class="lxp-m-entete">Méthode d’application</div>
+        <div class="lxp-m-lignes" style="--nb: {{ nbColonnes }};">
+            <div class="lxp-m-label"><span>Mise en œuvre</span></div>
+            {% for i in 0..(nbColonnes - 1) %}
+                {% set m = meos[i] ?? null %}
+                <div class="lxp-m-case">
+                    {% if m %}
+                        <div class="lxp-duo">
+                            <div class="lxp-contenant" style="background:{{ couleur }};">
+                                {% if m.contenant %}<img src="{{ asset('PictoContenantPNG/' ~ m.contenant.id ~ '.png') }}" alt="" onerror="this.remove()">{% endif %}
+                                <b>{{ e.code }}{% if m.moyenDosage %}.{{ m.moyenDosage.code }}{% endif %}</b>
+                            </div>
+                            <div class="lxp-valeur"><i>Eau :</i>
+                                <b>{% if m.contenant and m.contenant.volumeEau is not null %}{{ m.contenant.volumeEau }}{% if m.contenant.uniteVolume %} {{ m.contenant.uniteVolume.nom }}{% endif %}{% else %}-{% endif %}</b>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <div class="lxp-m-label"><span>Dilution associée</span></div>
+            {% for i in 0..(nbColonnes - 1) %}
+                {% set m = meos[i] ?? null %}
+                <div class="lxp-m-case">
+                    {% if m %}
+                        <div class="lxp-duo">
+                            <div class="lxp-dosage">
+                                {% if m.moyenDosage %}<img src="{{ asset('PictoMoyenDosagePNG/' ~ m.moyenDosage.id ~ '.png') }}" alt="{{ m.moyenDosage.nom }}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))">{% endif %}
+                            </div>
+                            <div class="lxp-valeur">
+                                <b>{% if m.volumeProduit is not null %}{{ m.volumeProduit }}{% if m.uniteVolume %} {{ m.uniteVolume.nom }}{% endif %}{% elseif m.moyenDosage and m.moyenDosage.code == 'PE' %}PAE{% else %}-{% endif %}</b>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="lxp-m-droite">
+        <div class="lxp-m-entete">Temps de contact</div>
+        <div class="lxp-temps">
+            {% if e.tempsContact %}
+                <img src="{{ asset('PictoTempContactPNG/' ~ e.tempsContact.id ~ '.png') }}" alt="{{ e.tempsContact.tempsContact }} min" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="lxp-precisions">
+    <div class="lxp-p-entete">Précisions si nécessaire</div>
+    <div class="lxp-p-texte">
+        {% for ligne in (e.precisionsUtilisation ?? '')|split("\n")|map(l => l|trim)|filter(l => l is not empty) %}
+            <div>{{ ligne }}</div>
+        {% endfor %}
+    </div>
+</div>
