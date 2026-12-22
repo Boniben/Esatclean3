@@ -23,7 +23,7 @@ final class FicheBesoinController extends AbstractController
     {
     }
 
-    /** Menu en trois étapes : client, contrat, plage horaire. */
+    /** Menu en quatre étapes : client, contrat, plage horaire, fiches d'intervention à prendre. */
     #[Route('', name: 'app_fiche_besoin', methods: ['GET'])]
     public function index(Request $request, ClientRepository $clients, JourDeLaSemaineRepository $jours): Response
     {
@@ -51,38 +51,44 @@ final class FicheBesoinController extends AbstractController
             }
         }
 
+        $selection = $contrat ? $this->ficheBesoin->prestation($contrat, $request->query->getInt('jour'), $request->query->getString('debut')) : null;
+        // Retour depuis la fiche : on retrouve les fiches qui étaient cochées.
+        $coches = array_map('intval', $request->query->all('fiches'));
+
         return $this->render('fiche_besoin/index.html.twig', [
+            'selection' => $selection,
+            'coches' => $coches ?: array_keys($selection['prestation']['fiches'] ?? []),
             'clients' => $liste,
             'contratsParClient' => $contratsParClient,
             'client' => $client,
             'contrats' => $contrats,
             'contrat' => $contrat,
             'jours' => $jours->findBy([], ['id' => 'ASC']),
-            'planning' => $contrat ? $this->ficheBesoin->planning($contrat) : [],
+            'prestations' => $contrat ? $this->ficheBesoin->prestations($contrat) : [],
             'sansHoraire' => $contrat ? $this->ficheBesoin->fichesSansHoraire($contrat) : [],
         ]);
     }
 
-    #[Route('/{id}/{jour}/{heure}', name: 'app_fiche_besoin_show', requirements: ['id' => '\d+', 'jour' => '\d+', 'heure' => '\d{2}:\d{2}'], methods: ['GET'])]
-    public function show(Request $request, Contrat $contrat, int $jour, string $heure, JourDeLaSemaineRepository $jours): Response
+    #[Route('/{id}/{jour}/{debut}', name: 'app_fiche_besoin_show', requirements: ['id' => '\d+', 'jour' => '\d+', 'debut' => '\d{2}:\d{2}'], methods: ['GET'])]
+    public function show(Request $request, Contrat $contrat, int $jour, string $debut, JourDeLaSemaineRepository $jours): Response
     {
-        $toutes = $this->ficheBesoin->fichesDuJour($contrat, $jour, $heure);
-        $choisir = fn (callable $critere): array => array_values(array_filter($toutes, $critere));
-        $defaut = $choisir(fn (array $f) => $f['debut'] === $heure);
-        if (!$defaut) {
-            throw $this->createNotFoundException('Aucune zone ne commence à cet horaire.');
+        $selection = $this->ficheBesoin->prestation($contrat, $jour, $debut);
+        if (!$selection) {
+            throw $this->createNotFoundException('Aucune prestation ne commence à cet horaire.');
         }
 
-        // Par défaut, les zones qui commencent à l'horaire choisi ; on peut en cocher ou décocher à l'écran.
-        $coches = array_map('intval', $request->query->all('zones'));
-        $retenues = $choisir(fn (array $f) => in_array($f['fiche']->getId(), $coches, true)) ?: $defaut;
+        // Fiches cochées à l'étape précédente ; sans sélection, toutes celles de la plage.
+        $coches = array_flip(array_map('intval', $request->query->all('fiches')));
+        $retenues = array_intersect_key($selection['prestation']['fiches'] + $selection['autres'], $coches) ?: $selection['prestation']['fiches'];
+        usort($retenues, fn (array $a, array $b) => [$a['debut'], $a['fin'], $a['zone']] <=> [$b['debut'], $b['fin'], $b['zone']]);
         $besoins = $this->ficheBesoin->besoins(array_column($retenues, 'fiche'));
 
         return $this->render('fiche_besoin/show.html.twig', [
             'contrat' => $contrat,
-            'jour' => $jours->find($jour)?->getNom(),
-            'heure' => $heure,
-            'toutes' => $toutes,
+            'jour' => $jours->find($jour),
+            'plageDebut' => $debut,
+            'debut' => min(array_column($retenues, 'debut')),
+            'fin' => max(array_column($retenues, 'fin')),
             'retenues' => $retenues,
             'nbElements' => array_sum(array_map(fn (array $r) => count($r['elements']), $besoins)),
             'pages' => $this->ficheBesoin->pages($besoins, count($retenues)),

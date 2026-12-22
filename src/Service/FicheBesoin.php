@@ -10,7 +10,7 @@ use App\Entity\Plage;
 
 /**
  * Fiche besoin d'une prestation : tout ce qu'il faut emporter pour réaliser les zones
- * d'un contrat à un horaire de début (matériel, accessoires, réutilisables, consommables,
+ * d'un contrat sur une plage horaire (matériel, accessoires, réutilisables, consommables,
  * produits avec leur contenant de mise en œuvre). Chaque élément n'apparaît qu'une fois.
  */
 class FicheBesoin
@@ -37,30 +37,67 @@ class FicheBesoin
     private const HAUTEUR_LIGNE_PRODUIT = 142;
 
     /**
-     * Horaires de début du contrat, rangés comme dans le planning des fiches d'intervention :
-     * par demi-journée (le matin commence avant 12 h) puis par jour.
+     * Prestations d'un contrat : les fiches du même jour et de la même demi-journée dont les
+     * horaires se suivent ou se chevauchent forment une seule plage (8:00-10:00 et 8:59-11:00
+     * donnent 8:00-11:00). Le matin commence avant 12 h, comme dans le planning des fiches.
      *
-     * @return array<string, array<int, array<string, list<string>>>> [periode][id du jour][« 08:00 »] => zones
+     * @return list<array{jourId: int, periode: string, debut: string, fin: string, fiches: array<int, array{fiche: Intervention, zone: string, debut: string, fin: string}>}>
      */
-    public function planning(Contrat $contrat): array
+    public function prestations(Contrat $contrat): array
     {
-        $planning = [self::MATIN => [], self::APRES_MIDI => []];
+        $groupes = [];
         foreach ($contrat->getInterventions() as $fiche) {
             foreach ($fiche->getPlages() as $plage) {
                 if (self::estComplete($plage)) {
-                    $planning[self::periode($plage)][$plage->getJourDeLaSemaine()->getId()][$plage->getHeureDebut()->format('H:i')][] = (string) $fiche->getZonesClient()?->getNom();
+                    $groupes[$plage->getJourDeLaSemaine()->getId().'|'.self::periode($plage)][] = [
+                        'fiche' => $fiche,
+                        'zone' => (string) $fiche->getZonesClient()?->getNom(),
+                        'debut' => $plage->getHeureDebut()->format('H:i'),
+                        'fin' => $plage->getHeureFin()->format('H:i'),
+                    ];
                 }
             }
         }
-        foreach ($planning as &$jours) {
-            foreach ($jours as &$heures) {
-                ksort($heures);
-            }
-            unset($heures);
-        }
-        unset($jours);
 
-        return $planning;
+        $prestations = [];
+        foreach ($groupes as $cle => $lignes) {
+            [$jourId, $periode] = explode('|', $cle);
+            usort($lignes, fn (array $a, array $b) => [$a['debut'], $a['fin'], $a['zone']] <=> [$b['debut'], $b['fin'], $b['zone']]);
+            $courante = null;
+            foreach ($lignes as $l) {
+                if ($courante === null || $l['debut'] > $prestations[$courante]['fin']) {
+                    $prestations[] = ['jourId' => (int) $jourId, 'periode' => $periode, 'debut' => $l['debut'], 'fin' => $l['fin'], 'fiches' => []];
+                    $courante = array_key_last($prestations);
+                }
+                $prestations[$courante]['fin'] = max($prestations[$courante]['fin'], $l['fin']);
+                $prestations[$courante]['fiches'][$l['fiche']->getId()] ??= $l;
+            }
+        }
+
+        return $prestations;
+    }
+
+    /**
+     * Prestation d'un jour commençant à cet horaire, avec les autres fiches du même jour
+     * (hors plage) que l'on peut y ajouter à la main.
+     *
+     * @return array{prestation: array, autres: array<int, array{fiche: Intervention, zone: string, debut: string, fin: string}>}|null
+     */
+    public function prestation(Contrat $contrat, int $jourId, string $debut): ?array
+    {
+        $duJour = array_filter($this->prestations($contrat), fn (array $p) => $p['jourId'] === $jourId);
+        foreach ($duJour as $p) {
+            if ($p['debut'] === $debut) {
+                $autres = [];
+                foreach ($duJour as $autre) {
+                    $autres += array_diff_key($autre['fiches'], $p['fiches']);
+                }
+
+                return ['prestation' => $p, 'autres' => $autres];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -74,31 +111,6 @@ class FicheBesoin
             $contrat->getInterventions()->toArray(),
             fn (Intervention $i) => !$i->getPlages()->exists(fn ($k, Plage $p) => self::estComplete($p))
         ));
-    }
-
-    /**
-     * Toutes les fiches à réaliser ce jour-là. Une fiche faite deux fois dans la journée n'est
-     * comptée qu'une fois, avec l'horaire demandé s'il en fait partie.
-     *
-     * @return list<array{fiche: Intervention, zone: string, debut: string, fin: string}> triées par heure
-     */
-    public function fichesDuJour(Contrat $contrat, int $jourId, string $debut): array
-    {
-        $liste = [];
-        foreach ($contrat->getInterventions() as $fiche) {
-            foreach ($fiche->getPlages() as $plage) {
-                if (!self::estComplete($plage) || $plage->getJourDeLaSemaine()->getId() !== $jourId) {
-                    continue;
-                }
-                $d = $plage->getHeureDebut()->format('H:i');
-                if (!isset($liste[$fiche->getId()]) || $d === $debut) {
-                    $liste[$fiche->getId()] = ['fiche' => $fiche, 'zone' => (string) $fiche->getZonesClient()?->getNom(), 'debut' => $d, 'fin' => $plage->getHeureFin()->format('H:i')];
-                }
-            }
-        }
-        usort($liste, fn (array $a, array $b) => [$a['debut'], $a['fin'], $a['zone']] <=> [$b['debut'], $b['fin'], $b['zone']]);
-
-        return $liste;
     }
 
     /**
