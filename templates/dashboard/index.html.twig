@@ -118,6 +118,11 @@
         color: var(--color-text);
     }
 
+    /* Une carte seule sur la dernière ligne est centrée. */
+    @media (min-width: 541px) {
+        .accueil-card:last-child:nth-child(3n + 1) { grid-column: 2; }
+    }
+
     /* Icône de chaque carte */
     .accueil-card__icon {
         width: 64px;
@@ -556,6 +561,14 @@
                 <div class="accueil-card__icon icon-necessaires">🧰</div>
                 <div class="accueil-card__title">Nécessaires</div>
                 <p class="accueil-card__desc">Consulter les tâches, matériels, accessoires, consommables… par type.</p>
+                <div class="accueil-card__arrow">→</div>
+            </a>
+
+            {# Carte — Fiche besoin d'une prestation (moniteurs et admin) #}
+            <a href="{{ path('app_fiche_besoin') }}" class="accueil-card">
+                <div class="accueil-card__icon icon-clients">🧺</div>
+                <div class="accueil-card__title">Fiche besoin intervention</div>
+                <p class="accueil-card__desc">Matériel, consommables et produits à emporter pour une prestation, à imprimer.</p>
                 <div class="accueil-card__arrow">→</div>
             </a>
 

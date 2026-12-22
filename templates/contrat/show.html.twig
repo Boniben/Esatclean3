@@ -33,6 +33,16 @@
         <a href="{{ path('app_contrat_sommaire', {'id': contrat.id}) }}" class="btn btn-primary">Voir le sommaire</a>
     </div>
 
+    {% if contrat.actif and is_granted('ROLE_MONITEUR') %}
+    <div class="card" style="margin-bottom: 1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.9rem 1.1rem; border-left:4px solid #9DC3E6;">
+        <div>
+            <strong>🧺 Fiche besoin intervention</strong>
+            <p class="text-muted text-sm" style="margin:0.2rem 0 0;">Matériel, consommables et produits à emporter pour une plage horaire du contrat, avec une case pour noter les quantités.</p>
+        </div>
+        <a href="{{ path('app_fiche_besoin', {client: contrat.sitesClient.client.id, contrat: contrat.id}) }}" class="btn btn-primary">Choisir la plage</a>
+    </div>
+    {% endif %}
+
     {% for zone in contrat.sitesClient.zonesClients %}
         <div class="card" style="margin-bottom: 1rem;">
             <div class="card-header">

@@ -293,7 +293,7 @@
 {# ── 2 - Impression document ── #}
 <section class="admin-section">
     <h2 class="admin-section-title"><span class="admin-section-num">2</span> 🖨️ Impression document</h2>
-    <p class="admin-section-desc">Sommaires des classeurs clients, lexique et magnets à imprimer</p>
+    <p class="admin-section-desc">Sommaires des classeurs clients, fiches besoin, lexique et magnets à imprimer</p>
     <div class="admin-grid">
 
     {# Sommaires #}
@@ -312,6 +312,20 @@
                 <a href="{{ path('app_sommaire_reimpression') }}" class="admin-link">🟢 Sommaire des contrats à réimprimer (0)</a>
             {% endif %}
             <a href="{{ path('app_sommaire_admin') }}" class="admin-link">🔤 Modifier tous les sommaires classeur clients</a>
+        </div>
+    </div>
+
+    {# Fiche besoin d'une prestation #}
+    <div class="admin-cat cat-orange">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">🧺</div>
+            <div>
+                <div class="admin-cat-title">Fiche besoin intervention</div>
+                <div class="admin-cat-desc">Ce qu'il faut emporter pour une prestation : client, contrat, plage horaire</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            <a href="{{ path('app_fiche_besoin') }}" class="admin-link">🧺 Préparer une fiche besoin intervention</a>
         </div>
     </div>
 

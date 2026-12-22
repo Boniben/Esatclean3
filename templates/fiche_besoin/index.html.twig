@@ -1,0 +1,172 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Fiche besoin intervention{% endblock %}
+
+{% block body %}
+<style>
+.fb-etape { scroll-margin-top:75px; background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 18px; margin-bottom:14px; }
+.fb-etape-tete { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.fb-num { width:30px; height:30px; border-radius:50%; background:#2c3e50; color:#fff; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+.fb-etape-tete h2 { margin:0; font-size:1.1rem; }
+.fb-choisi { font-weight:700; }
+.fb-etape-tete .btn { margin-left:auto; }
+.fb-grille { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; margin-top:12px; }
+.fb-carte { display:flex; align-items:center; gap:10px; border:2px solid #d0d4db; border-radius:10px; padding:10px 12px; background:#fff; color:var(--color-text); }
+a.fb-carte:hover { border-color:var(--color-primary); background:#f0f6ff; }
+.fb-carte--vide { opacity:.55; }
+.fb-carte img { width:44px; height:44px; object-fit:contain; flex:none; }
+.fb-carte strong { display:block; line-height:1.2; }
+.fb-carte small { color:var(--color-text-secondary); }
+/* Même présentation que le planning de la fiche d'intervention (sans <table> : règle mobile de base.html.twig). */
+.fb-planning { display:grid; grid-template-columns:70px repeat(var(--nb), 1fr); border:2px solid #000; margin-top:12px; background:#fff; }
+.fb-planning > div { border-right:1px solid #000; border-bottom:1px solid #000; padding:8px; min-width:0; }
+.fb-jour { background:#9DC3E6; font-weight:700; text-align:center; }
+.fb-periode { display:flex; align-items:center; justify-content:center; }
+.fb-periode img { width:44px; height:44px; object-fit:contain; }
+.fb-heures { display:flex; flex-direction:column; gap:6px; min-height:74px; justify-content:center; }
+.fb-heure { display:block; text-align:center; border:2px solid var(--color-primary); border-radius:8px; padding:4px 6px; background:#f0f6ff; line-height:1.25; }
+.fb-heure:hover, .fb-heure--choisie { background:var(--color-primary); color:#fff; }
+.fb-heure strong { font-size:1.05rem; display:block; }
+.fb-heure small { font-size:.75rem; }
+.fb-fiches { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:8px; margin-top:10px; }
+.fb-fiche { display:flex; align-items:center; gap:10px; margin:0; border:2px solid #d0d4db; border-radius:8px; padding:9px 12px; cursor:pointer; font-weight:600; }
+.fb-fiche:has(:checked) { border-color:var(--color-success); background:#f0faf4; }
+.fb-fiche input { width:18px; height:18px; flex:none; }
+.fb-fiche span { margin-left:auto; font-weight:500; white-space:nowrap; }
+@media (max-width: 700px) {
+    .fb-planning { overflow-x:auto; grid-template-columns:56px repeat(var(--nb), minmax(120px, 1fr)); }
+}
+</style>
+
+<h1 style="text-align:center; margin:0 0 6px;">🧺 Fiche besoin intervention</h1>
+<p class="text-muted text-sm" style="text-align:center; margin:0 0 16px;">Tout ce qu'il faut emporter pour une prestation : matériel, accessoires, réutilisables, consommables et produits.</p>
+
+{# ── 1. Client ── #}
+<div class="fb-etape">
+    <div class="fb-etape-tete">
+        <span class="fb-num">1</span><h2>Client</h2>
+        {% if client %}
+            <span class="fb-choisi">🏢 {{ client.nom }}</span>
+            <a href="{{ path('app_fiche_besoin') }}" class="btn btn-secondary btn-sm">Changer de client</a>
+        {% endif %}
+    </div>
+    {% if not client %}
+        <input type="search" id="fb-filtre" placeholder="🔍 Filtrer les clients…" style="max-width:420px; margin-top:12px;">
+        <div class="fb-grille">
+        {% for c in clients %}
+            {% set nb = contratsParClient[c.id]|length %}
+            {% if nb %}<a href="{{ path('app_fiche_besoin', {client: c.id}) }}" class="fb-carte" data-nom="{{ c.nom }}">{% else %}<div class="fb-carte fb-carte--vide" data-nom="{{ c.nom }}">{% endif %}
+                {% if c.picto %}<img src="{{ asset('PictoClientsPNG/' ~ c.picto) }}" alt="" onerror="this.remove()">{% endif %}
+                <span><strong>{{ c.nom }}</strong><small>{{ nb ? nb ~ ' contrat' ~ (nb > 1 ? 's' : '') : 'Aucun contrat actif' }}</small></span>
+            {% if nb %}</a>{% else %}</div>{% endif %}
+        {% else %}
+            <p class="text-muted">Aucun client.</p>
+        {% endfor %}
+        </div>
+        <script>
+        (function () {
+            var champ = document.getElementById('fb-filtre');
+            var norm = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+            champ.addEventListener('input', function () {
+                var q = norm(champ.value.trim());
+                document.querySelectorAll('.fb-carte').forEach(function (c) {
+                    c.style.display = norm(c.dataset.nom).indexOf(q) === -1 ? 'none' : '';
+                });
+            });
+        })();
+        </script>
+    {% endif %}
+</div>
+
+{# ── 2. Contrat ── #}
+{% if client %}
+<div class="fb-etape">
+    <div class="fb-etape-tete">
+        <span class="fb-num">2</span><h2>Contrat</h2>
+        {% if contrat %}
+            <span class="fb-choisi">📄 {{ contrat.numero }} <span class="text-muted" style="font-weight:400;">({{ contrat.sitesClient.nom }})</span></span>
+            {% if contrats|length > 1 %}<a href="{{ path('app_fiche_besoin', {client: client.id}) }}" class="btn btn-secondary btn-sm">Changer de contrat</a>{% endif %}
+        {% endif %}
+    </div>
+    {% if not contrat %}
+        <div class="fb-grille">
+        {% for c in contrats %}
+            <a href="{{ path('app_fiche_besoin', {client: client.id, contrat: c.id}) }}" class="fb-carte">
+                <span><strong>📄 {{ c.numero }}</strong><small>📍 {{ c.sitesClient.nom }} · {{ c.interventions|length }} fiche{{ c.interventions|length > 1 ? 's' }} d'intervention</small></span>
+            </a>
+        {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{# ── 3. Plage horaire ── #}
+{% if contrat %}
+<div class="fb-etape">
+    <div class="fb-etape-tete"><span class="fb-num">3</span><h2>Plage horaire</h2></div>
+    {% if prestations %}
+        <p class="text-muted text-sm" style="margin:8px 0 0;">Clique sur la plage horaire de la prestation : toutes les fiches comprises dedans sont reprises.</p>
+        <div class="fb-planning" style="--nb: {{ jours|length }};">
+            <div class="fb-jour"></div>
+            {% for j in jours %}<div class="fb-jour">{{ j.nom }}</div>{% endfor %}
+            {% for ligne in [{cle: 'matin', picto: 'tasseCroissantMatin.png', alt: 'Matin'}, {cle: 'apres-midi', picto: 'litApresMidiPlanning.png', alt: 'Après-midi'}] %}
+                <div class="fb-periode"><img src="{{ asset('PictoDiversPNG/' ~ ligne.picto) }}" alt="{{ ligne.alt }}" title="{{ ligne.alt }}"></div>
+                {% for j in jours %}
+                    <div class="fb-heures">
+                    {% for p in prestations|filter(p => p.jourId == j.id and p.periode == ligne.cle) %}
+                        {% set choisie = selection and selection.prestation.jourId == p.jourId and selection.prestation.debut == p.debut %}
+                        <a class="fb-heure{{ choisie ? ' fb-heure--choisie' }}" href="{{ path('app_fiche_besoin', {client: client.id, contrat: contrat.id, jour: j.id, debut: p.debut}) }}#fiches" title="{{ p.fiches|map(f => f.zone)|join(', ') }}">
+                            <strong>{{ p.debut|date('G:i') }} - {{ p.fin|date('G:i') }}</strong>
+                            <small>{{ p.fiches|length }} fiche{{ p.fiches|length > 1 ? 's' }}</small>
+                        </a>
+                    {% endfor %}
+                    </div>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted" style="margin:12px 0 0;">Aucun horaire n'est renseigné dans les fiches d'intervention de ce contrat.</p>
+    {% endif %}
+    {% if sansHoraire %}
+        <div class="alert alert-flash alert-flash--warning" style="margin:14px 0 0;">
+            Sans horaire, donc absente{{ sansHoraire|length > 1 ? 's' }} du planning :
+            {% for i in sansHoraire %}<a href="{{ path('app_intervention_show', {id: i.id}) }}">{{ i.zonesClient.nom }}</a>{{ loop.last ? '.' : ', ' }}{% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{# ── 4. Fiches d'intervention à prendre ── #}
+{% if selection %}
+{% set p = selection.prestation %}
+<form class="fb-etape" id="fiches" method="get" action="{{ path('app_fiche_besoin_show', {id: contrat.id, jour: p.jourId, debut: p.debut}) }}">
+    <div class="fb-etape-tete">
+        <span class="fb-num">4</span><h2>Fiches d'intervention</h2>
+        <span class="fb-choisi">{% for j in jours|filter(j => j.id == p.jourId) %}{{ j.nom }}{% endfor %} {{ p.debut|date('G:i') }} - {{ p.fin|date('G:i') }}</span>
+    </div>
+    <p class="text-muted text-sm" style="margin:8px 0 0;">Toutes les fiches de cette plage sont cochées. Décoche celles que tu ne veux pas.</p>
+    <div class="fb-fiches">
+        {% for id, f in p.fiches %}
+            <label class="fb-fiche"><input type="checkbox" name="fiches[]" value="{{ id }}" {{ id in coches ? 'checked' }}> {{ f.zone }} <span>{{ f.debut|date('G:i') }} - {{ f.fin|date('G:i') }}</span></label>
+        {% endfor %}
+    </div>
+    {% if selection.autres %}
+        <p class="text-muted text-sm" style="margin:14px 0 0;">Autres fiches du même jour, en dehors de cette plage :</p>
+        <div class="fb-fiches">
+        {% for id, f in selection.autres %}
+            <label class="fb-fiche"><input type="checkbox" name="fiches[]" value="{{ id }}" {{ id in coches ? 'checked' }}> {{ f.zone }} <span>{{ f.debut|date('G:i') }} - {{ f.fin|date('G:i') }}</span></label>
+        {% endfor %}
+        </div>
+    {% endif %}
+    <div style="text-align:center; margin-top:16px;"><button type="submit" class="btn btn-success" id="fb-generer">🧺 Générer la fiche besoin intervention</button></div>
+    <script>
+    (function () {
+        var form = document.getElementById('fiches'), bouton = document.getElementById('fb-generer');
+        var maj = function () { bouton.disabled = !form.querySelector(':checked'); bouton.style.opacity = bouton.disabled ? .5 : 1; };
+        form.addEventListener('change', maj);
+        maj();
+    })();
+    </script>
+</form>
+{% endif %}
+{% endblock %}
