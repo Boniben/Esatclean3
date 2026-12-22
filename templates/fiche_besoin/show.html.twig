@@ -24,15 +24,17 @@
 .fb-rubrique { height:34px; margin-bottom:14px; background:#d9d9d9; border:2px solid #000; display:flex; align-items:center; padding:0 12px; font-size:18px; font-weight:800; }
 .fb-rubrique i { font-weight:400; font-size:14px; margin-left:8px; }
 .fb-aucun { height:34px; margin:-8px 0 8px 14px; font-style:italic; color:#555; }
-.fb-ligne { display:grid; grid-template-columns:repeat(4, 1fr); gap:0 16px; height:110px; margin-bottom:12px; }
-.fb-ligne--produit { height:130px; }
-.fb-paire { display:flex; border:2px solid #000; min-width:0; }
-.fb-element { width:56%; border-right:2px solid #000; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.15; min-width:0; }
-.fb-element img { width:70px; height:70px; margin-bottom:4px; object-fit:contain; mix-blend-mode:multiply; }
-.fb-element b { font-size:16px; }
-.fb-element small { font-size:12px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 3px; }
-.fb-element--periodique img { width:58px; height:58px; }
-.fb-quantite { flex:1; }
+/* Taille voulue sur le papier : 1,5 cm de haut, deux cases de 1,75 cm (divisée par le zoom d'impression). */
+.fb-ligne { --haut:calc(1.5cm / .78); --large:calc(1.75cm / .78); display:grid; grid-template-columns:repeat(5, calc(2 * var(--large))); justify-content:space-between; height:var(--haut); margin-bottom:9px; }
+.fb-paire { position:relative; display:flex; height:var(--haut); border:2px solid #000; }
+/* Trait du milieu, pile entre les deux cases. */
+.fb-paire::after { content:""; position:absolute; top:0; bottom:0; left:calc(50% - 1px); width:2px; background:#000; }
+.fb-element { width:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.1; min-width:0; overflow:hidden; }
+.fb-element img { width:46px; height:46px; object-fit:contain; mix-blend-mode:multiply; margin-bottom:2px; }
+.fb-element b { font-size:14px; }
+.fb-element small { font-size:11px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px; }
+.fb-element--2 img { width:36px; height:36px; }
+.fb-element--3 img { width:25px; height:25px; margin-bottom:1px; }
 .fb-pied { position:absolute; left:40px; right:40px; bottom:26px; display:flex; justify-content:space-between; font-size:12px; color:#777; }
 @media print {
     @page { size:A4 portrait; margin:0; }
@@ -72,25 +74,25 @@
         {% for bloc in page %}
             <div class="fb-rubrique">{{ bloc.titre }}{% if bloc.suite %} <i>(suite)</i>{% endif %}</div>
             {% for ligne in bloc.lignes %}
-                <div class="fb-ligne{{ bloc.cle == 'produit' ? ' fb-ligne--produit' }}">
+                <div class="fb-ligne">
                 {% for e in ligne %}
                     <div class="fb-paire">
                         {% if e.meo %}
                             {% set contenant = e.meo.contenant %}
-                            <div class="fb-element{{ e.frequences ? ' fb-element--periodique' }}" style="background:{{ couleur_produit(e.meo.produit) ?: '#fff' }};">
+                            {% set nbTextes = 1 + (contenant ? 1 : 0) + (e.frequences ? 1 : 0) %}
+                            <div class="fb-element fb-element--{{ nbTextes }}" style="background:{{ couleur_produit(e.meo.produit) ?: '#fff' }};">
                                 {% if contenant %}<img src="{{ asset('PictoContenantPNG/' ~ contenant.id ~ '.png') }}" alt="" onerror="this.remove()">{% endif %}
                                 <b>{{ e.code }}</b>
-                                {% if contenant %}<small>{{ contenant.nom }}{% if contenant.volumeEau %} {{ contenant.volumeEau }}{{ contenant.uniteVolume ? ' ' ~ contenant.uniteVolume.nom }}{% endif %}</small>{% endif %}
+                                {% if contenant %}<small title="{{ contenant.nom }}">{{ contenant.volumeEau ? contenant.volumeEau ~ (contenant.uniteVolume ? ' ' ~ contenant.uniteVolume.nom) : contenant.nom }}</small>{% endif %}
                                 {% if e.frequences %}<small><i>{{ e.frequences|join(', ') }}</i></small>{% endif %}
                             </div>
                         {% else %}
-                            <div class="fb-element{{ e.frequences ? ' fb-element--periodique' }}" title="{{ e.necessaire.nom }}">
+                            <div class="fb-element fb-element--{{ e.frequences ? 2 : 1 }}" title="{{ e.necessaire.nom }}">
                                 <img src="{{ asset('PictoNecessairePNG/' ~ e.necessaire.pictoFichier) }}" alt="" onerror="this.remove()">
                                 <b>{{ e.code }}</b>
                                 {% if e.frequences %}<small><i>{{ e.frequences|join(', ') }}</i></small>{% endif %}
                             </div>
                         {% endif %}
-                        <div class="fb-quantite"></div>
                     </div>
                 {% endfor %}
                 </div>

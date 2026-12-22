@@ -28,13 +28,12 @@ class FicheBesoin
     ];
 
     /** Mise en page (px, feuille de 980 × 1386 comme le sommaire de contrat). */
-    private const PAR_LIGNE = 4;
+    private const PAR_LIGNE = 5;
     private const HAUTEUR_FEUILLE = 1310;
     private const HAUTEUR_CARTOUCHE = 140;
     private const HAUTEUR_TITRE = 48;
     private const HAUTEUR_VIDE = 34;
-    private const HAUTEUR_LIGNE = 122;
-    private const HAUTEUR_LIGNE_PRODUIT = 142;
+    private const HAUTEUR_LIGNE = 82;
 
     /**
      * Prestations d'un contrat : les fiches du même jour et de la même demi-journée dont les
@@ -176,17 +175,16 @@ class FicheBesoin
         // Première feuille : bandeau de la plage et liste des zones (deux par ligne).
         $reste = self::HAUTEUR_FEUILLE - self::HAUTEUR_CARTOUCHE - 60 - 28 * (int) ceil($nbZones / 2);
         foreach ($besoins as $cle => $rubrique) {
-            $hauteur = $cle === 'produit' ? self::HAUTEUR_LIGNE_PRODUIT : self::HAUTEUR_LIGNE;
             $lignes = array_chunk($rubrique['elements'], self::PAR_LIGNE);
             $bloc = null;
             foreach ($lignes ?: [null] as $ligne) {
-                $besoin = ($bloc === null ? self::HAUTEUR_TITRE : 0) + ($ligne === null ? self::HAUTEUR_VIDE : $hauteur);
+                $besoin = ($bloc === null ? self::HAUTEUR_TITRE : 0) + ($ligne === null ? self::HAUTEUR_VIDE : self::HAUTEUR_LIGNE);
                 if ($besoin > $reste && end($pages) !== []) {
                     $suite = $bloc !== null;
                     $pages[] = [];
                     $reste = self::HAUTEUR_FEUILLE - self::HAUTEUR_CARTOUCHE;
                     $bloc = null;
-                    $besoin = self::HAUTEUR_TITRE + ($ligne === null ? self::HAUTEUR_VIDE : $hauteur);
+                    $besoin = self::HAUTEUR_TITRE + ($ligne === null ? self::HAUTEUR_VIDE : self::HAUTEUR_LIGNE);
                 } else {
                     $suite = false;
                 }
