@@ -1,0 +1,119 @@
+{% extends 'base.html.twig' %}
+
+{% set client = contrat.sitesClient.client %}
+{% block title %}Fiche besoin — {{ client.nom }} — {{ jour }} {{ heure|date('G:i') }}{% endblock %}
+
+{% block body %}
+{# Même géométrie que le sommaire de contrat : feuilles de 980 × 1386 px, zoom 0.78 à l'impression.
+   Pas de <table> à cause de la règle « mobile » de base.html.twig, active aussi à l'impression. #}
+<style>
+.fb-barre, .fb-choix { max-width:980px; margin:0 auto 12px; }
+.fb-barre { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.fb-choix { background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:10px 14px; display:flex; flex-wrap:wrap; gap:6px 18px; align-items:center; }
+.fb-choix label { display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer; }
+.fb-choix input { width:auto; }
+.fb-wrap { width:980px; margin:0 auto 10px; font-family:Calibri, Arial, sans-serif; color:#111; }
+.fb-page { position:relative; width:980px; height:1386px; padding:34px 40px 64px; margin:0 auto 24px; background:#fff; border:1px solid #999; box-shadow:0 2px 10px rgba(0,0,0,.18); overflow:hidden; }
+.fb-cartouche { display:flex; height:118px; border:2px solid #000; margin-bottom:22px; }
+.fb-photo { width:190px; flex:none; border-right:2px solid #000; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.fb-photo img { width:100%; height:100%; object-fit:contain; }
+.fb-titres { flex:1; background:#9DC3E6; display:flex; flex-direction:column; min-width:0; }
+.fb-titre { flex:1; display:flex; align-items:center; justify-content:center; font-size:46px; font-weight:800; }
+.fb-ref { height:36px; border-top:2px solid #000; background:#fff; display:flex; align-items:center; justify-content:space-between; padding:0 12px; font-size:16px; font-weight:700; }
+.fb-plage-bandeau { height:38px; border:2px solid #000; background:#FFC000; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; }
+.fb-zones { border:2px solid #000; border-top:none; display:grid; grid-template-columns:1fr 1fr; margin-bottom:20px; }
+.fb-zone { height:28px; display:flex; align-items:center; gap:8px; padding:0 10px; font-size:15px; white-space:nowrap; overflow:hidden; }
+.fb-zone b { overflow:hidden; text-overflow:ellipsis; }
+.fb-zone span { margin-left:auto; color:#444; }
+.fb-rubrique { height:34px; margin-bottom:14px; background:#d9d9d9; border:2px solid #000; display:flex; align-items:center; padding:0 12px; font-size:18px; font-weight:800; }
+.fb-rubrique i { font-weight:400; font-size:14px; margin-left:8px; }
+.fb-aucun { height:34px; margin:-8px 0 8px 14px; font-style:italic; color:#555; }
+.fb-ligne { display:grid; grid-template-columns:repeat(4, 1fr); gap:0 16px; height:110px; margin-bottom:12px; }
+.fb-ligne--produit { height:130px; }
+.fb-paire { display:flex; border:2px solid #000; min-width:0; }
+.fb-element { width:56%; border-right:2px solid #000; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.15; min-width:0; }
+.fb-element img { width:70px; height:70px; margin-bottom:4px; object-fit:contain; mix-blend-mode:multiply; }
+.fb-element b { font-size:16px; }
+.fb-element small { font-size:12px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 3px; }
+.fb-element--periodique img { width:58px; height:58px; }
+.fb-quantite { flex:1; }
+.fb-pied { position:absolute; left:40px; right:40px; bottom:26px; display:flex; justify-content:space-between; font-size:12px; color:#777; }
+@media print {
+    @page { size:A4 portrait; margin:0; }
+    .app-header, .app-footer, .fb-barre, .fb-choix, .alert { display:none !important; }
+    html, body { background:#fff !important; margin:0 !important; padding:0 !important; }
+    .app-shell, .app-main, .app-main > .container { display:block !important; margin:0 !important; padding:0 !important; max-width:none !important; width:100% !important; }
+    .fb-wrap { zoom:0.78; margin:0 auto !important; }
+    .fb-page { border:none; box-shadow:none; margin:0 auto; height:1380px; break-after:page; }
+    .fb-page:last-child { break-after:auto; }
+    *, *::before, *::after { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+}
+</style>
+
+<div class="fb-barre">
+    <a href="{{ path('app_fiche_besoin', {client: client.id, contrat: contrat.id}) }}" class="btn btn-secondary">← Changer d'horaire</a>
+    <span class="text-muted text-sm">{{ nbElements }} élément{{ nbElements > 1 ? 's' }} · {{ pages|length }} page{{ pages|length > 1 ? 's' }}</span>
+    <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+</div>
+
+{% if toutes|length > 1 %}
+<form method="get" class="fb-choix">
+    <strong>Zones du {{ jour|lower }} :</strong>
+    {% set ids = retenues|map(r => r.fiche.id) %}
+    {% for t in toutes %}
+        <label><input type="checkbox" name="zones[]" value="{{ t.fiche.id }}" {{ t.fiche.id in ids ? 'checked' }} onchange="this.form.requestSubmit()"> {{ t.zone }} <span class="text-muted text-sm">{{ t.debut|date('G:i') }}</span></label>
+    {% endfor %}
+</form>
+{% endif %}
+
+<div class="fb-wrap">
+{% for page in pages %}
+    <div class="fb-page">
+        <div class="fb-cartouche">
+            <div class="fb-photo">{% if client.picto %}<img src="{{ asset('PictoClientsPNG/' ~ client.picto) }}" alt="{{ client.nom }}" onerror="this.remove()">{% endif %}</div>
+            <div class="fb-titres">
+                <div class="fb-titre">Fiche besoin</div>
+                <div class="fb-ref"><span>{{ client.nom }} — {{ contrat.sitesClient.nom }}</span><span>{{ jour }} {{ heure|date('G:i') }}</span><span>Contrat {{ contrat.numero }}</span></div>
+            </div>
+        </div>
+        {% if loop.first %}
+            <div class="fb-plage-bandeau">{{ jour }} · Début : {{ heure|date('G:i') }}</div>
+            <div class="fb-zones">
+                {% for r in retenues %}<div class="fb-zone"><b>{{ r.zone }}</b><span>{{ r.debut|date('G:i') }} - {{ r.fin|date('G:i') }}</span></div>{% endfor %}
+            </div>
+        {% endif %}
+
+        {% for bloc in page %}
+            <div class="fb-rubrique">{{ bloc.titre }}{% if bloc.suite %} <i>(suite)</i>{% endif %}</div>
+            {% for ligne in bloc.lignes %}
+                <div class="fb-ligne{{ bloc.cle == 'produit' ? ' fb-ligne--produit' }}">
+                {% for e in ligne %}
+                    <div class="fb-paire">
+                        {% if e.meo %}
+                            {% set contenant = e.meo.contenant %}
+                            <div class="fb-element{{ e.frequences ? ' fb-element--periodique' }}" style="background:{{ couleur_produit(e.meo.produit) ?: '#fff' }};">
+                                {% if contenant %}<img src="{{ asset('PictoContenantPNG/' ~ contenant.id ~ '.png') }}" alt="" onerror="this.remove()">{% endif %}
+                                <b>{{ e.code }}</b>
+                                {% if contenant %}<small>{{ contenant.nom }}{% if contenant.volumeEau %} {{ contenant.volumeEau }}{{ contenant.uniteVolume ? ' ' ~ contenant.uniteVolume.nom }}{% endif %}</small>{% endif %}
+                                {% if e.frequences %}<small><i>{{ e.frequences|join(', ') }}</i></small>{% endif %}
+                            </div>
+                        {% else %}
+                            <div class="fb-element{{ e.frequences ? ' fb-element--periodique' }}" title="{{ e.necessaire.nom }}">
+                                <img src="{{ asset('PictoNecessairePNG/' ~ e.necessaire.pictoFichier) }}" alt="" onerror="this.remove()">
+                                <b>{{ e.code }}</b>
+                                {% if e.frequences %}<small><i>{{ e.frequences|join(', ') }}</i></small>{% endif %}
+                            </div>
+                        {% endif %}
+                        <div class="fb-quantite"></div>
+                    </div>
+                {% endfor %}
+                </div>
+            {% else %}
+                <div class="fb-aucun">Aucun</div>
+            {% endfor %}
+        {% endfor %}
+        <div class="fb-pied"><span>EasyCleanESAT · Fiche besoin</span><span>Page {{ loop.index }}/{{ pages|length }}</span></div>
+    </div>
+{% endfor %}
+</div>
+{% endblock %}
