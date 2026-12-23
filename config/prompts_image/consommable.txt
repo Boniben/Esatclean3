@@ -1,0 +1,19 @@
+Prépare une photo de consommable pour une fiche de travail de nettoyage. La personne doit prendre le bon article dans la réserve.
+
+Article : [[nom]]
+Fournisseur : [[fournisseur]]
+Référence : [[reference]]
+Conditionnement : [[conditionnement]]
+Précisions : [[precisions]]
+
+Si je joins une photo : garde exactement l'article, ses couleurs et son étiquette. Enlève seulement le décor.
+Si je ne joins pas de photo : si tu peux chercher sur internet, trouve la photo de l'article chez le fournisseur et donne-moi le lien de la page. Sinon, crée une photo réaliste de l'article, sans marque ni étiquette inventée.
+
+Ce qu'il faut montrer :
+- L'article tel qu'on le prend : le rouleau, le paquet ou la boîte, avec un exemplaire sorti si cela aide à le reconnaître.
+- Pour une protection (charlotte, surchaussures, tablier), l'article porté, sans visage reconnaissable.
+- Si le nom contient une taille ou un litrage (par exemple 110L), écris-le en très gros et en gras, bien contrasté, sans autre texte ajouté.
+
+Style : photo réaliste en couleur, fond blanc pur, lumière douce, image nette, sans décor ni filigrane.
+
+Format : image carrée, 1000 x 1000 pixels ou plus, PNG, article centré qui occupe environ 85 % de l'image.

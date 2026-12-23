@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Prompts pour les images{% endblock %}
+
+{% block body %}
+<style>
+    .pi-onglets, .pi-mots { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pi-onglets { margin: 0 0 1.2rem; }
+    .pi-mots { margin: 6px 0 14px; }
+    .pi-texte { width: 100%; font-size: .95rem; line-height: 1.5; }
+</style>
+
+<h1>Prompts pour les images</h1>
+<p class="text-muted text-sm">Ces textes sont copiés par le bouton « Prompt à copier » des pages Créer et Modifier d'un nécessaire ou d'un produit.</p>
+
+<nav class="pi-onglets" aria-label="Choix du prompt">
+    {% for c, t in prompts_image_types() %}
+        <a href="{{ path('app_prompt_image_edit', {cle: c}) }}" class="btn btn-sm {{ c == cle ? 'btn-primary' : 'btn-outline' }}"{% if c == cle %} aria-current="page"{% endif %}>{{ t.icone }} {{ t.nom }}</a>
+    {% endfor %}
+</nav>
+
+<form method="post" class="form-card" style="max-width:900px;">
+    <input type="hidden" name="_token" value="{{ csrf_token('prompt_image_' ~ cle) }}">
+    <h2 style="margin-top:0;">{{ type.icone }} {{ type.nom }}</h2>
+    <p class="text-sm" style="margin-bottom:4px;">{{ modifie ? '✏️ Texte modifié' : 'Texte d\'origine' }}</p>
+
+    {% if erreur %}<p class="alert alert-flash alert-flash--danger" role="alert">{{ erreur }}</p>{% endif %}
+
+    <p style="font-weight:700; margin:14px 0 0;">Mots remplis automatiquement</p>
+    <p class="text-muted text-sm" style="margin:0;">Cliquez pour en ajouter un dans le texte. Si la donnée n'est pas saisie, la ligne est retirée du prompt copié.</p>
+    <div class="pi-mots">
+        {% for mot, explication in mots %}
+            <button type="button" class="btn btn-outline btn-sm" data-mot="[[{{ mot }}]]"><code>[[{{ mot }}]]</code> {{ explication }}</button>
+        {% endfor %}
+    </div>
+
+    <div class="form-group">
+        <label for="pi-texte">Texte du prompt</label>
+        <textarea id="pi-texte" class="pi-texte" name="texte" rows="26" maxlength="{{ longueur_max }}" required>{{ texte }}</textarea>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn btn-primary">Enregistrer</button>
+        {% if modifie %}
+            <button class="btn btn-outline" name="origine" value="1" formnovalidate onclick="return confirm('Remplacer votre texte par le texte d\'origine ?')">↺ Revenir au texte d'origine</button>
+        {% endif %}
+        <a href="{{ path('app_dashboard') }}" class="btn btn-outline">Retour à l'administration</a>
+    </div>
+</form>
+
+<script>
+document.querySelectorAll('[data-mot]').forEach((b) => b.addEventListener('click', () => {
+    const zone = document.getElementById('pi-texte');
+    zone.setRangeText(b.dataset.mot, zone.selectionStart, zone.selectionEnd, 'end');
+    zone.focus();
+}));
+</script>
+{% endblock %}

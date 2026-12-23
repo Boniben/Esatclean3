@@ -302,6 +302,22 @@
         </div>
     </div>
 
+    {# Prompts pour les images #}
+    <div class="admin-cat cat-purple">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">🎨</div>
+            <div>
+                <div class="admin-cat-title">Prompts pour les images</div>
+                <div class="admin-cat-desc">Textes à donner à une IA pour créer les pictos et les photos</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            {% for cle, p in prompts_image_types() %}
+                <a href="{{ path('app_prompt_image_edit', {cle: cle}) }}" class="admin-link">{{ p.icone }} {{ p.nom }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
     </div>
 </section>
 
