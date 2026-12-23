@@ -21,6 +21,7 @@ export default class extends Controller {
         'actionSearch',
         'actionDropdown',
         'filterChips',
+        'actionsAide',
         'actionsList',
         'hiddenData',
     ];
@@ -179,7 +180,7 @@ export default class extends Controller {
         if (selected && position !== null) {
             const badge = document.createElement('span');
             badge.className = 'supp-position-badge';
-            badge.textContent = position;
+            badge.textContent = '⠿ ' + position;
             card.appendChild(badge);
 
             card.setAttribute('draggable', 'true');
@@ -723,6 +724,9 @@ export default class extends Controller {
         if (!this.hasActionsListTarget) return;
         const list = this.actionsListTarget;
         list.innerHTML = '';
+
+        // Rappel du classement : utile dès qu'il y a deux actions à ordonner
+        if (this.hasActionsAideTarget) this.actionsAideTarget.hidden = this.addedActions.length < 2;
 
         if (this.addedActions.length === 0) {
             return;
