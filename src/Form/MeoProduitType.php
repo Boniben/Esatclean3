@@ -15,7 +15,9 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\NotNull;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 class MeoProduitType extends AbstractType
 {
@@ -122,6 +124,12 @@ class MeoProduitType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => MeoProduit::class,
+            // Sans ces informations, la case produit des fiches d'intervention serait incomplète.
+            'constraints' => [new Callback(static function (MeoProduit $meo, ExecutionContextInterface $contexte): void {
+                if ($manques = $meo->getManques()) {
+                    $contexte->addViolation('Il manque '.implode(', ', $manques).' : ces informations sont affichées sur les fiches d\'intervention.');
+                }
+            })],
         ]);
     }
 }

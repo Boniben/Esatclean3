@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Service\ImageImport;
 use App\Entity\Contenant;
+use App\Entity\MeoProduit;
 use App\Entity\MoyenDosage;
 use App\Entity\Produit;
 use App\Entity\RemplacementProduit;
@@ -161,6 +162,20 @@ final class RemplacementProduitController extends AbstractController
                         'dosage'    => ($c['dosage'] ?? '') !== '' ? (int) $c['dosage'] : null,
                         'temps'     => ($c['temps'] ?? '') !== '' ? (int) $c['temps'] : null,
                     ];
+                    // Une MEO modifiée doit rester complète, comme sur la page « Créer une MEO produit ».
+                    if ($mode === RemplacementProduitService::MODIFIER) {
+                        $v = $meos[(int) $id];
+                        $manques = (new MeoProduit())
+                            ->setContenant($v['contenant'] ? $this->em->find(Contenant::class, $v['contenant']) : null)
+                            ->setVolumeProduit($v['volume'])
+                            ->setUniteVolume($v['unite'] ? $this->em->find(UniteVolume::class, $v['unite']) : null)
+                            ->setMoyenDosage($v['dosage'] ? $this->em->find(MoyenDosage::class, $v['dosage']) : null)
+                            ->setTempsContact($v['temps'] ? $this->em->find(TempsContact::class, $v['temps']) : null)
+                            ->getManques();
+                        if ($manques) {
+                            $erreurs[] = sprintf('MEO produit n°%d : il manque %s.', $id, implode(', ', $manques));
+                        }
+                    }
                 }
                 $choix['meos'] = $meos;
                 $r->setChoix($choix);
@@ -211,7 +226,7 @@ final class RemplacementProduitController extends AbstractController
             'fournisseurs'     => $n === 1 || $n === 4 ? $fournisseurs->findAllActif() : [],
             'surfaces'         => $n === 1 || $n === 4 ? $surfaces->findAllActif() : [],
             'tempsContacts'    => $n === 1 || $n === 4 ? $tempsContacts->findAllActif() : [],
-        ]);
+        ], new Response(status: $erreurs ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK)); // 422 : sinon Turbo n'affiche pas les erreurs
     }
 
     /** Aperçu de la photo choisie à l'étape 1 (pas encore rangée dans PhotoProduit/). */
@@ -268,7 +283,8 @@ final class RemplacementProduitController extends AbstractController
         // Choix des MEO / actions à réactiver (cases cochées) ; par défaut, ce que le remplacement avait désactivé
         $source    = $request->isMethod('POST') ? $request->request : $request->query;
         $selection = $source->getBoolean('choix')
-            ? ['meos' => array_map('intval', $source->all('meos')), 'actions' => array_map('intval', $source->all('actions'))]
+            ? ['meos' => array_map('intval', $source->all('meos')), 'actions' => array_map('intval', $source->all('actions')),
+               'sous' => array_map('intval', $source->all('sous'))]
             : null;
 
         if ($request->isMethod('POST')) {

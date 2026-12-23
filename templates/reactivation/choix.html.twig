@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Réactiver{% endblock %}
+
+{% block body %}
+    <div class="page-header"><h1>↺ Réactiver</h1></div>
+    <p>Cochez les {{ libelle_sous }} à réactiver. Sont cochés d'avance ceux qui avaient été désactivés en même temps que leur article.</p>
+
+    <form method="post" action="{{ path(prefixe ~ '_reactiver', {retour: retour}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('reactiver_articles') }}">
+        {% for a in articles %}
+            <input type="hidden" name="ids[]" value="{{ a.id }}">
+            <div class="form-card" style="margin-bottom:1rem; max-width:820px;">
+                {% if a.declinaisons is empty %}
+                    <strong>{{ a.code }} {{ a.nom }}</strong> <span class="text-muted text-sm">(sans {{ libelle_sous }})</span>
+                {% else %}
+                    {{ include('_partials/declinaisons_a_reactiver.html.twig', {article: a, coches: a.declinaisonsDesactiveesAvec|map(d => d.id)}) }}
+                {% endif %}
+            </div>
+        {% endfor %}
+        <div class="btn-group">
+            <button type="submit" class="btn btn-success">✓ Réactiver</button>
+            <a href="{{ retour }}" class="btn btn-secondary">Annuler</a>
+        </div>
+    </form>
+{% endblock %}

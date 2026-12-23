@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Controller\Traits\DeclinaisonsTrait;
 use App\Controller\Traits\ImageImportTrait;
+use App\Controller\Traits\ReactivationArticlesTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Necessaire;
@@ -26,6 +27,8 @@ final class NecessaireController extends AbstractController
     use DeclinaisonsTrait;
 
     use ImageImportTrait;
+
+    use ReactivationArticlesTrait;
 
     use RetourListeTrait;
 
@@ -74,6 +77,14 @@ final class NecessaireController extends AbstractController
         return $this->render('necessaire/index_inactif.html.twig', [
             'necessaires' => $necessaireRepository->findAllInactif(),
         ]);
+    }
+
+    /** Choix des sous-consommables à réactiver avec leurs consommables. */
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/reactiver', name: 'app_necessaire_reactiver', methods: ['GET', 'POST'])]
+    public function reactiver(Request $request, NecessaireRepository $necessaireRepository, EntityManagerInterface $entityManager): Response
+    {
+        return $this->choisirReactivation($request, $necessaireRepository, $entityManager, 'app_necessaire', 'sous-consommables');
     }
 
     #[IsGranted('ROLE_ADMIN')]
@@ -174,11 +185,15 @@ final class NecessaireController extends AbstractController
     public function toggleActif(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager): Response
     {
         if ($this->isCsrfTokenValid('toggle_actif'.$necessaire->getId(), $this->jetonBascule($request))) {
+            if (!$necessaire->isActif() && !$necessaire->getDeclinaisons()->isEmpty()) {
+                return $this->versChoixReactivation($request, [$necessaire], 'app_necessaire');
+            }
             $necessaire->setActif(!$necessaire->isActif());
             $now = new \DateTime();
 
             if (!$necessaire->isActif()) {
             $necessaire->setDateDesactivation($now);
+            $this->annoncerDeclinaisonsDesactivees($necessaire->desactiverDeclinaisons($now), 'sous-consommable(s)');
             $actionsLiees = $necessaire->getActions(); // Récupère directement les actions via la relation
             $nbActionsDesactivees = 0;
 
@@ -227,8 +242,13 @@ final class NecessaireController extends AbstractController
             return $this->redirectToRoute('app_necessaire_inactif');
         }
 
+        $necessaires = $necessaireRepository->findBy(['id' => $ids, 'actif' => false]);
+        if (array_filter($necessaires, fn (Necessaire $n) => !$n->getDeclinaisons()->isEmpty())) {
+            return $this->versChoixReactivation($request, $necessaires, 'app_necessaire');
+        }
+
         $count = 0;
-        foreach ($necessaireRepository->findBy(['id' => $ids]) as $necessaire) {
+        foreach ($necessaires as $necessaire) {
             if (!$necessaire->isActif()) {
                 $necessaire->setActif(true);
                 $necessaire->setDateDesactivation(null);

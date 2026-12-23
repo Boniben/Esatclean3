@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Entity\Traits\ConditionnementTrait;
+use App\Entity\Traits\DeclinaisonsCascadeTrait;
 use App\Repository\ProduitRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -15,6 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 class Produit
 {
     use ConditionnementTrait;
+    use DeclinaisonsCascadeTrait;
 
     /** Dossier des photos, sous public/. */
     public const DOSSIER_PHOTO = 'PhotoProduit';
@@ -451,5 +453,11 @@ class Produit
     public function getLibelleUtilisations(): string
     {
         return "MEO produit";
+    }
+
+    /** Sans MEO produit active, le produit ne peut servir ni dans une action ni dans une fiche. */
+    public function isSansMeo(): bool
+    {
+        return $this->code !== 'P.00' && !$this->meoProduits->exists(fn ($i, MeoProduit $m) => $m->isActif() !== false);
     }
 }

@@ -14,6 +14,10 @@
         <p class="alert alert-flash alert-flash--warning">Ce produit a été remplacé par <a href="{{ path('app_produit_show', {id: produit.remplacePar.id}) }}">{{ produit.remplacePar.libelle }}</a>.</p>
     {% endif %}
 
+    {% if produit.actif and produit.sansMeo %}
+        <p class="alert alert-flash alert-flash--warning">À compléter : sans MEO produit, ce produit ne peut pas être utilisé dans les fiches d'intervention.{% if is_granted('ROLE_ADMIN') %} <a href="{{ path('app_meo_produit_new', {produit: produit.id}) }}">Ajouter la MEO</a>{% endif %}</p>
+    {% endif %}
+
     <style>
         .ps-pictos { display: flex; flex-wrap: wrap; gap: 10px; }
         .ps-picto { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; text-align: center; font-size: .85rem; }

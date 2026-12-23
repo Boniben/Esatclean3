@@ -53,4 +53,9 @@ interface Declinaison
     public static function libelleType(): string;
 
     public function isActif(): bool;
+
+    /** @param ?\DateTimeInterface $date date de la désactivation (par défaut : maintenant) */
+    public function setActif(bool $actif, ?\DateTimeInterface $date = null): static;
+
+    public function getDateDesactivation(): ?\DateTimeInterface;
 }

@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Entity\Traits\ConditionnementTrait;
+use App\Entity\Traits\DeclinaisonsCascadeTrait;
 use App\Repository\NecessaireRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -17,6 +18,7 @@ class Necessaire
 {
     /** Conditionnement : ne concerne que le type Consommable. */
     use ConditionnementTrait;
+    use DeclinaisonsCascadeTrait;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

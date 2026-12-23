@@ -30,6 +30,7 @@ class ImpactDesactivation
      * @return array{
      *   meos: MeoProduit[],
      *   actions: Actions[],
+     *   sous: \App\Entity\Declinaison[],
      *   fiches: array<int, array{fiche: Intervention, raisons: string[]}>,
      *   nbZones: int,
      *   nbSupports: int,
@@ -115,6 +116,7 @@ class ImpactDesactivation
 
         return [
             'meos'       => $meos,
+            'sous'       => $element instanceof Produit || $element instanceof Necessaire ? $element->getDeclinaisonsActives() : [],
             'actions'    => array_values($actions),
             'fiches'     => $fiches,
             'nbZones'    => $element instanceof TypeZone ? $element->getZonesClients()->count() : 0,

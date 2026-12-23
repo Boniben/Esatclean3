@@ -1,0 +1,21 @@
+{# Liste à cocher des déclinaisons d'un article à réactiver avec lui. Variables : article, coches (ids cochés d'avance). #}
+<div data-reactiver>
+    <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
+        <strong>{{ article.code }} {{ article.nom }} : {{ article.declinaisons.first.libelleType|lower }}s à réactiver</strong>
+        <span class="text-sm">
+            <a href="#" onclick="this.closest('[data-reactiver]').querySelectorAll('input').forEach(c => c.checked = true); return false;">Tout cocher</a> ·
+            <a href="#" onclick="this.closest('[data-reactiver]').querySelectorAll('input').forEach(c => c.checked = false); return false;">Tout décocher</a>
+        </span>
+    </div>
+    {% for s in article.declinaisons %}
+        <label style="display:flex; align-items:center; gap:10px; font-weight:normal; margin:0; padding:6px 0; border-top:1px solid #e5e7eb; cursor:pointer;">
+            <input type="checkbox" name="sous[]" value="{{ s.id }}" style="width:auto; margin:0;" {{ s.id in coches ? 'checked' }}>
+            {% if s.pictoChemin %}<img src="{{ asset(s.pictoChemin) }}" alt="" style="width:36px; height:36px; object-fit:contain;" onerror="this.style.visibility='hidden'">{% endif %}
+            <strong>{{ s.code }}</strong> <span>{{ s.nom }}</span>
+            <span class="text-sm text-muted" style="margin-left:auto; text-align:right;">
+                {{ [s.fournisseur ? s.fournisseur.nom, s.conditionnementAffiche]|filter(v => v)|join(' · ') }}
+                {% if s.dateDesactivation %}<br>Désactivé le {{ s.dateDesactivation|date('d/m/Y') }}{{ s.id not in article.declinaisonsDesactiveesAvec|map(d => d.id) ? ', avant le reste' }}{% endif %}
+            </span>
+        </label>
+    {% endfor %}
+</div>

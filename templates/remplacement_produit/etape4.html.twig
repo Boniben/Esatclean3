@@ -30,6 +30,14 @@
         </span>
     </div>
 
+    {% if r.ancienProduit.declinaisonsActives %}
+        <div class="rp-avert" style="border-width:1px;">
+            <h3>📦 Sous-produits de {{ r.ancienProduit.code }}</h3>
+            <p style="margin:0;">{% for s in r.ancienProduit.declinaisonsActives %}{{ s.code }} {{ s.nom }}{{ not loop.last ? ', ' }}{% endfor %} : désactivé(s) avec l'ancien produit, non repris sur {{ choix.code }}.
+                Vous ajouterez ceux du nouveau produit ensuite, depuis sa page « Modifier ».</p>
+        </div>
+    {% endif %}
+
     {% for pm in plan.meos %}
         {% set m = pm.ancienne %}
         <div class="rp-bloc {{ pm.choix.mode == 'abandonner' ? 'rp-bloc--off' }}" style="padding:.7rem 1rem;">

@@ -192,10 +192,10 @@ class SousProduit implements Declinaison
         return $this->actif;
     }
 
-    public function setActif(bool $actif): static
+    public function setActif(bool $actif, ?\DateTimeInterface $date = null): static
     {
         if ($actif !== $this->actif) {
-            $this->dateDesactivation = $actif ? null : new \DateTime();
+            $this->dateDesactivation = $actif ? null : ($date ?? new \DateTime());
         }
         $this->actif = $actif;
 

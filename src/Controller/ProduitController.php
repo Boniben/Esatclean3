@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Controller\Traits\DeclinaisonsTrait;
 use App\Controller\Traits\ImageImportTrait;
+use App\Controller\Traits\ReactivationArticlesTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Produit;
@@ -27,6 +28,8 @@ final class ProduitController extends AbstractController
 
     use ImageImportTrait;
 
+    use ReactivationArticlesTrait;
+
     use RetourListeTrait;
 
     use SuppressionDesactiveTrait;
@@ -45,6 +48,14 @@ final class ProduitController extends AbstractController
         return $this->render('produit/index_inactif.html.twig', [
             'produits' => $produitRepository->findAllInactif(),
         ]);
+    }
+
+    /** Choix des sous-produits à réactiver avec leurs produits. */
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/reactiver', name: 'app_produit_reactiver', methods: ['GET', 'POST'])]
+    public function reactiver(Request $request, ProduitRepository $produitRepository, EntityManagerInterface $entityManager): Response
+    {
+        return $this->choisirReactivation($request, $produitRepository, $entityManager, 'app_produit', 'sous-produits');
     }
 
     #[IsGranted('ROLE_ADMIN')]
@@ -125,12 +136,16 @@ final class ProduitController extends AbstractController
     {
         if ($this->isCsrfTokenValid('toggle_actif'.$produit->getId(), $this->jetonBascule($request))) {
             $shouldDeactivate = $produit->isActif();
+            if (!$shouldDeactivate && !$produit->getDeclinaisons()->isEmpty()) {
+                return $this->versChoixReactivation($request, [$produit], 'app_produit');
+            }
 
             $produit->setActif(!$shouldDeactivate);
             $now = new \DateTime();
 
             if ($shouldDeactivate) {
                 $produit->setDateDesactivation($now);
+                $this->annoncerDeclinaisonsDesactivees($produit->desactiverDeclinaisons($now), 'sous-produit(s)');
                 $nbMeoDesactives    = 0;
                 $nbActionsDesactivees = 0;
 
@@ -168,13 +183,7 @@ final class ProduitController extends AbstractController
             } else {
                 $produit->setDateDesactivation(null);
                 $this->addFlash('success', 'Le produit a été réactivé.');
-                if ($produit->getRemplacePar()) {
-                    $this->addFlash('warning', sprintf(
-                        'Attention : ce produit avait été remplacé par %s. Ses MEO produit et ses actions restent désactivées, et les fiches utilisent toujours %s.',
-                        $produit->getRemplacePar()->getLibelle(),
-                        $produit->getRemplacePar()->getCode()
-                    ));
-                }
+                $this->rappelerRemplacement($produit);
             }
 
             $entityManager->flush();
@@ -200,8 +209,13 @@ final class ProduitController extends AbstractController
             return $this->redirectToRoute('app_produit_inactif');
         }
 
+        $produits = $produitRepository->findBy(['id' => $ids, 'actif' => false]);
+        if (array_filter($produits, fn (Produit $p) => !$p->getDeclinaisons()->isEmpty())) {
+            return $this->versChoixReactivation($request, $produits, 'app_produit');
+        }
+
         $count = 0;
-        foreach ($produitRepository->findBy(['id' => $ids]) as $produit) {
+        foreach ($produits as $produit) {
             if (!$produit->isActif()) {
                 $produit->setActif(true);
                 $produit->setDateDesactivation(null);

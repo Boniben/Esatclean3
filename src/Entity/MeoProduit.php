@@ -190,4 +190,37 @@ class MeoProduit
     {
         return "action(s)";
     }
+
+    /**
+     * Informations qui manquent pour remplir la case produit d'une fiche d'intervention.
+     * Un produit prêt à l'emploi (PE) n'a pas de volume à doser ; P.00 veut dire « pas de produit ».
+     *
+     * @return list<string>
+     */
+    public function getManques(): array
+    {
+        if ($this->produit?->getCode() === 'P.00') {
+            return [];
+        }
+        $manques = [];
+        if (!$this->contenant) {
+            $manques[] = 'le contenant';
+        }
+        if (!$this->moyenDosage) {
+            $manques[] = 'le moyen de dosage';
+        }
+        if (!$this->tempsContact) {
+            $manques[] = 'le temps de contact';
+        }
+        if ($this->moyenDosage && $this->moyenDosage->getCode() !== 'PE') {
+            if ($this->volumeProduit === null) {
+                $manques[] = 'le volume de produit';
+            }
+            if (!$this->uniteVolume) {
+                $manques[] = 'l\'unité du volume';
+            }
+        }
+
+        return $manques;
+    }
 }

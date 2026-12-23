@@ -56,6 +56,11 @@
         {% else %}
             <p class="text-muted">Aucune MEO produit ni action désactivée sur {{ r.ancienProduit.code }}.</p>
         {% endfor %}
+        {% if r.ancienProduit.declinaisons is not empty %}
+            <div class="rp-bloc" style="padding:.9rem 1rem;">
+                {{ include('_partials/declinaisons_a_reactiver.html.twig', {article: r.ancienProduit, coches: selection.sous}) }}
+            </div>
+        {% endif %}
         <div style="text-align:right; margin-bottom:1rem;">
             <button type="submit" formmethod="get" formaction="{{ path('app_remplacement_produit_annuler', {id: r.id}) }}" class="btn btn-secondary">🔄 Recalculer l'impact avec ces choix</button>
         </div>
@@ -63,7 +68,7 @@
         <h2 style="margin:1rem 0 .4rem;">2. Impact</h2>
         <div class="rp-chiffres">
             <div><strong>{{ r.ancienProduit.code }}</strong>réactivé<br><span class="text-sm text-muted">{{ plan.reactiverMeos|length }} MEO produit et {{ plan.reactiverActions|length }} action(s) réactivées</span></div>
-            <div><strong>{{ r.nouveauProduit.code }}</strong>désactivé<br><span class="text-sm text-muted">{{ plan.desactiverMeos|length }} MEO produit et {{ plan.desactiverActions|length }} action(s) désactivées</span></div>
+            <div><strong>{{ r.nouveauProduit.code }}</strong>désactivé<br><span class="text-sm text-muted">{{ plan.desactiverMeos|length }} MEO produit et {{ plan.desactiverActions|length }} action(s) désactivées{% if r.nouveauProduit.declinaisonsActives %}<br>{{ r.nouveauProduit.declinaisonsActives|length }} sous-produit(s) désactivé(s){% endif %}</span></div>
             <div><strong>{{ plan.lignes|filter(l => l.cible)|length }}</strong>ligne(s) de fiche remise(s) sur {{ r.ancienProduit.code }}</div>
             {% set nbR = plan.fiches|filter(f => not f.archivee and (f.aVerifier or f.bloquees))|length %}
             {% set nbO = plan.fiches|filter(f => not f.archivee and not f.aVerifier and not f.bloquees and f.retours > 0)|length %}
