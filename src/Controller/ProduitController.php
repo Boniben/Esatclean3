@@ -6,6 +6,7 @@ use App\Controller\Traits\DeclinaisonsTrait;
 use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\ReactivationArticlesTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\ReactivationArticles;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Produit;
 use App\Form\ProduitType;
@@ -50,12 +51,12 @@ final class ProduitController extends AbstractController
         ]);
     }
 
-    /** Choix des sous-produits à réactiver avec leurs produits. */
+    /** Choix des sous-produits, MEO et actions à réactiver avec leurs produits. */
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/reactiver', name: 'app_produit_reactiver', methods: ['GET', 'POST'])]
-    public function reactiver(Request $request, ProduitRepository $produitRepository, EntityManagerInterface $entityManager): Response
+    public function reactiver(Request $request, ProduitRepository $produitRepository, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
     {
-        return $this->choisirReactivation($request, $produitRepository, $entityManager, 'app_produit', 'sous-produits');
+        return $this->choisirReactivation($request, $produitRepository, $entityManager, $reactivation, 'app_produit', 'sous-produits');
     }
 
     #[IsGranted('ROLE_ADMIN')]
@@ -132,11 +133,11 @@ final class ProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/toggle-actif', name: 'app_produit_toggle_actif', methods: ['POST'])]
-    public function toggleActif(Request $request, Produit $produit, EntityManagerInterface $entityManager): Response
+    public function toggleActif(Request $request, Produit $produit, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
     {
         if ($this->isCsrfTokenValid('toggle_actif'.$produit->getId(), $this->jetonBascule($request))) {
             $shouldDeactivate = $produit->isActif();
-            if (!$shouldDeactivate && !$produit->getDeclinaisons()->isEmpty()) {
+            if (!$shouldDeactivate && $reactivation->aChoisir($produit)) {
                 return $this->versChoixReactivation($request, [$produit], 'app_produit');
             }
 
@@ -194,7 +195,7 @@ final class ProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/bulk/reactivate', name: 'app_produit_bulk_reactivate', methods: ['POST'])]
-    public function bulkReactivate(Request $request, ProduitRepository $produitRepository, EntityManagerInterface $entityManager): Response
+    public function bulkReactivate(Request $request, ProduitRepository $produitRepository, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
     {
         if (!$this->isCsrfTokenValid('bulk_reactivate_produit', $request->getPayload()->getString('_token'))) {
             $this->addFlash('danger', 'Jeton CSRF invalide.');
@@ -210,7 +211,7 @@ final class ProduitController extends AbstractController
         }
 
         $produits = $produitRepository->findBy(['id' => $ids, 'actif' => false]);
-        if (array_filter($produits, fn (Produit $p) => !$p->getDeclinaisons()->isEmpty())) {
+        if (array_filter($produits, fn (Produit $p) => $reactivation->aChoisir($p))) {
             return $this->versChoixReactivation($request, $produits, 'app_produit');
         }
 

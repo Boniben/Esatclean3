@@ -59,8 +59,8 @@
                     {% for s in impact.sous %}{{ s.code }} {{ s.nom }}{{ not loop.last ? ', ' }}{% endfor %}</li>
             {% endif %}
         </ul>
-        {% if impact.sous is not empty %}
-            <p class="text-muted text-sm" style="margin:.5rem 0 0;">À la réactivation, vous choisirez dans une liste à cocher les {{ impact.sous[0].libelleType|lower }}s à réactiver.</p>
+        {% if prefixe in ['app_produit', 'app_necessaire'] %}
+            <p class="text-muted text-sm" style="margin:.5rem 0 0;">À la réactivation, vous choisirez dans une liste à cocher ce que vous voulez réactiver.</p>
         {% endif %}
     </div>
     {% endif %}

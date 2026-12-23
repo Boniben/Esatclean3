@@ -15,7 +15,7 @@
     {% endif %}
 
     {% if produit.actif and produit.sansMeo %}
-        <p class="alert alert-flash alert-flash--warning">À compléter : sans MEO produit, ce produit ne peut pas être utilisé dans les fiches d'intervention.{% if is_granted('ROLE_ADMIN') %} <a href="{{ path('app_meo_produit_new', {produit: produit.id}) }}">Ajouter la MEO</a>{% endif %}</p>
+        <p class="alert alert-flash alert-flash--warning">⚠️ Attention pas de MEO : ce produit ne peut pas être utilisé dans les fiches d'intervention.{% if is_granted('ROLE_ADMIN') %} <a href="{{ path('app_meo_produit_new', {produit: produit.id}) }}">Ajouter la MEO</a>{% endif %}</p>
     {% endif %}
 
     <style>

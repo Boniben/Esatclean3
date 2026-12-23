@@ -5,14 +5,15 @@ namespace App\Controller\Traits;
 use App\Entity\Declinaison;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Service\ReactivationArticles;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Réactivation d'articles qui ont des déclinaisons : une page intermédiaire demande lesquelles
- * réactiver avec eux. À utiliser avec RetourListeTrait.
+ * Réactivation d'un produit ou d'un nécessaire : une page intermédiaire demande ce qu'on
+ * réactive avec lui (déclinaisons, MEO produit, actions). À utiliser avec RetourListeTrait.
  */
 trait ReactivationArticlesTrait
 {
@@ -26,7 +27,7 @@ trait ReactivationArticlesTrait
     }
 
     /** @param ObjectRepository<Produit|Necessaire> $depot */
-    private function choisirReactivation(Request $request, ObjectRepository $depot, EntityManagerInterface $em, string $prefixe, string $libelleSous): Response
+    private function choisirReactivation(Request $request, ObjectRepository $depot, EntityManagerInterface $em, ReactivationArticles $reactivation, string $prefixe, string $libelleSous): Response
     {
         $retour = self::retourValide($request->query->getString('retour')) ?? $this->generateUrl($prefixe.'_inactif');
         $ids = array_map('intval', $request->isMethod('POST') ? $request->getPayload()->all('ids') : $request->query->all('ids'));
@@ -41,29 +42,31 @@ trait ReactivationArticlesTrait
             if (!$this->isCsrfTokenValid('reactiver_articles', $request->getPayload()->getString('_token'))) {
                 throw $this->createAccessDeniedException('Jeton invalide.');
             }
-            $choisies = array_map('intval', $request->getPayload()->all('sous'));
-            $nbSous = 0;
+            $lire = fn (string $cle): array => array_map('intval', $request->getPayload()->all($cle));
+            $bilan = $reactivation->appliquer($articles, $lire('sous'), $lire('meos'), $lire('actions'));
+            $em->flush();
+            foreach ($bilan['sansSous'] as $article) {
+                $this->addFlash('warning', sprintf('%s est réactivé sans aucun de ses %s : pensez à remplir sa référence et son fournisseur sur sa page « Modifier ».', $article->getCode(), $libelleSous));
+            }
             foreach ($articles as $article) {
-                $nb = $article->choisirDeclinaisonsActives($choisies);
-                $nbSous += $nb;
-                $article->setActif(true);
-                $article->setDateDesactivation(null);
-                if (!$nb && !$article->getDeclinaisons()->isEmpty()) {
-                    $this->addFlash('warning', sprintf('%s est réactivé sans aucun de ses %s : pensez à remplir sa référence et son fournisseur sur sa page « Modifier ».', $article->getCode(), $libelleSous));
-                }
                 if ($article instanceof Produit) {
                     $this->rappelerRemplacement($article);
                 }
             }
-            $em->flush();
-            $this->addFlash('success', sprintf('Réactivé : %s (%d %s).',
-                implode(', ', array_map(fn ($a) => $a->getCode(), $articles)), $nbSous, $nbSous > 1 ? $libelleSous : rtrim($libelleSous, 's')));
+            $details = array_filter([
+                $bilan['sous'] ? $bilan['sous'].' '.($bilan['sous'] > 1 ? $libelleSous : rtrim($libelleSous, 's')) : null,
+                $bilan['meos'] ? $bilan['meos'].' MEO produit' : null,
+                $bilan['actions'] ? $bilan['actions'].($bilan['actions'] > 1 ? ' actions' : ' action') : null,
+            ]);
+            $this->addFlash('success', sprintf('Réactivé : %s%s.',
+                implode(', ', array_map(fn ($a) => $a->getCode(), $articles)), $details ? ' avec '.implode(', ', $details) : ''));
 
             return $this->redirect($retour, Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('reactivation/choix.html.twig', [
             'articles' => $articles,
+            'groupes' => $reactivation->groupes($articles),
             'libelle_sous' => $libelleSous,
             'prefixe' => $prefixe,
             'retour' => $retour,
@@ -83,7 +86,7 @@ trait ReactivationArticlesTrait
     {
         if ($nouveau = $produit->getRemplacePar()) {
             $this->addFlash('warning', sprintf(
-                'Attention : ce produit avait été remplacé par %s. Ses MEO produit et ses actions restent désactivées, et les fiches utilisent toujours %s.',
+                'Attention : ce produit avait été remplacé par %s. Les fiches utilisent toujours %s.',
                 $nouveau->getLibelle(),
                 $nouveau->getCode()
             ));

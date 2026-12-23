@@ -6,6 +6,7 @@ use App\Controller\Traits\DeclinaisonsTrait;
 use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\ReactivationArticlesTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\ReactivationArticles;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Necessaire;
 use App\Form\NecessaireType;
@@ -79,12 +80,12 @@ final class NecessaireController extends AbstractController
         ]);
     }
 
-    /** Choix des sous-consommables à réactiver avec leurs consommables. */
+    /** Choix des sous-consommables et actions à réactiver avec leurs nécessaires. */
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/reactiver', name: 'app_necessaire_reactiver', methods: ['GET', 'POST'])]
-    public function reactiver(Request $request, NecessaireRepository $necessaireRepository, EntityManagerInterface $entityManager): Response
+    public function reactiver(Request $request, NecessaireRepository $necessaireRepository, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
     {
-        return $this->choisirReactivation($request, $necessaireRepository, $entityManager, 'app_necessaire', 'sous-consommables');
+        return $this->choisirReactivation($request, $necessaireRepository, $entityManager, $reactivation, 'app_necessaire', 'sous-consommables');
     }
 
     #[IsGranted('ROLE_ADMIN')]
@@ -182,10 +183,10 @@ final class NecessaireController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/toggle-actif', name: 'app_necessaire_toggle_actif', methods: ['POST'])]
-    public function toggleActif(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager): Response
+    public function toggleActif(Request $request, Necessaire $necessaire, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
     {
         if ($this->isCsrfTokenValid('toggle_actif'.$necessaire->getId(), $this->jetonBascule($request))) {
-            if (!$necessaire->isActif() && !$necessaire->getDeclinaisons()->isEmpty()) {
+            if (!$necessaire->isActif() && $reactivation->aChoisir($necessaire)) {
                 return $this->versChoixReactivation($request, [$necessaire], 'app_necessaire');
             }
             $necessaire->setActif(!$necessaire->isActif());
@@ -227,7 +228,7 @@ final class NecessaireController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/bulk/reactivate', name: 'app_necessaire_bulk_reactivate', methods: ['POST'])]
-    public function bulkReactivate(Request $request, NecessaireRepository $necessaireRepository, EntityManagerInterface $entityManager): Response
+    public function bulkReactivate(Request $request, NecessaireRepository $necessaireRepository, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
     {
         if (!$this->isCsrfTokenValid('bulk_reactivate_necessaire', $request->getPayload()->getString('_token'))) {
             $this->addFlash('danger', 'Jeton CSRF invalide.');
@@ -243,7 +244,7 @@ final class NecessaireController extends AbstractController
         }
 
         $necessaires = $necessaireRepository->findBy(['id' => $ids, 'actif' => false]);
-        if (array_filter($necessaires, fn (Necessaire $n) => !$n->getDeclinaisons()->isEmpty())) {
+        if (array_filter($necessaires, fn (Necessaire $n) => $reactivation->aChoisir($n))) {
             return $this->versChoixReactivation($request, $necessaires, 'app_necessaire');
         }
 
