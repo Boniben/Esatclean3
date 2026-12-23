@@ -98,6 +98,7 @@ dialog.som-dialog::backdrop { background: rgba(0,0,0,.35); }
 
 {% set site   = contrat.sitesClient %}
 {% set client = site.client %}
+{% set peutEditer = app.user and is_granted('ROLE_MONITEUR') %}
 
 <div class="som-barre">
     <a href="{{ path('app_contrat_show', {'id': contrat.id}) }}" class="btn btn-secondary">← Retour au contrat</a>
@@ -156,18 +157,20 @@ dialog.som-dialog::backdrop { background: rgba(0,0,0,.35); }
                             {% if tz %}<img src="{{ asset('PictoTypeZonePNG/' ~ (tz.picto ?: tz.id ~ '.png')) }}" alt="{{ tz.nom }}" title="{{ tz.nom }}" onerror="this.style.display='none'">{% endif %}
                         </span>
                         <span class="som-point-nom">{{ el.zone.nom }}{% if fiche.sommaireComplement %} <span class="som-point-complement">{{ fiche.sommaireComplement }}</span>{% elseif el.nbFichesZone > 1 %} <span class="som-point-complement">(fiche {{ el.rang }})</span>{% endif %}</span>
-                        <span class="som-outils no-print">
-                            {% for sens in ['haut', 'bas'] %}
-                                {% if (sens == 'haut' and el.num > 1) or (sens == 'bas' and el.num < nbPoints) %}
-                                <form method="post" action="{{ path('app_contrat_sommaire_deplacer', {'id': contrat.id, 'intervention': fiche.id}) }}">
-                                    <input type="hidden" name="sens" value="{{ sens }}">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('sommaire' ~ fiche.id) }}">
-                                    <button type="submit" class="som-edit som-fleche" title="{{ sens == 'haut' ? 'Monter' : 'Descendre' }} ce point">{{ sens == 'haut' ? '▲' : '▼' }}</button>
-                                </form>
-                                {% else %}<span class="som-fleche-vide"></span>{% endif %}
-                            {% endfor %}
-                        <button type="button" class="som-edit" onclick="document.getElementById('dlg-{{ fiche.id }}').showModal()" title="Ajouter un complément ou un détail sous ce point">✏️ Détail</button>
-                        </span>
+                        {% if peutEditer %}
+                            <span class="som-outils no-print">
+                                {% for sens in ['haut', 'bas'] %}
+                                    {% if (sens == 'haut' and el.num > 1) or (sens == 'bas' and el.num < nbPoints) %}
+                                    <form method="post" action="{{ path('app_contrat_sommaire_deplacer', {'id': contrat.id, 'intervention': fiche.id}) }}">
+                                        <input type="hidden" name="sens" value="{{ sens }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('sommaire' ~ fiche.id) }}">
+                                        <button type="submit" class="som-edit som-fleche" title="{{ sens == 'haut' ? 'Monter' : 'Descendre' }} ce point">{{ sens == 'haut' ? '▲' : '▼' }}</button>
+                                    </form>
+                                    {% else %}<span class="som-fleche-vide"></span>{% endif %}
+                                {% endfor %}
+                            <button type="button" class="som-edit" onclick="document.getElementById('dlg-{{ fiche.id }}').showModal()" title="Ajouter un complément ou un détail sous ce point">✏️ Détail</button>
+                            </span>
+                        {% endif %}
                     </div>
                     {% if fiche.sommaireLignes|length %}
                         <ul class="som-point-detail">
@@ -200,22 +203,24 @@ dialog.som-dialog::backdrop { background: rgba(0,0,0,.35); }
 {% endfor %}
 </div>
 
-{% for page in pages %}{% for el in page|filter(e => e.type == 'point') %}
-    {% set fiche = el.intervention %}
-    <dialog class="som-dialog no-print" id="dlg-{{ fiche.id }}">
-        <form method="post" action="{{ path('app_contrat_sommaire_detail', {'id': contrat.id, 'intervention': fiche.id}) }}">
-            <h3>{{ el.num }}) {{ el.zone.nom }}</h3>
-            <label for="cpl-{{ fiche.id }}">Complément après le nom de la zone</label>
-            <input type="text" id="cpl-{{ fiche.id }}" name="complement" maxlength="120" value="{{ fiche.sommaireComplement }}" placeholder="ex. Monobrosse">
-            <p class="aide">Utile quand une zone a plusieurs fiches (sinon « (fiche 2) » s'affiche).</p>
-            <label for="det-{{ fiche.id }}">Détail, une ligne par ligne</label>
-            <textarea id="det-{{ fiche.id }}" name="detail" placeholder="ex. Lavabos et miroirs&#10;Sols carrelés">{{ fiche.sommaireDetail }}</textarea>
-            <input type="hidden" name="_token" value="{{ csrf_token('sommaire' ~ fiche.id) }}">
-            <div class="btn-group" style="justify-content:flex-end;">
-                <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Annuler</button>
-                <button type="submit" class="btn btn-primary">Enregistrer</button>
-            </div>
-        </form>
-    </dialog>
-{% endfor %}{% endfor %}
+{% if peutEditer %}
+    {% for page in pages %}{% for el in page|filter(e => e.type == 'point') %}
+        {% set fiche = el.intervention %}
+        <dialog class="som-dialog no-print" id="dlg-{{ fiche.id }}">
+            <form method="post" action="{{ path('app_contrat_sommaire_detail', {'id': contrat.id, 'intervention': fiche.id}) }}">
+                <h3>{{ el.num }}) {{ el.zone.nom }}</h3>
+                <label for="cpl-{{ fiche.id }}">Complément après le nom de la zone</label>
+                <input type="text" id="cpl-{{ fiche.id }}" name="complement" maxlength="120" value="{{ fiche.sommaireComplement }}" placeholder="ex. Monobrosse">
+                <p class="aide">Utile quand une zone a plusieurs fiches (sinon « (fiche 2) » s'affiche).</p>
+                <label for="det-{{ fiche.id }}">Détail, une ligne par ligne</label>
+                <textarea id="det-{{ fiche.id }}" name="detail" placeholder="ex. Lavabos et miroirs&#10;Sols carrelés">{{ fiche.sommaireDetail }}</textarea>
+                <input type="hidden" name="_token" value="{{ csrf_token('sommaire' ~ fiche.id) }}">
+                <div class="btn-group" style="justify-content:flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </dialog>
+    {% endfor %}{% endfor %}
+{% endif %}
 {% endblock %}
