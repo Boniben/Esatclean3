@@ -36,8 +36,13 @@ class Fournisseur
     #[ORM\OneToMany(targetEntity: Necessaire::class, mappedBy: 'fournisseur')]
     private Collection $consommables;
 
+    /** @var Collection<int, SousConsommable> sous-consommables fournis */
+    #[ORM\OneToMany(targetEntity: SousConsommable::class, mappedBy: 'fournisseur')]
+    private Collection $sousConsommables;
+
     public function __construct()
     {
+        $this->sousConsommables = new ArrayCollection();
         $this->produits = new ArrayCollection();
         $this->consommables = new ArrayCollection();
     }
@@ -95,10 +100,16 @@ class Fournisseur
         return $this->consommables;
     }
 
+    /** @return Collection<int, SousConsommable> */
+    public function getSousConsommables(): Collection
+    {
+        return $this->sousConsommables;
+    }
+
     /** Nombre de produits et consommables qui l'utilisent (la suppression définitive les en retire). */
     public function getNbUtilisations(): int
     {
-        return $this->produits->count() + $this->consommables->count();
+        return $this->produits->count() + $this->consommables->count() + $this->sousConsommables->count();
     }
 
     public function getLibelleUtilisations(): string

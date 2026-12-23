@@ -8,6 +8,7 @@ use App\Entity\ElementSecurite;
 use App\Entity\MoyenDosage;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\SousConsommable;
 use App\Entity\Temperature;
 use App\Entity\TempsContact;
 use App\Entity\TypeSupport;
@@ -32,6 +33,7 @@ final class QualiteImagesController extends AbstractController
     /** Dossier => [titre, entité, champ qui porte le nom du fichier (null = Nécessaire), route de modification]. */
     private const DOSSIERS = [
         'PictoNecessairePNG' => ['Nécessaires', Necessaire::class, null, 'app_necessaire_edit'],
+        SousConsommable::DOSSIER_PICTO => ['Sous-consommables', SousConsommable::class, 'picto', 'app_necessaire_edit'],
         'PictoVigilancePNG' => ['Vigilances', Vigilance::class, 'picto', 'app_vigilance_edit'],
         'PictoElementSecuritePNG' => ['Éléments de sécurité', ElementSecurite::class, 'picto', 'app_element_securite_edit'],
         'PictoTypeSupportPNG' => ['Types de support', TypeSupport::class, 'picto', 'app_type_support_edit'],
@@ -81,7 +83,7 @@ final class QualiteImagesController extends AbstractController
                     'fauxFormat' => $fauxFormat,
                     'voyant' => $voyant,
                     'nom' => $element ? $this->libelle($element) : null,
-                    'lien' => $element && $route ? $this->generateUrl($route, ['id' => $element->getId()]) : null,
+                    'lien' => $element && $route ? $this->generateUrl($route, ['id' => $element instanceof SousConsommable ? $element->getNecessaire()->getId() : $element->getId()]) : null,
                 ];
             }
             usort($lignes, fn ($a, $b) => max($a['largeur'], $a['hauteur']) <=> max($b['largeur'], $b['hauteur']));
@@ -175,7 +177,7 @@ final class QualiteImagesController extends AbstractController
 
     private function libelle(object $e): string
     {
-        foreach (['getNom', 'getDefinition', 'getCode'] as $m) {
+        foreach (['getNomComplet', 'getNom', 'getDefinition', 'getCode'] as $m) {
             if (method_exists($e, $m) && $e->$m()) {
                 return (string) $e->$m();
             }

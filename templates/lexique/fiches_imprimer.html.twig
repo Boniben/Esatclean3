@@ -79,12 +79,13 @@
         {% else %}
             {% set libelle = {
                 'Tâche': 'Tâche :',
-                'Matériel': e.mecanise ? 'Matériel mécanisé :' : 'Matériel non mécanisé :',
+                'Matériel': (e.mecanise ?? false) ? 'Matériel mécanisé :' : 'Matériel non mécanisé :',
                 'Support': 'Support de réalisation :',
                 'Consommable': 'Consommable ESAT :',
             }[genre] ?? (genre ~ ' :') %}
+            {% if e.nomComplet is defined %}{% set libelle = 'Sous-consommable ESAT :' %}{% endif %}
             <div class="lx-fiche-tete"><span>{{ libelle }}</span><u>{{ e.code }}</u></div>
-            <div class="lx-fiche-nom">« {{ e.nom }} »</div>
+            <div class="lx-fiche-nom">« {{ e.nomComplet ?? e.nom }} »</div>
             <div class="lx-fiche-image">{{ include('lexique/_image.html.twig', {e: e, produit: false}) }}</div>
             <div class="lx-fiche-bas">
                 <div class="titre">{{ genre == 'Tâche' ? 'Définition ESAT de l’objectif :' : 'Précisions si nécessaire :' }}</div>

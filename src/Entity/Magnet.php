@@ -174,8 +174,12 @@ class Magnet
     }
 
     /** Ce modèle peut-il servir pour cet élément (produit, nécessaire, client, MEO produit) ? */
-    public function convientPour(Produit|Necessaire|Client|MeoProduit|Temperature $element): bool
+    public function convientPour(Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): bool
     {
+        // Un sous-consommable a les mêmes modèles que son consommable.
+        if ($element instanceof SousConsommable) {
+            return $element->getNecessaire() !== null && $this->convientPour($element->getNecessaire());
+        }
         if ($element instanceof Temperature) {
             return $this->cible === self::CIBLE_TEMPERATURE;
         }

@@ -23,6 +23,9 @@ class LexiqueAImprimer
     public const HISTORIQUE = 'historique';
     public const FICHE = 'fiche';
 
+    /** Fiche d'un sous-consommable (element_id = son id, famille = celle de son consommable). */
+    public const FICHE_SOUS = 'fiche_sous';
+
     public const AJOUT = 'ajout';
     public const MODIFICATION = 'modification';
     public const REACTIVATION = 'reactivation';

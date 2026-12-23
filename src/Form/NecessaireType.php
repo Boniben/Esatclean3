@@ -4,11 +4,13 @@ namespace App\Form;
 
 use App\Entity\Fournisseur;
 use App\Entity\Necessaire;
+use App\Entity\SousConsommable;
 use App\Entity\TypeNecessaire;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use App\Service\ImageImport;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -66,6 +68,16 @@ class NecessaireType extends AbstractType
                     return $qb;
                 },
             ])
+            // Seulement pour un consommable : ses déclinaisons (tailles…).
+            ->add('sousConsommables', CollectionType::class, [
+                'entry_type' => SousConsommableType::class,
+                'entry_options' => ['label' => false],
+                'allow_add' => true,
+                'allow_delete' => true,
+                'by_reference' => false,
+                'label' => false,
+                'prototype_data' => new SousConsommable(),
+            ])
             // Texte de la fiche du lexique (tous les types).
             ->add('precisions', TextareaType::class, [
                 'required' => false,
@@ -97,6 +109,11 @@ class NecessaireType extends AbstractType
                 $necessaire->setMecanise(false);
             }
             if ($necessaire instanceof Necessaire && !$necessaire->isConsommable()) {
+                $necessaire->setReferenceClient(null);
+                $necessaire->setFournisseur(null);
+            }
+            // La référence et le fournisseur se saisissent alors sur chaque sous-consommable.
+            if ($necessaire instanceof Necessaire && $necessaire->getSousConsommablesActifs()) {
                 $necessaire->setReferenceClient(null);
                 $necessaire->setFournisseur(null);
             }

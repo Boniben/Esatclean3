@@ -7,6 +7,7 @@ use App\Entity\Magnet;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\SousConsommable;
 use App\Entity\Temperature;
 use Symfony\Component\Asset\Packages;
 
@@ -174,7 +175,7 @@ class MagnetDonnees
      *
      * @return array{image?: string, couleur?: string}|null
      */
-    public function fond(?string $code, Produit|Necessaire|Client|MeoProduit|Temperature $element): ?array
+    public function fond(?string $code, Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): ?array
     {
         if (!$code) {
             return null;
@@ -203,6 +204,11 @@ class MagnetDonnees
                 default => null,
             };
         }
+        if ($element instanceof SousConsommable) {
+            return $code === 'picto' && $element->getPictoChemin()
+                ? ['image' => $this->packages->getUrl($element->getPictoChemin())]
+                : null;
+        }
         if ($element instanceof Necessaire) {
             return $code === 'picto' && $element->getPictoFichier()
                 ? ['image' => $this->packages->getUrl('PictoNecessairePNG/'.$element->getPictoFichier())]
@@ -227,7 +233,7 @@ class MagnetDonnees
     }
 
     /** Texte d'un emplacement pour cet élément (chaîne vide si la donnée manque). */
-    public function texte(?string $code, Produit|Necessaire|Client|MeoProduit|Temperature $element): string
+    public function texte(?string $code, Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): string
     {
         if (!$code) {
             return '';
@@ -258,17 +264,18 @@ class MagnetDonnees
             };
         }
 
+        $nom = $element instanceof SousConsommable ? $element->getNomComplet() : $element->getNom();
         $valeur = match ($code) {
             'code' => $element->getCode(),
-            'nom' => $element->getNom(),
-            'code_nom' => trim(($element->getCode() ?? '').' '.($element->getNom() ?? '')),
+            'nom' => $nom,
+            'code_nom' => trim(($element->getCode() ?? '').' '.($nom ?? '')),
             default => null,
         };
         if ($valeur !== null) {
             return (string) $valeur;
         }
 
-        if ($element instanceof Necessaire) {
+        if ($element instanceof Necessaire || $element instanceof SousConsommable) {
             return (string) match ($code) {
                 'type' => $element->getTypeNecessaire()?->getNom(),
                 'reference_client' => $element->getReferenceClient(),
@@ -293,7 +300,7 @@ class MagnetDonnees
      *
      * @return array{magnet: Magnet, cases: list<array{largeur: float, fond: ?array, textes: array<string, array{texte: string, taille: ?int}>}>}
      */
-    public function rendu(Magnet $magnet, Produit|Necessaire|Client|MeoProduit|Temperature $element): array
+    public function rendu(Magnet $magnet, Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): array
     {
         $cases = [];
         foreach ($magnet->getCases() as $case) {

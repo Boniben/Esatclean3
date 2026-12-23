@@ -36,6 +36,16 @@
                             {% endfor %}
                         </td>
                     </tr>
+                    <tr>
+                        <th>Sous-consommables</th>
+                        <td>
+                            {% for s in element.sousConsommables.toArray|filter(s => s.actif and s.necessaire.actif) %}
+                                {{ not loop.first ? ", " }}<a href="{{ path('app_necessaire_show', {id: s.necessaire.id}) }}">{{ s.nomComplet }}</a>
+                            {% else %}
+                                <span class="text-muted">Aucun sous-consommable</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>

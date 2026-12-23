@@ -56,16 +56,17 @@
         </thead>
         <tbody>
         {% for e in elements %}
-            {% set ligne = imprime ? (aImprimer[e.id] ?? null) : null %}
-            <tr class="lx-ligne-fiche {{ ligne ? 'rouge' }}" data-texte="{{ (e.code ~ ' ' ~ e.nom)|lower }}" data-rouge="{{ ligne ? 1 : 0 }}">
+            {% set cle = e.cleFiche ?? e.id %}{% set nom = e.nomComplet ?? e.nom %}
+            {% set ligne = imprime ? (aImprimer[cle] ?? null) : null %}
+            <tr class="lx-ligne-fiche {{ ligne ? 'rouge' }}" data-texte="{{ (e.code ~ ' ' ~ nom)|lower }}" data-rouge="{{ ligne ? 1 : 0 }}">
                 {% if imprime %}
-                <td><input type="checkbox" name="ids[]" value="{{ e.id }}" data-coche></td>
+                <td><input type="checkbox" name="ids[]" value="{{ cle }}" data-coche></td>
                 <td>{{ include('lexique/_voyant.html.twig', {rouge: ligne is not null}) }}</td>
                 {% endif %}
                 <td><strong>{{ e.code ?: '—' }}</strong></td>
-                <td>{{ e.nom }}</td>
+                <td>{{ nom }}</td>
                 {% if imprime %}<td>{% if ligne %}<span class="lx-motif">{{ ligne.libelleMotif }}</span> <span class="text-muted text-sm">{{ ligne.dateSignalement|date('d/m/Y') }}</span>{% else %}<span class="text-muted text-sm">À jour</span>{% endif %}</td>{% endif %}
-                <td><a href="{{ path('app_lexique_fiches_imprimer', {famille: f.cle, 'ids[]': e.id}) }}" class="btn btn-sm" style="background:#eef4fb; color:#1e3a5f; border:1px solid #bdd3f0; font-weight:600;">👁️ Voir la fiche</a></td>
+                <td><a href="{{ path('app_lexique_fiches_imprimer', {famille: f.cle, 'ids[]': cle}) }}" class="btn btn-sm" style="background:#eef4fb; color:#1e3a5f; border:1px solid #bdd3f0; font-weight:600;">👁️ Voir la fiche</a></td>
             </tr>
         {% endfor %}
         </tbody>

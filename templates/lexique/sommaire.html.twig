@@ -27,6 +27,7 @@
 .lx-row.bandeau { height:40px; font-weight:700; font-style:italic; font-size:16px; }
 .lx-row.bandeau .lx-b-titre { flex:1; justify-content:center; text-decoration:underline; text-transform:uppercase; }
 .lx-row.bandeau .lx-c-four, .lx-row.bandeau .lx-c-ref { font-weight:400; font-style:italic; text-decoration:underline; }
+.lx-row.sous .lx-c-code { padding-left:14px; }
 .lx-vide { color:#888; }
 </style>
 
@@ -62,10 +63,10 @@
                             </div>
                         {% elseif l.element %}
                             {% set e = l.element %}
-                            <div class="lx-row">
-                                <div class="lx-c-code">{{ f.etiquette }} «<b>{{ e.code }}</b>» :</div>
+                            <div class="lx-row {{ e.nomComplet is defined ? 'sous' }}">
+                                <div class="lx-c-code">{{ e.nomComplet is defined ? 'Sous-cons.' : f.etiquette }} «<b>{{ e.code }}</b>» :</div>
                                 <div class="lx-c-img">{{ include('lexique/_image.html.twig', {e: e, produit: produit}) }}</div>
-                                <div class="lx-c-nom">{{ e.nom }}</div>
+                                <div class="lx-c-nom">{{ e.nomComplet ?? e.nom }}</div>
                                 {% if produit %}
                                     <div class="lx-c-four">{{ e.fournisseurs|map(fr => fr.nom)|join(', ') }}</div>
                                     <div class="lx-c-ref">{{ e.referenceClient }}</div>

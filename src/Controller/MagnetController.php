@@ -7,6 +7,7 @@ use App\Entity\Magnet;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\SousConsommable;
 use App\Entity\Temperature;
 use App\Form\MagnetType;
 use App\Repository\MagnetRepository;
@@ -84,7 +85,14 @@ final class MagnetController extends AbstractController
     public function necessaire(Necessaire $necessaire, MagnetRepository $repository, MagnetDonnees $donnees): Response
     {
         return $this->imprimer($necessaire, $repository, $donnees, 'Nécessaire « '.$necessaire->getNom().' »',
-            $this->generateUrl('app_necessaire_show', ['id' => $necessaire->getId()]));
+            $this->generateUrl('app_necessaire_show', ['id' => $necessaire->getId()]), $necessaire->getSousConsommablesActifs());
+    }
+
+    #[Route('/magnet/sous-consommable/{id}', name: 'app_magnet_sous_consommable', methods: ['GET'])]
+    public function sousConsommable(SousConsommable $sous, MagnetRepository $repository, MagnetDonnees $donnees): Response
+    {
+        return $this->imprimer($sous, $repository, $donnees, 'Sous-consommable « '.$sous->getNomComplet().' »',
+            $this->generateUrl('app_necessaire_show', ['id' => $sous->getNecessaire()->getId()]));
     }
 
     #[Route('/magnet/client/{id}', name: 'app_magnet_client', methods: ['GET'])]
@@ -110,17 +118,18 @@ final class MagnetController extends AbstractController
 
     /**
      * Page de choix et d'impression. Les magnets sont rangés par groupe :
-     * l'élément lui-même, puis (pour un produit) chacune de ses MEO.
+     * l'élément lui-même, puis chacune des MEO d'un produit ou
+     * chacun des sous-consommables d'un consommable.
      *
-     * @param MeoProduit[] $meos
+     * @param array<MeoProduit|SousConsommable> $dependants
      */
-    private function imprimer(Produit|Necessaire|Client|MeoProduit|Temperature $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour, array $meos = []): Response
+    private function imprimer(Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour, array $dependants = []): Response
     {
         $groupes = [['titre' => null, 'rendus' => array_map(fn (Magnet $m) => $donnees->rendu($m, $element), $repository->findPour($element))]];
-        foreach ($meos as $meo) {
-            $rendus = array_map(fn (Magnet $m) => $donnees->rendu($m, $meo), $repository->findPour($meo));
+        foreach ($dependants as $d) {
+            $rendus = array_map(fn (Magnet $m) => $donnees->rendu($m, $d), $repository->findPour($d));
             if ($rendus) {
-                $groupes[] = ['titre' => 'MEO '.MagnetLot::libelleMeo($meo), 'rendus' => $rendus];
+                $groupes[] = ['titre' => $d instanceof SousConsommable ? $d->getCode().' – '.$d->getNomComplet() : 'MEO '.MagnetLot::libelleMeo($d), 'rendus' => $rendus];
             }
         }
 

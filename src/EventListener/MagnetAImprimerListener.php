@@ -10,6 +10,7 @@ use App\Entity\Necessaire;
 use App\Entity\Produit;
 use App\Entity\RemplacementProduit;
 use App\Entity\SitesClient;
+use App\Entity\SousConsommable;
 use App\Entity\Temperature;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
@@ -32,6 +33,9 @@ class MagnetAImprimerListener
 
     /** Champs du produit repris sur les magnets de ses MEO. */
     private const CHAMPS_PRODUIT_SUR_MEO = ['nom', 'code', 'couleur', 'photo', 'tempsContact'];
+
+    /** Champs du consommable repris sur les magnets de ses sous-consommables. */
+    private const CHAMPS_CONSOMMABLE_SUR_SOUS = ['nom', 'code'];
 
     /** Plus le rang est haut, plus le motif l'emporte sur une ligne déjà présente. */
     private const RANG = [
@@ -97,6 +101,11 @@ class MagnetAImprimerListener
             if ($changes) {
                 $this->signaler($e, MagnetAImprimer::MODIFICATION);
             }
+            if ($e instanceof Necessaire && array_intersect($changes, self::CHAMPS_CONSOMMABLE_SUR_SOUS)) {
+                foreach ($e->getSousConsommablesActifs() as $sous) {
+                    $this->signaler($sous, MagnetAImprimer::MODIFICATION);
+                }
+            }
             if ($e instanceof Produit && array_intersect($changes, self::CHAMPS_PRODUIT_SUR_MEO)) {
                 foreach ($e->getMeoProduits() as $meo) {
                     if ($meo->isActif() !== false) {
@@ -159,6 +168,7 @@ class MagnetAImprimerListener
         return match (true) {
             $e instanceof Produit => Magnet::CIBLE_PRODUIT,
             $e instanceof Necessaire => Magnet::CIBLE_NECESSAIRE,
+            $e instanceof SousConsommable => MagnetAImprimer::CIBLE_SOUS_CONSOMMABLE,
             $e instanceof Client => Magnet::CIBLE_CLIENT,
             $e instanceof MeoProduit => Magnet::CIBLE_MEO,
             $e instanceof Temperature => Magnet::CIBLE_TEMPERATURE,

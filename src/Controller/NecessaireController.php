@@ -6,12 +6,14 @@ use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Necessaire;
+use App\Entity\SousConsommable;
 use App\Form\NecessaireType;
 use App\Repository\LexiqueAImprimerRepository;
 use App\Repository\NecessaireRepository;
 use App\Repository\TypeNecessaireRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -91,6 +93,7 @@ final class NecessaireController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->enregistrerSousConsommables($form, $necessaire, $necessaireRepository);
             $entityManager->persist($necessaire);
             $entityManager->flush();
             $this->enregistrerPicto($form->get('pictoFile')->getData(), $necessaire, null);
@@ -121,10 +124,19 @@ final class NecessaireController extends AbstractController
         $ancienType = $necessaire->getTypeNecessaire()?->getId();
         $ancienCode = $necessaire->getCode();
         $ancienPicto = $necessaire->getPictoFichier();
+        $dernierNumero = $this->dernierNumero($necessaire);
         $form = $this->createForm(NecessaireType::class, $necessaire);
         $form->handleRequest($request);
 
+        // Changer de type ferait perdre les sous-consommables : on repart de ce qui est enregistré.
+        if ($form->isSubmitted() && $dernierNumero && !$necessaire->isConsommable()) {
+            $this->addFlash('danger', 'Ce consommable a des sous-consommables : il ne peut pas changer de type. Supprimez-les d\'abord. Rien n\'a été enregistré.');
+
+            return $this->redirectToRoute('app_necessaire_edit', ['id' => $necessaire->getId()], Response::HTTP_SEE_OTHER);
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
+            $this->enregistrerSousConsommables($form, $necessaire, $necessaireRepository, $dernierNumero);
             $entityManager->flush();
             $this->enregistrerPicto($form->get('pictoFile')->getData(), $necessaire, $ancienPicto);
             if ($form->get('pictoFile')->getData()) {
@@ -142,6 +154,7 @@ final class NecessaireController extends AbstractController
             'codes_existants' => $this->codesExistants($necessaireRepository, $necessaire),
             'type_origine' => $ancienType,
             'code_origine' => $ancienCode,
+            'dernier_numero' => $dernierNumero,
         ]);
     }
 
@@ -283,9 +296,52 @@ final class NecessaireController extends AbstractController
             if ($n !== $sauf && $n->getCode()) {
                 $codes[] = strtoupper(trim($n->getCode()));
             }
+            foreach ($n->getSousConsommables() as $sous) {
+                $codes[] = strtoupper($sous->getCode());
+            }
         }
 
         return array_values(array_unique($codes));
+    }
+
+    /** Plus grand numéro de sous-consommable (désactivés compris), 0 s'il n'y en a pas. */
+    private function dernierNumero(Necessaire $necessaire): int
+    {
+        return max([0, ...array_map(fn (SousConsommable $s) => (int) $s->getNumero(), $necessaire->getSousConsommables()->toArray())]);
+    }
+
+    /**
+     * Donne leur numéro aux nouveaux sous-consommables (à la suite, sans reprendre celui d'une ligne
+     * qu'on supprime ni un code déjà porté par un nécessaire) et range les pictos importés.
+     */
+    private function enregistrerSousConsommables(FormInterface $form, Necessaire $necessaire, NecessaireRepository $necessaireRepository, int $dernierNumero = 0): void
+    {
+        $dossier = $this->getParameter('kernel.project_dir').'/public/'.SousConsommable::DOSSIER_PICTO;
+        foreach ($form->get('sousConsommables') as $ligne) {
+            /** @var SousConsommable $sous */
+            $sous = $ligne->getData();
+            if (!$necessaire->getSousConsommables()->contains($sous)) {
+                continue;
+            }
+            if ($sous->getNumero() === null) {
+                do {
+                    $sous->setNumero(++$dernierNumero);
+                } while ($necessaireRepository->findOneBy(['code' => $sous->getCode()]));
+            }
+            if ($fichier = $ligne->get('pictoFile')->getData()) {
+                if (!is_dir($dossier)) {
+                    mkdir($dossier, 0775, true);
+                }
+                $ancien = $sous->getPicto();
+                // Nom différent à chaque import : le navigateur et les voyants « à imprimer » voient le changement.
+                $nom = preg_replace('/[^A-Za-z0-9.]/', '_', $sous->getCode()).'-'.bin2hex(random_bytes(4)).'.png';
+                $this->imageImport->enregistrer($fichier, $dossier, $nom);
+                $sous->setPicto($nom);
+                if ($ancien && is_file($dossier.'/'.$ancien)) {
+                    unlink($dossier.'/'.$ancien);
+                }
+            }
+        }
     }
 
     private function enregistrerPicto(?UploadedFile $fichier, Necessaire $necessaire, ?string $ancienNom): void

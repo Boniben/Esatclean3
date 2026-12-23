@@ -63,8 +63,20 @@ class Necessaire
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $precisions = null;
 
+    /**
+     * Déclinaisons du consommable (tailles…), ne concerne que le type Consommable.
+     * Dès qu'il y en a une active, la référence et le fournisseur sont portés par elles.
+     *
+     * @var Collection<int, SousConsommable>
+     */
+    #[ORM\OneToMany(targetEntity: SousConsommable::class, mappedBy: 'necessaire', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['numero' => 'ASC'])]
+    #[Assert\Valid]
+    private Collection $sousConsommables;
+
     public function __construct()
     {
+        $this->sousConsommables = new ArrayCollection();
         $this->actions = new ArrayCollection();
     }
 
@@ -168,6 +180,36 @@ class Necessaire
     {
         $referenceClient = $referenceClient !== null ? trim($referenceClient) : null;
         $this->referenceClient = $referenceClient === '' ? null : $referenceClient;
+
+        return $this;
+    }
+
+    /** @return Collection<int, SousConsommable> */
+    public function getSousConsommables(): Collection
+    {
+        return $this->sousConsommables;
+    }
+
+    /** @return list<SousConsommable> */
+    public function getSousConsommablesActifs(): array
+    {
+        return array_values(array_filter($this->sousConsommables->toArray(), fn (SousConsommable $s) => $s->isActif()));
+    }
+
+    public function addSousConsommable(SousConsommable $sous): static
+    {
+        if (!$this->sousConsommables->contains($sous)) {
+            $this->sousConsommables->add($sous);
+            $sous->setNecessaire($this);
+        }
+
+        return $this;
+    }
+
+    /** Le consommable reste renseigné sur la ligne retirée : son code sert encore pendant la suppression. */
+    public function removeSousConsommable(SousConsommable $sous): static
+    {
+        $this->sousConsommables->removeElement($sous);
 
         return $this;
     }

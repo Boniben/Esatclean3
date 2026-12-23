@@ -75,6 +75,7 @@ final class FournisseurController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
 
             return $this->redirectToRoute('app_fournisseur_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -111,6 +112,9 @@ final class FournisseurController extends AbstractController
                 }
                 foreach ($e->getConsommables()->toArray() as $consommable) {
                     $consommable->setFournisseur(null);
+                }
+                foreach ($e->getSousConsommables()->toArray() as $sous) {
+                    $sous->setFournisseur(null);
                 }
 
                 return 0;

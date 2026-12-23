@@ -41,8 +41,8 @@
                 {% endif %}
                 {% for e in colonne %}
                     <div class="lx-row {{ e.actif is same as(false) ? 'desactive' }}">
-                        <div class="lx-c-code">{{ f.etiquette }} «<b>{{ e.code }}</b>» :</div>
-                        <div class="lx-c-nom">{{ e.nom }}</div>
+                        <div class="lx-c-code">{{ e.nomComplet is defined ? 'Sous-cons.' : f.etiquette }} «<b>{{ e.code }}</b>» :</div>
+                        <div class="lx-c-nom">{{ e.nomComplet ?? e.nom }}</div>
                         {% if produit %}
                             <div class="lx-c-four">{{ e.fournisseurs|map(fr => fr.nom)|join(', ') }}</div>
                             <div class="lx-c-ref">{{ e.referenceClient }}</div>
