@@ -66,36 +66,22 @@
                 {{ form_errors(form.zonesClient) }}
             </div>
 
-            {# Sommaire du contrat : champs repliés derrière une case. Décocher désactive le champ : son texte est retiré à l'enregistrement. #}
-            {% for option in [
-                {
-                    'champ': form.sommaireComplement,
-                    'case': "Besoin de spécifier dans le nom de la zone un élément différenciant pour ne pas confondre avec une autre fiche",
-                    'aide': "S'affiche après le nom de la zone dans le sommaire du contrat (sans texte, « (fiche 2) » s'affiche).",
-                    'largeur': '420px'
-                },
-                {
-                    'champ': form.sommaireDetail,
-                    'case': "Besoin d'ajouter des lignes de détail sous le nom de la zone dans le sommaire du contrat",
-                    'aide': "Chaque ligne écrite ici devient une ligne imprimée sous le nom de la zone.",
-                    'largeur': '620px'
-                }
-            ] %}
-                {% set ouvert = option.champ.vars.value is not empty or not option.champ.vars.valid %}
-                <div class="form-bloc-row som-option">
-                    <label class="som-option-case">
-                        <input type="checkbox" autocomplete="off" aria-controls="{{ option.champ.vars.id }}-bloc" onchange="somOptionToggle(this)"{{ ouvert ? ' checked' }}>
-                        <span>{{ option.case }}</span>
-                    </label>
-                    <div id="{{ option.champ.vars.id }}-bloc" class="som-option-bloc"{{ ouvert ? '' : ' hidden' }}>
-                        {{ form_label(option.champ) }}
-                        {{ form_widget(option.champ, {'disabled': not ouvert, 'attr': {'style': 'width:100%; max-width:' ~ option.largeur ~ ';'}}) }}
-                        <p class="text-muted text-sm" style="margin:.2rem 0 0;">{{ option.aide }}</p>
-                    </div>
-                    <p class="som-option-retrait" role="status" hidden></p>
-                    {{ form_errors(option.champ) }}
+            {# Complément affiché dans le sommaire du contrat, replié derrière une case. Décocher désactive le champ : son texte est retiré à l'enregistrement. #}
+            {% set complement = form.sommaireComplement %}
+            {% set ouvert = complement.vars.value is not empty or not complement.vars.valid %}
+            <div class="form-bloc-row som-option">
+                <label class="som-option-case">
+                    <input type="checkbox" autocomplete="off" aria-controls="complement-bloc" onchange="somOptionToggle(this)"{{ ouvert ? ' checked' }}>
+                    <span>Besoin de spécifier dans le nom de la zone un élément différenciant pour ne pas confondre avec une autre fiche</span>
+                </label>
+                <div id="complement-bloc" class="som-option-bloc"{{ ouvert ? '' : ' hidden' }}>
+                    {{ form_label(complement) }}
+                    {{ form_widget(complement, {'disabled': not ouvert, 'attr': {'style': 'width:100%; max-width:420px;'}}) }}
+                    <p class="text-muted text-sm" style="margin:.2rem 0 0;">S'affiche après le nom de la zone dans le sommaire du contrat (sans texte, « (fiche 2) » s'affiche).</p>
                 </div>
-            {% endfor %}
+                <p class="som-option-retrait" role="status" hidden></p>
+                {{ form_errors(complement) }}
+            </div>
             <style>
                 .som-option-case { display:flex; align-items:flex-start; gap:.6rem; margin:0; cursor:pointer; }
                 .som-option-case input { width:1.15rem; height:1.15rem; margin:.1rem 0 0; flex-shrink:0; cursor:pointer; }
@@ -1010,18 +996,18 @@ select.field-empty {
 </style>
 
 <script>
-// ── Sommaire du contrat (complément et détail repliés) ──────────────────────
+// ── Sommaire du contrat (complément replié) ────────────────────────────────
 function somOptionToggle(caseACocher) {
     var option  = caseACocher.closest('.som-option');
     var bloc    = option.querySelector('.som-option-bloc');
-    var champ   = bloc.querySelector('input, textarea');
+    var champ   = bloc.querySelector('input');
     var retrait = option.querySelector('.som-option-retrait');
     var texte   = champ.value.trim();
 
     bloc.hidden    = !caseACocher.checked;
     champ.disabled = !caseACocher.checked;
     retrait.hidden = caseACocher.checked || texte === '';
-    retrait.textContent = '⚠️ Le texte « ' + texte.replace(/\s*\n\s*/g, ' / ') + ' » sera retiré à l\'enregistrement. Recochez la case pour le garder.';
+    retrait.textContent = '⚠️ Le texte « ' + texte + ' » sera retiré à l\'enregistrement. Recochez la case pour le garder.';
     if (caseACocher.checked) champ.focus();
 }
 
