@@ -7,17 +7,14 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Un fichier (PDF ou Word) déposé pour une des 3 procédures d'utilisation de l'application.
- * Le plus récent de chaque format est la version en cours ; les autres restent en historique.
+ * Un fichier Word déposé pour une des 3 procédures d'utilisation de l'application.
+ * Le plus récent est la version en cours ; les autres restent en historique.
  * Le fichier est rangé hors de public/ par App\Service\ProcedureStockage.
  */
 #[ORM\Entity(repositoryClass: ProcedureDocumentRepository::class)]
 #[ORM\Table(name: 'procedure_document')]
 class ProcedureDocument
 {
-    public const PDF = 'pdf';
-    public const WORD = 'word';
-
     /** Niveau => [titre, icône, rôle requis pour lire (null = tout le monde), à qui elle s'adresse]. */
     public const NIVEAUX = [
         'utilisateur' => ['titre' => 'Procédure utilisateur', 'icone' => '👁️', 'role' => null, 'pour' => 'Consulter et imprimer les fiches'],
@@ -36,8 +33,6 @@ class ProcedureDocument
     public function __construct(
         #[ORM\Column(length: 20)]
         private string $niveau,
-        #[ORM\Column(length: 5)]
-        private string $format,
         /** Nom du fichier sur le disque. */
         #[ORM\Column(length: 120)]
         private string $fichier,
@@ -59,11 +54,6 @@ class ProcedureDocument
     public function getNiveau(): string
     {
         return $this->niveau;
-    }
-
-    public function getFormat(): string
-    {
-        return $this->format;
     }
 
     public function getFichier(): string

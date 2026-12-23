@@ -1,0 +1,116 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ procedure.titre }}{% endblock %}
+
+{% block body %}
+<style>
+/* Les pages Word ont leur taille réelle : on sort du cadre de l'application et on réduit si l'écran est étroit. */
+.pr-lecture { width:calc(100vw - 40px); margin-left:calc(50% - 50vw + 20px); overflow-x:auto; }
+.pr-lecture .docx-wrapper { background:transparent; padding:0; }
+.pr-lecture .docx-wrapper > section.docx { box-shadow:0 2px 12px rgba(0,0,0,.18); margin-bottom:20px; box-sizing:border-box; }
+.pr-message { text-align:center; padding:30px; }
+</style>
+<div class="page-header">
+    <div>
+        <h1>{{ procedure.icone }} {{ procedure.titre }}</h1>
+        <p class="text-muted text-sm">Version du {{ document.dateDepot|date('d/m/Y') }}</p>
+    </div>
+    <div class="btn-group">
+        <a href="{{ path('app_procedure_word', {niveau: niveau}) }}" class="btn btn-primary" data-turbo="false">⬇️ Télécharger en Word</a>
+        <a href="{{ path('app_procedure_index') }}" class="btn btn-secondary">← Procédures</a>
+    </div>
+</div>
+
+<div class="pr-lecture" id="pr-lecture"><p class="pr-message">Ouverture de la procédure…</p></div>
+
+<script>
+(function () {
+    const zone = document.getElementById('pr-lecture');
+    const charger = (src) => new Promise((ok, ko) => {
+        const s = document.createElement('script');
+        s.src = src; s.onload = ok; s.onerror = ko;
+        document.head.append(s);
+    });
+    // docx-preview ne calcule pas les numéros de page : on remplace les champs PAGE et NUMPAGES
+    // des en-têtes et pieds de page par deux repères, remplis page par page après l'affichage.
+    const REPERES = { PAGE: '\uE000', NUMPAGES: '\uE001' };
+    const NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const preparer = async (blob) => {
+        const zip = await window.JSZip.loadAsync(blob);
+        for (const nom of Object.keys(zip.files).filter((n) => /^word\/(header|footer)\d*\.xml$/.test(n))) {
+            const xml = new DOMParser().parseFromString(await zip.file(nom).async('string'), 'application/xml');
+            const repere = (code) => {
+                const cle = (code.trim().split(/\s+/)[0] || '').toUpperCase();
+                if (!REPERES[cle]) { return null; }
+                const t = xml.createElementNS(NS, 'w:t');
+                t.textContent = REPERES[cle];
+                return t;
+            };
+            for (const p of xml.getElementsByTagNameNS(NS, 'p')) {
+                let champ = null;
+                const noeuds = [...p.getElementsByTagNameNS(NS, 'r')].flatMap((r) => [...r.children]);
+                for (const n of noeuds) {
+                    const type = n.localName === 'fldChar' ? n.getAttributeNS(NS, 'fldCharType') : null;
+                    if (type === 'begin') { champ = { code: '', noeuds: [] }; }
+                    if (!champ) { continue; }
+                    if (n.localName !== 'rPr') { champ.noeuds.push(n); }
+                    if (n.localName === 'instrText') { champ.code += n.textContent; }
+                    if (type === 'end') {
+                        const t = repere(champ.code);
+                        if (t) {
+                            champ.noeuds[0].before(t);
+                            champ.noeuds.forEach((x) => x.remove());
+                        }
+                        champ = null;
+                    }
+                }
+            }
+            for (const f of [...xml.getElementsByTagNameNS(NS, 'fldSimple')]) {
+                const t = repere(f.getAttributeNS(NS, 'instr') || '');
+                if (!t) { continue; }
+                const r = f.getElementsByTagNameNS(NS, 'r')[0] || xml.createElementNS(NS, 'w:r');
+                [...r.children].filter((x) => x.localName !== 'rPr').forEach((x) => x.remove());
+                r.append(t);
+                f.replaceWith(r);
+            }
+            zip.file(nom, new XMLSerializer().serializeToString(xml));
+        }
+        return zip.generateAsync({ type: 'blob' });
+    };
+    const numeroter = () => {
+        const pages = zone.querySelectorAll('section.docx');
+        pages.forEach((page, i) => {
+            const textes = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+            while (textes.nextNode()) {
+                const t = textes.currentNode;
+                if (/[\uE000\uE001]/.test(t.data)) { t.data = t.data.replaceAll(REPERES.PAGE, i + 1).replaceAll(REPERES.NUMPAGES, pages.length); }
+            }
+        });
+    };
+    const ajuster = () => {
+        const page = zone.querySelector('section.docx');
+        const wrapper = zone.querySelector('.docx-wrapper');
+        if (!page) { return; }
+        wrapper.style.zoom = 1;
+        wrapper.style.zoom = Math.min(1.25, zone.clientWidth / page.offsetWidth);
+    };
+    (async () => {
+        try {
+            if (!window.JSZip) { await charger({{ asset('lib/docx/jszip.min.js')|json_encode|raw }}); }
+            if (!window.docx) { await charger({{ asset('lib/docx/docx-preview.min.js')|json_encode|raw }}); }
+            const reponse = await fetch({{ path('app_procedure_word', {niveau: niveau, v: document.id})|json_encode|raw }});
+            if (!reponse.ok) { throw new Error(reponse.status); }
+            const contenu = await preparer(await reponse.blob());
+            zone.replaceChildren();
+            await window.docx.renderAsync(contenu, zone, null, { ignoreLastRenderedPageBreak: false });
+            numeroter();
+            ajuster();
+            window.addEventListener('resize', ajuster);
+        } catch (e) {
+            console.error(e);
+            zone.innerHTML = '<p class="pr-message">⚠️ La procédure ne peut pas s\'afficher ici. Utilise « Télécharger en Word ».</p>';
+        }
+    })();
+})();
+</script>
+{% endblock %}

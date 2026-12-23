@@ -22,16 +22,12 @@
         <div class="pr-carte">
             <h2>{{ p.icone }} {{ p.titre }}</h2>
             <p>{{ p.pour }}</p>
-            {% if p.pdf or p.word %}
+            {% if p.enCours %}
                 <div class="pr-boutons">
-                    {% if p.pdf %}
-                        <a href="{{ path('app_procedure_fichier', {niveau: cle, format: 'pdf'}) }}" class="btn btn-primary" target="_blank" data-turbo="false">📖 Lire</a>
-                    {% endif %}
-                    {% if p.word %}
-                        <a href="{{ path('app_procedure_fichier', {niveau: cle, format: 'word'}) }}" class="btn btn-secondary" data-turbo="false">⬇️ Télécharger en Word</a>
-                    {% endif %}
+                    <a href="{{ path('app_procedure_lire', {niveau: cle}) }}" class="btn btn-primary">📖 Lire</a>
+                    <a href="{{ path('app_procedure_word', {niveau: cle}) }}" class="btn btn-secondary" data-turbo="false">⬇️ Télécharger en Word</a>
                 </div>
-                <span class="pr-date">Version du {{ (p.pdf ?? p.word).dateDepot|date('d/m/Y') }}</span>
+                <span class="pr-date">Version du {{ p.enCours.dateDepot|date('d/m/Y') }}</span>
             {% else %}
                 <p class="text-muted">Pas encore disponible.</p>
             {% endif %}

@@ -16,10 +16,10 @@ class ProcedureDocumentRepository extends ServiceEntityRepository
         parent::__construct($registry, ProcedureDocument::class);
     }
 
-    /** La version en cours d'une procédure dans un format (la dernière déposée), ou null. */
-    public function enCours(string $niveau, string $format): ?ProcedureDocument
+    /** La version en cours d'une procédure (la dernière déposée), ou null. */
+    public function enCours(string $niveau): ?ProcedureDocument
     {
-        return $this->findOneBy(['niveau' => $niveau, 'format' => $format], ['dateDepot' => 'DESC', 'id' => 'DESC']);
+        return $this->findOneBy(['niveau' => $niveau], ['dateDepot' => 'DESC', 'id' => 'DESC']);
     }
 
     /** @return ProcedureDocument[] tous les fichiers d'une procédure, du plus récent au plus ancien */

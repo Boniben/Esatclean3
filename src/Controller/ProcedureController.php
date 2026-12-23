@@ -16,8 +16,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Procédures d'utilisation (utilisateur, moniteur, administrateur) : lecture en PDF,
- * téléchargement en Word, et dépôt des nouvelles versions par l'administrateur.
+ * Procédures d'utilisation (utilisateur, moniteur, administrateur) : lecture à l'écran du
+ * fichier Word (affiché par docx-preview), téléchargement, et dépôt des nouvelles versions par l'administrateur.
  */
 final class ProcedureController extends AbstractController
 {
@@ -35,20 +35,20 @@ final class ProcedureController extends AbstractController
         return $this->render('procedure/index.html.twig', ['procedures' => $this->procedures($visibles)]);
     }
 
-    /** Lire (PDF affiché par le navigateur) ou télécharger (Word) la version en cours. */
-    #[Route('/procedures/{niveau}/{format}', name: 'app_procedure_fichier', requirements: ['niveau' => self::NIVEAU, 'format' => 'pdf|word'], methods: ['GET'])]
-    public function fichier(string $niveau, string $format): Response
+    #[Route('/procedures/{niveau}', name: 'app_procedure_lire', requirements: ['niveau' => self::NIVEAU], methods: ['GET'])]
+    public function lire(string $niveau): Response
     {
-        $role = ProcedureDocument::NIVEAUX[$niveau]['role'];
-        if ($role !== null) {
-            $this->denyAccessUnlessGranted($role);
-        }
-        $document = $this->documents->enCours($niveau, $format);
-        if (!$document) {
-            throw $this->createNotFoundException('Cette procédure n\'a pas encore été déposée.');
-        }
+        return $this->render('procedure/lire.html.twig', [
+            'niveau' => $niveau,
+            'procedure' => ProcedureDocument::NIVEAUX[$niveau],
+            'document' => $this->enCours($niveau),
+        ]);
+    }
 
-        return $this->envoyer($document, $format === ProcedureDocument::WORD);
+    #[Route('/procedures/{niveau}/word', name: 'app_procedure_word', requirements: ['niveau' => self::NIVEAU], methods: ['GET'])]
+    public function word(string $niveau): Response
+    {
+        return $this->envoyer($this->enCours($niveau));
     }
 
     #[IsGranted('ROLE_ADMIN')]
@@ -79,29 +79,19 @@ final class ProcedureController extends AbstractController
             return $retour;
         }
 
-        $fichiers = array_filter([
-            ProcedureDocument::WORD => $request->files->get('word'),
-            ProcedureDocument::PDF => $request->files->get('pdf'),
-        ]);
-        if (!$fichiers) {
-            $this->addFlash('warning', 'Choisis au moins un fichier, Word ou PDF.');
+        $fichier = $request->files->get('word');
+        if (!$fichier instanceof UploadedFile) {
+            $this->addFlash('warning', 'Choisis d\'abord un fichier Word.');
 
             return $retour;
         }
-        // Tout ou rien : si un des deux fichiers est mauvais, on ne remplace aucune version.
-        $erreurs = array_filter(array_map(fn (string $format) => $this->stockage->erreur($fichiers[$format], $format), array_keys($fichiers)));
-        if ($erreurs) {
-            foreach ($erreurs as $erreur) {
-                $this->addFlash('danger', $erreur);
-            }
+        if ($erreur = $this->stockage->erreur($fichier)) {
+            $this->addFlash('danger', $erreur);
 
             return $retour;
         }
 
-        $date = new \DateTime();
-        foreach ($fichiers as $format => $fichier) {
-            $em->persist($this->stockage->enregistrer($fichier, $niveau, $format, $this->getUser()?->getUserIdentifier(), $date));
-        }
+        $em->persist($this->stockage->enregistrer($fichier, $niveau, $this->getUser()?->getUserIdentifier(), new \DateTime()));
         $em->flush();
         $this->addFlash('success', ProcedureDocument::NIVEAUX[$niveau]['titre'] . ' mise à jour.');
 
@@ -113,7 +103,7 @@ final class ProcedureController extends AbstractController
     #[Route('/admin/procedures/fichier/{id}', name: 'app_procedure_version', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function version(ProcedureDocument $document): Response
     {
-        return $this->envoyer($document, true);
+        return $this->envoyer($document);
     }
 
     #[IsGranted('ROLE_ADMIN')]
@@ -133,41 +123,34 @@ final class ProcedureController extends AbstractController
 
     private function procedures(array $niveaux): array
     {
-        $procedures = [];
         foreach ($niveaux as $cle => $infos) {
-            $pdf = $this->documents->enCours($cle, ProcedureDocument::PDF);
-            $word = $this->documents->enCours($cle, ProcedureDocument::WORD);
-            $procedures[$cle] = $infos + [
-                'pdf' => $pdf,
-                'word' => $word,
-                // Word déposé seul après le PDF : ce qu'on lit à l'écran n'est plus à jour.
-                'pdfAncien' => $pdf && $word && $word->getDateDepot() > $pdf->getDateDepot(),
-                'historique' => $this->documents->historique($cle),
-            ];
+            $historique = $this->documents->historique($cle);
+            $niveaux[$cle] = $infos + ['enCours' => $historique[0] ?? null, 'historique' => $historique];
         }
 
-        return $procedures;
+        return $niveaux;
     }
 
-    private function envoyer(ProcedureDocument $document, bool $telecharger): BinaryFileResponse
+    /** La version en cours, après vérification du rôle. */
+    private function enCours(string $niveau): ProcedureDocument
+    {
+        $role = ProcedureDocument::NIVEAUX[$niveau]['role'];
+        if ($role !== null) {
+            $this->denyAccessUnlessGranted($role);
+        }
+
+        return $this->documents->enCours($niveau) ?? throw $this->createNotFoundException('Cette procédure n\'a pas encore été déposée.');
+    }
+
+    private function envoyer(ProcedureDocument $document): BinaryFileResponse
     {
         if (!$this->stockage->existe($document)) {
             throw $this->createNotFoundException('Le fichier de cette procédure est introuvable sur l\'ordinateur.');
         }
-        $extension = pathinfo($document->getFichier(), PATHINFO_EXTENSION);
-        $nom = sprintf('%s EasyCleanESAT %s.%s', ProcedureDocument::NIVEAUX[$document->getNiveau()]['titre'], $document->getDateDepot()->format('d-m-Y'), $extension);
+        $nom = sprintf('%s EasyCleanESAT %s.docx', ProcedureDocument::NIVEAUX[$document->getNiveau()]['titre'], $document->getDateDepot()->format('d-m-Y'));
         $reponse = new BinaryFileResponse($this->stockage->chemin($document), public: false);
-        $reponse->headers->set('Content-Type', match ($extension) {
-            'pdf' => 'application/pdf',
-            'doc' => 'application/msword',
-            default => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        });
-        $reponse->headers->set('X-Content-Type-Options', 'nosniff');
-        $reponse->setContentDisposition(
-            $telecharger ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE,
-            $nom,
-            str_replace('é', 'e', $nom),
-        );
+        $reponse->headers->set('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $reponse->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $nom, str_replace('é', 'e', $nom));
 
         return $reponse;
     }
