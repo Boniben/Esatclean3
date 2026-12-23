@@ -89,8 +89,24 @@ final class ZonesClientController extends AbstractController
     {
         $clientId = $zonesClient->getSitesClient()->getClient()->getId();
         if ($this->isCsrfTokenValid('delete' . $zonesClient->getId(), $request->getPayload()->getString('_token'))) {
+            // Une zone qui a encore des fiches ne se supprime pas (la base le refuse aussi)
+            $nbFiches = $zonesClient->getInterventions()->count();
+            if ($nbFiches > 0) {
+                $this->addFlash('warning', sprintf(
+                    $nbFiches > 1
+                        ? 'La zone « %s » n\'a pas été supprimée : elle a encore %d fiches d\'intervention. Supprimez d\'abord ces fiches, y compris celles des contrats désactivés.'
+                        : 'La zone « %s » n\'a pas été supprimée : elle a encore %d fiche d\'intervention. Supprimez d\'abord cette fiche (elle peut être dans un contrat désactivé).',
+                    $zonesClient->getNom(),
+                    $nbFiches
+                ));
+
+                return $this->redirectToRoute('app_zones_client_show', ['id' => $zonesClient->getId()], Response::HTTP_SEE_OTHER);
+            }
+
+            $nom = $zonesClient->getNom();
             $entityManager->remove($zonesClient);
             $entityManager->flush();
+            $this->addFlash('success', sprintf('La zone « %s » a été supprimée.', $nom));
         }
         return $this->redirectToRoute('app_client_show', ['id' => $clientId], Response::HTTP_SEE_OTHER);
     }
