@@ -1,0 +1,20 @@
+Prépare une photo d'objet pour une fiche de travail de nettoyage. La personne doit reconnaître l'objet dans le local de ménage.
+
+Objet : [[nom]]
+Précisions : [[precisions]]
+À respecter : Montre l'accessoire seul, sans la machine ou l'outil sur lequel il se monte.
+
+Si je joins une photo :
+- Garde exactement cet objet : même forme, mêmes couleurs, mêmes pièces, mêmes inscriptions.
+- Enlève seulement le décor, les reflets et les ombres fortes.
+
+Si je ne joins pas de photo :
+- Si tu peux chercher sur internet, trouve d'abord l'objet réel et donne-moi le lien de la page.
+- Sinon, crée une photo réaliste de l'objet dans sa forme la plus courante, sans marque.
+
+Style :
+- Photo réaliste en couleur, objet seul, entier, vu de trois quarts.
+- Fond blanc pur, lumière douce, image nette.
+- Pas de personne, pas de décor, pas de texte ajouté, pas de filigrane.
+
+Format : image carrée, 1000 x 1000 pixels ou plus, PNG, objet centré qui occupe environ 85 % de l'image.

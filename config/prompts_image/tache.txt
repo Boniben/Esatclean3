@@ -1,0 +1,19 @@
+Crée un pictogramme pour une fiche de travail de nettoyage, destinée à des travailleurs en situation de handicap. Il doit se comprendre d'un seul coup d'œil, sans lire.
+
+Tâche à montrer : [[nom]]
+Explication de la tâche : [[precisions]]
+
+Ce qu'il faut dessiner :
+- Un bonhomme très simple : tête ronde pleine, corps, bras et jambes en quelques traits épais, sans visage ni vêtement.
+- Il fait le geste de la tâche, avec un seul outil bien reconnaissable.
+- Si le geste se comprend mieux de près, dessine seulement la main et l'outil.
+- Si la tâche est un effet et non un geste (désinfecter, désodoriser), dessine un seul symbole clair.
+- Une ou deux flèches au maximum, seulement si le sens du mouvement compte.
+
+Style :
+- Noir sur fond blanc uni, un seul gris possible, aucune autre couleur.
+- Dessin plat, traits épais et réguliers, sans ombre, sans dégradé, sans décor.
+- Pas de cadre, pas de texte, pas de logo, pas de filigrane.
+- Le dessin reste lisible réduit à 2 cm de côté.
+
+Format : image carrée, 1000 x 1000 pixels ou plus, PNG, dessin centré avec une petite marge blanche.

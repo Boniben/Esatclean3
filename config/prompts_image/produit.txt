@@ -1,0 +1,18 @@
+J'ai besoin de la photo d'un produit d'entretien professionnel, dans son conditionnement de vente, pour une fiche de travail.
+
+Produit : [[nom]]
+Fournisseur ou marque : [[fournisseur]]
+Référence : [[reference]]
+Conditionnement : [[conditionnement]]
+
+SI JE NE JOINS PAS DE PHOTO : cherche la vraie photo sur internet, ne crée pas d'image.
+- Cherche sur le site du fabricant, puis chez le fournisseur, puis chez d'autres revendeurs professionnels.
+- Donne-moi 3 résultats au maximum, le plus sûr en premier : le lien de la page, puis le nom, la référence et la contenance écrits sur la page.
+- Dis ce qui diffère de ma demande. La contenance doit être la bonne : un bidon de 5 L et un flacon de 1 L ne se ressemblent pas.
+- N'invente aucun lien. Si tu ne peux pas chercher sur internet ou si tu n'es pas sûr, dis-le.
+
+SI JE JOINS UNE PHOTO : nettoie-la. C'est un produit chimique, l'étiquette ne doit pas changer.
+- Garde exactement le même contenant : forme, bouchon, couleur du liquide.
+- Ne réécris pas, ne traduis pas et n'invente rien sur l'étiquette : texte, logo, pictogrammes de danger et contenance restent identiques. Si un texte est illisible, laisse-le flou.
+- Enlève le décor et mets un fond blanc pur. Produit entier, droit, vu de face.
+- Image carrée, 1000 x 1000 pixels ou plus, PNG, produit centré qui occupe environ 90 % de la hauteur.
