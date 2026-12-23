@@ -32,3 +32,6 @@ tmpclaude-*
 /.idea/
 /.vscode/
 /*.code-workspace
+
+###> Procédures déposées depuis l'application (propres à chaque PC) ###
+/documents/

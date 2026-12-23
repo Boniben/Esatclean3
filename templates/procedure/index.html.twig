@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Procédures{% endblock %}
+
+{% block body %}
+{{ include('procedure/_style.html.twig') }}
+<div class="page-header">
+    <div>
+        <h1>📘 Procédures</h1>
+        <p class="text-muted text-sm">Comment utiliser EasyCleanESAT.</p>
+    </div>
+    <div class="btn-group">
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_procedure_admin') }}" class="btn btn-success">📥 Mettre à jour les procédures</a>
+        {% endif %}
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil</a>
+    </div>
+</div>
+
+<div class="pr-grille">
+    {% for cle, p in procedures %}
+        <div class="pr-carte">
+            <h2>{{ p.icone }} {{ p.titre }}</h2>
+            <p>{{ p.pour }}</p>
+            {% if p.enCours %}
+                <div class="pr-boutons">
+                    <a href="{{ path('app_procedure_lire', {niveau: cle}) }}" class="btn btn-primary">📖 Lire</a>
+                    <a href="{{ path('app_procedure_word', {niveau: cle}) }}" class="btn btn-secondary" data-turbo="false">⬇️ Télécharger en Word</a>
+                </div>
+                <span class="pr-date">Version du {{ p.enCours.dateDepot|date('d/m/Y') }}</span>
+            {% else %}
+                <p class="text-muted">Pas encore disponible.</p>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

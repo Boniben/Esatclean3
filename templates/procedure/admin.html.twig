@@ -1,0 +1,64 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mettre à jour les procédures{% endblock %}
+
+{% block body %}
+{{ include('procedure/_style.html.twig') }}
+<div class="page-header">
+    <div>
+        <h1>📥 Mettre à jour les procédures</h1>
+        <p class="text-muted text-sm">Dépose le fichier Word : il se lit dans l'application et se télécharge. {{ tailleMax }} Mo maximum.</p>
+    </div>
+    <div class="btn-group">
+        <a href="{{ path('app_procedure_index') }}" class="btn btn-secondary">📘 Voir les procédures</a>
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
+    </div>
+</div>
+
+{% for cle, p in procedures %}
+<section class="pr-bloc" id="{{ cle }}">
+    <h2>{{ p.icone }} {{ p.titre }}</h2>
+
+    <form method="post" action="{{ path('app_procedure_deposer', {niveau: cle}) }}" enctype="multipart/form-data" data-turbo="false">
+        <div class="pr-format">
+            <label for="{{ cle }}-word">📝 Fichier Word (.docx)</label>
+            <input type="file" id="{{ cle }}-word" name="word" accept=".docx" required>
+            <span class="pr-date">
+                {% if p.enCours %}En cours : {{ p.enCours.nomOrigine }}, déposé le {{ p.enCours.dateDepot|date('d/m/Y') }}{% else %}Aucun fichier pour l'instant.{% endif %}
+            </span>
+        </div>
+        <input type="hidden" name="_token" value="{{ csrf_token('procedure_deposer' ~ cle) }}">
+        <button type="submit" class="btn btn-success" style="margin-top:12px;">📥 Enregistrer</button>
+    </form>
+
+    {% if p.historique %}
+        <details>
+            <summary>🗂️ Toutes les versions ({{ p.historique|length }})</summary>
+            <table>
+                <thead><tr><th>Déposé le</th><th>Fichier</th><th>Par</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for d in p.historique %}
+                    {% set enCours = d == p.enCours %}
+                    <tr>
+                        <td>{{ d.dateDepot|date('d/m/Y H:i') }}</td>
+                        <td>{{ d.nomOrigine }}{% if enCours %} <strong>(en cours)</strong>{% endif %}</td>
+                        <td>{{ d.deposePar ?? '—' }}</td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ path('app_procedure_version', {id: d.id}) }}" class="btn btn-secondary btn-sm" data-turbo="false">⬇️ Télécharger</a>
+                                <form method="post" action="{{ path('app_procedure_supprimer', {id: d.id}) }}" style="display:inline;"
+                                      onsubmit="return confirm('{{ (enCours ? 'C\'est la version en cours : la précédente prendra sa place. ' : '')|e('js') }}Supprimer définitivement ce fichier ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('procedure_supprimer' ~ d.id) }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </details>
+    {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
