@@ -128,6 +128,7 @@
         <p class="nf-etape-titre"><span id="nf-num-picto">4</span>Picto (obligatoire, sauf pour un support)</p>
     <p class="text-muted text-sm nf-masque" data-necessaire-form-target="sansPicto">Les supports n'ont pas de picto.</p>
     <div class="form-group" data-necessaire-form-target="picto">
+        {{ include('_partials/prompt_a_copier.html.twig', {type: 'necessaire'}) }}
 
         {% set currentPicto = necessaire.pictoFichier %}
         {% if necessaire.id and currentPicto %}

@@ -128,6 +128,7 @@
     {# ── Photo ── #}
     <div class="form-group">
         <label>Photo du produit <span class="text-muted text-sm">(facultative)</span></label>
+        {{ include('_partials/prompt_a_copier.html.twig', {type: 'produit'}) }}
         <div class="pf-photo">
             {% if produit.photo %}
                 <img id="photo-apercu" src="{{ asset('PhotoProduit/' ~ produit.photo) }}?v={{ 'now'|date('U') }}" alt="photo actuelle" onerror="this.style.opacity='0.2'">
