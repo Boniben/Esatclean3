@@ -6,7 +6,7 @@ use App\Entity\Actions;
 use App\Repository\ActionsRepository;
 
 /**
- * Contenu des actions actives (tâche, nécessaires, MEO produit) au format JSON,
+ * Contenu des actions (tâche, nécessaires, MEO produit) au format JSON,
  * pour la recherche d'actions de la fiche d'intervention et de la liste des actions.
  */
 final class ActionsRecherche
@@ -23,7 +23,7 @@ final class ActionsRecherche
         return json_encode($data, JSON_UNESCAPED_UNICODE);
     }
 
-    private function serializeAction(Actions $action): array
+    public function serializeAction(Actions $action): array
     {
         $tache = null;
         $necessaires = [];
