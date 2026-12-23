@@ -72,6 +72,7 @@ export default class extends Controller {
                         frequence: a.frequence || '',
                     };
                 });
+                this._renumeroterSupports();
             } catch (e) {
                 console.error('supp_inter: erreur parsing initialData', e);
             }
@@ -85,6 +86,23 @@ export default class extends Controller {
 
         // Rendre les chips de filtre (dépendent uniquement de actionsValue)
         this.renderFilterSelects();
+    }
+
+    /**
+     * Remet les supports de la fiche à 1, 2, 3… et fait suivre les actions associées.
+     * Une fiche enregistrée peut avoir des trous (support archivé retiré) : sans cela,
+     * déplacer, ajouter ou retirer un support décalerait les associations.
+     */
+    _renumeroterSupports() {
+        this.selectedSupports.sort((a, b) => a.orderPosition - b.orderPosition);
+        const nouvelles = new Map();
+        this.selectedSupports.forEach((s, i) => {
+            nouvelles.set(s.orderPosition, i + 1);
+            s.orderPosition = i + 1;
+        });
+        this.addedActions.forEach(a => {
+            a.suppInterPositions = a.suppInterPositions.filter(p => nouvelles.has(p)).map(p => nouvelles.get(p));
+        });
     }
 
     onZoneChange(event) {
@@ -179,7 +197,7 @@ export default class extends Controller {
         if (selected && position !== null) {
             const badge = document.createElement('span');
             badge.className = 'supp-position-badge';
-            badge.textContent = position;
+            badge.textContent = '⠿ ' + position;
             card.appendChild(badge);
 
             card.setAttribute('draggable', 'true');
