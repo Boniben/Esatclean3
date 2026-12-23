@@ -549,6 +549,14 @@
             </a>
         {% endif %}
 
+        {# Carte — Procédures d'utilisation (celles du rôle connecté) #}
+        <a href="{{ path('app_procedure_index') }}" class="accueil-card">
+            <div class="accueil-card__icon icon-clients">📘</div>
+            <div class="accueil-card__title">Procédures</div>
+            <p class="accueil-card__desc">Comment utiliser l'application : à lire ici ou à télécharger en Word.</p>
+            <div class="accueil-card__arrow">→</div>
+        </a>
+
         {% if is_granted('ROLE_MONITEUR') %}
             {# Cartes — Actions et nécessaires en lecture (modification réservée à l'admin) #}
             <a href="{{ path('app_actions_index') }}" class="accueil-card">

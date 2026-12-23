@@ -293,7 +293,7 @@
 {# ── 2 - Impression document ── #}
 <section class="admin-section">
     <h2 class="admin-section-title"><span class="admin-section-num">2</span> 🖨️ Impression document</h2>
-    <p class="admin-section-desc">Sommaires des classeurs clients, fiches besoin, lexique et magnets à imprimer</p>
+    <p class="admin-section-desc">Sommaires des classeurs clients, fiches besoin, lexique, procédures et magnets à imprimer</p>
     <div class="admin-grid">
 
     {# Sommaires #}
@@ -348,6 +348,21 @@
             {% endfor %}
         </div>
     </div>
+
+        {# Procédures d'utilisation #}
+        <div class="admin-cat cat-green">
+            <div class="admin-cat-header">
+                <div class="admin-cat-icon">📘</div>
+                <div>
+                    <div class="admin-cat-title">Procédures</div>
+                    <div class="admin-cat-desc">Utilisateur, moniteur et administrateur : à lire, télécharger ou remplacer</div>
+                </div>
+            </div>
+            <div class="admin-cat-links">
+                <a href="{{ path('app_procedure_index') }}" class="admin-link">📖 Lire les procédures</a>
+                <a href="{{ path('app_procedure_admin') }}" class="admin-link">📥 Mettre à jour les procédures</a>
+            </div>
+        </div>
 
     {# Magnets #}
     <div class="admin-cat cat-purple">

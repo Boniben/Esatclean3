@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mettre à jour les procédures{% endblock %}
+
+{% block body %}
+{{ include('procedure/_style.html.twig') }}
+<div class="page-header">
+    <div>
+        <h1>📥 Mettre à jour les procédures</h1>
+        <p class="text-muted text-sm">Le PDF sert à lire dans l'application, le Word à télécharger. {{ tailleMax }} Mo maximum par fichier.</p>
+    </div>
+    <div class="btn-group">
+        <a href="{{ path('app_procedure_index') }}" class="btn btn-secondary">📘 Voir les procédures</a>
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
+    </div>
+</div>
+
+{% for cle, p in procedures %}
+<section class="pr-bloc" id="{{ cle }}">
+    <h2>{{ p.icone }} {{ p.titre }}</h2>
+
+    {% if p.pdfAncien %}
+        <p class="pr-alerte">🟠 Le PDF est plus ancien que le Word. Dans Word : Fichier › Enregistrer sous › PDF, puis dépose ce PDF ici.</p>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_procedure_deposer', {niveau: cle}) }}" enctype="multipart/form-data" data-turbo="false">
+        <div class="pr-depot">
+            {% for format, infos in {
+                word: {libelle: '📝 Word', accept: '.docx,.doc', doc: p.word},
+                pdf: {libelle: '📖 PDF', accept: '.pdf', doc: p.pdf},
+            } %}
+                <div class="pr-format">
+                    <label for="{{ cle }}-{{ format }}">{{ infos.libelle }}</label>
+                    <input type="file" id="{{ cle }}-{{ format }}" name="{{ format }}" accept="{{ infos.accept }}">
+                    <span class="pr-date">
+                        {% if infos.doc %}En cours : {{ infos.doc.nomOrigine }}, déposé le {{ infos.doc.dateDepot|date('d/m/Y') }}{% else %}Aucun fichier pour l'instant.{% endif %}
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+        <input type="hidden" name="_token" value="{{ csrf_token('procedure_deposer' ~ cle) }}">
+        <button type="submit" class="btn btn-success" style="margin-top:12px;">📥 Enregistrer</button>
+    </form>
+
+    {% if p.historique %}
+        <details>
+            <summary>🗂️ Toutes les versions ({{ p.historique|length }})</summary>
+            <table>
+                <thead><tr><th>Déposé le</th><th>Format</th><th>Fichier</th><th>Par</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for d in p.historique %}
+                    {% set enCours = d == p.pdf or d == p.word %}
+                    <tr>
+                        <td>{{ d.dateDepot|date('d/m/Y H:i') }}</td>
+                        <td>{{ d.format == 'pdf' ? 'PDF' : 'Word' }}</td>
+                        <td>{{ d.nomOrigine }}{% if enCours %} <strong>(en cours)</strong>{% endif %}</td>
+                        <td>{{ d.deposePar ?? '—' }}</td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ path('app_procedure_version', {id: d.id}) }}" class="btn btn-secondary btn-sm" data-turbo="false">⬇️ Télécharger</a>
+                                <form method="post" action="{{ path('app_procedure_supprimer', {id: d.id}) }}" style="display:inline;"
+                                      onsubmit="return confirm('{{ (enCours ? 'C\'est la version en cours : la précédente prendra sa place. ' : '')|e('js') }}Supprimer définitivement ce fichier ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('procedure_supprimer' ~ d.id) }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </details>
+    {% endif %}
+</section>
+{% endfor %}
+{% endblock %}
