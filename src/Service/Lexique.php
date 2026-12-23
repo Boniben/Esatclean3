@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\SousConsommable;
 use App\Entity\TypeNecessaire;
 use App\Repository\LexiqueAImprimerRepository;
 use App\Repository\NecessaireRepository;
@@ -33,7 +34,7 @@ class Lexique
     {
         return match (true) {
             $e instanceof Produit => 'produit',
-            $e instanceof Necessaire => $e->getTypeNecessaire()?->getId() ? (string) $e->getTypeNecessaire()->getId() : null,
+            $e instanceof Necessaire, $e instanceof SousConsommable => $e->getTypeNecessaire()?->getId() ? (string) $e->getTypeNecessaire()->getId() : null,
             default => null,
         };
     }
@@ -67,9 +68,9 @@ class Lexique
     }
 
     /**
-     * Éléments d'une famille triés par code.
+     * Éléments d'une famille triés par code, chaque consommable suivi de ses sous-consommables.
      *
-     * @return list<Produit|Necessaire>
+     * @return list<Produit|Necessaire|SousConsommable>
      */
     public function elements(string $cle, bool $avecDesactives = false): array
     {
@@ -80,7 +81,15 @@ class Lexique
 
         usort($liste, fn ($a, $b) => strnatcasecmp((string) $a->getCode(), (string) $b->getCode()) ?: strnatcasecmp((string) $a->getNom(), (string) $b->getNom()));
 
-        return $liste;
+        $avecSous = [];
+        foreach ($liste as $e) {
+            $avecSous[] = $e;
+            if ($e instanceof Necessaire) {
+                array_push($avecSous, ...($avecDesactives ? $e->getSousConsommables()->toArray() : $e->getSousConsommablesActifs()));
+            }
+        }
+
+        return $avecSous;
     }
 
     /** Clé sans accent du type de nécessaire (« tache », « materiel »…), ou « produit ». */
@@ -109,7 +118,7 @@ class Lexique
      * tâches sans / avec action chimique, matériels non mécanisés / mécanisés,
      * produits par surface d'application préférentielle (« Autres » pour les produits sans surface).
      *
-     * @return list<array{titre: ?string, couleur: ?string, elements: list<Produit|Necessaire>}>
+     * @return list<array{titre: ?string, couleur: ?string, elements: list<Produit|Necessaire|SousConsommable>}>
      */
     public function sections(array $famille): array
     {

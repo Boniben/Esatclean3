@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\LexiqueAImprimer;
+use App\Entity\Necessaire;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -27,12 +28,15 @@ class LexiqueAImprimerRepository extends ServiceEntityRepository
         return array_column(array_map(fn ($l) => [$l['famille'], (int) $l['nb']], $lignes), 1, 0);
     }
 
-    /** @return array<int, LexiqueAImprimer> element_id => ligne, pour les fiches d'une famille */
+    /** @return array<int|string, LexiqueAImprimer> id (« s12 » pour un sous-consommable) => ligne, pour les fiches d'une famille */
     public function fichesDeLaFamille(string $famille): array
     {
         $par = [];
         foreach ($this->findBy(['famille' => $famille, 'document' => LexiqueAImprimer::FICHE]) as $l) {
             $par[$l->getElementId()] = $l;
+        }
+        foreach ($this->findBy(['famille' => $famille, 'document' => LexiqueAImprimer::FICHE_SOUS]) as $l) {
+            $par['s'.$l->getElementId()] = $l;
         }
 
         return $par;
@@ -44,9 +48,14 @@ class LexiqueAImprimerRepository extends ServiceEntityRepository
         return $this->findOneBy(['famille' => $famille, 'document' => $document, 'elementId' => 0]);
     }
 
-    /** Marque comme imprimés des documents (fiches : liste d'ids d'éléments). */
+    /** Marque comme imprimés des documents (fiches : liste d'ids d'éléments, « s12 » pour un sous-consommable). */
     public function marquerImprime(string $famille, string $document, array $elementIds = [0]): void
     {
+        if ($document === LexiqueAImprimer::FICHE) {
+            $sous = array_filter($elementIds, fn ($id) => str_starts_with((string) $id, 's'));
+            $elementIds = array_diff($elementIds, $sous);
+            $this->marquerImprime($famille, LexiqueAImprimer::FICHE_SOUS, array_map(fn ($id) => substr((string) $id, 1), $sous));
+        }
         $ids = array_values(array_unique(array_map('intval', $elementIds)));
         if (!$ids) {
             return;
@@ -70,7 +79,16 @@ class LexiqueAImprimerRepository extends ServiceEntityRepository
         }
         $cnx = $this->getEntityManager()->getConnection();
         $maintenant = (new \DateTime())->format('Y-m-d H:i:s');
-        foreach ([[LexiqueAImprimer::FICHE, (int) $element->getId()], [LexiqueAImprimer::SOMMAIRE, 0]] as [$document, $id]) {
+        $documents = [[LexiqueAImprimer::FICHE, (int) $element->getId()], [LexiqueAImprimer::SOMMAIRE, 0]];
+        if ($element instanceof Necessaire) {
+            // Les sous-consommables sans picto montrent celui du consommable.
+            foreach ($element->getSousConsommablesActifs() as $sous) {
+                if (!$sous->getPicto()) {
+                    $documents[] = [LexiqueAImprimer::FICHE_SOUS, (int) $sous->getId()];
+                }
+            }
+        }
+        foreach ($documents as [$document, $id]) {
             $existe = $cnx->fetchOne('SELECT 1 FROM lexique_a_imprimer WHERE famille = ? AND document = ? AND element_id = ?', [$famille, $document, $id]);
             if ($existe === false) {
                 $cnx->insert('lexique_a_imprimer', ['famille' => $famille, 'document' => $document, 'element_id' => $id, 'motif' => LexiqueAImprimer::MODIFICATION, 'date_signalement' => $maintenant]);

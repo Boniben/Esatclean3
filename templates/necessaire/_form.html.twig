@@ -19,7 +19,45 @@
     .nf-masque { display: none; }
     .nf-alerte { color: #b42318; font-weight: 600; }
     .nf-suggestion { margin-top: 4px; }
+    .sc-ligne { border: 1.5px solid #d5dce6; border-radius: 10px; padding: 10px 14px 12px; margin-bottom: 10px; background: #fbfcfe; }
+    .sc-ligne.inactif { opacity: .65; background: #f3f4f6; }
+    .sc-tete, .sc-boutons, .sc-actif, .sc-picto { display: flex; align-items: center; gap: 10px; }
+    .sc-tete { justify-content: space-between; margin-bottom: 8px; }
+    .sc-actif[hidden] { display: none; }
+    .sc-code { font-family: monospace; font-weight: 700; font-size: 1.05rem; color: #3d5a80; }
+    .sc-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 8px; }
+    .sc-champs input, .sc-champs select { width: 100%; }
+    .sc-picto img { width: 56px; height: 56px; object-fit: contain; border: 1px solid #ddd; border-radius: 8px; background: #fff; }
+    .sc-picto img[hidden] { display: none; }
 </style>
+
+{# Une ligne « sous-consommable » : existante, ou modèle vide (__name__) recopié par « + Ajouter ». #}
+{% macro sous_ligne(l, s) %}
+    {% set existe = s and s.id %}
+    <div class="sc-ligne {{ existe and not s.actif ? 'inactif' }}" data-sc-ligne data-numero="{{ existe ? s.numero : '' }}">
+        <div class="sc-tete">
+            <span class="sc-code" data-sc-code>{{ existe ? s.code }}</span>
+            <span class="sc-boutons">
+                <label class="sc-actif" {% if not existe %}hidden{% endif %}>{{ form_widget(l.actif, {'attr': {'data-sc-actif': '1', 'style': 'width:auto; margin:0;'}}) }} Actif</label>
+                {% if not existe %}
+                    <button type="button" class="btn btn-outline btn-sm" data-sc-retirer>✕ Retirer</button>
+                {% elseif not s.actif %}
+                    <button type="button" class="btn btn-danger btn-sm" data-sc-retirer="{{ s.code }}">🗑️ Supprimer</button>
+                {% endif %}
+            </span>
+        </div>
+        <div class="sc-champs">
+            <div>{{ form_label(l.nom) }}{{ form_widget(l.nom) }}{{ form_errors(l.nom) }}</div>
+            <div>{{ form_label(l.referenceClient) }}{{ form_widget(l.referenceClient, {'attr': {'data-sc-ref': '1'}}) }}{{ form_errors(l.referenceClient) }}</div>
+            <div>{{ form_label(l.fournisseur) }}{{ form_widget(l.fournisseur, {'attr': {'data-sc-four': '1'}}) }}{{ form_errors(l.fournisseur) }}</div>
+        </div>
+        <div class="sc-picto">
+            <img data-sc-apercu alt="" {% if existe and s.picto %}src="{{ asset(s.pictoChemin) }}"{% else %}hidden{% endif %}>
+            <div>{{ form_label(l.pictoFile) }}{{ form_widget(l.pictoFile, {'attr': {'data-sc-fichier': '1'}}) }}{{ form_errors(l.pictoFile) }}
+                <span class="text-muted text-sm">Facultatif : sans picto, celui du consommable est utilisé.</span></div>
+        </div>
+    </div>
+{% endmacro %}
 
 {{ form_start(form, {'attr': {
     'enctype': 'multipart/form-data',
@@ -99,6 +137,7 @@
     {# ── 4. Référence client et fournisseur : uniquement pour un consommable ── #}
     <div class="nf-etape" id="bloc-consommable" style="display:none;">
         <p class="nf-etape-titre"><span>4</span>Référence client et fournisseur</p>
+        <div data-sc-direct>
         <div class="form-group">
             {{ form_label(form.referenceClient) }}
             {{ form_widget(form.referenceClient, {'attr': {'style': 'max-width:320px;', 'placeholder': '25 caractères maximum'}}) }}
@@ -110,6 +149,19 @@
             {{ form_errors(form.fournisseur) }}
             <p class="text-muted text-sm" style="margin:4px 0 0;">Les fournisseurs se gèrent dans l'administration (les mêmes que pour les produits).</p>
         </div>
+        </div>
+        <p class="text-muted text-sm" data-sc-note hidden>La référence et le fournisseur se saisissent sur chaque sous-consommable ci-dessous.</p>
+
+        <fieldset data-sc-liste data-suivant="{{ (dernier_numero ?? 0) + 1 }}" data-index="{{ form.sousConsommables|length }}" style="border:0; padding:0; margin:14px 0 0; min-width:0;">
+            <p style="font-weight:700; margin:0 0 2px;">Sous-consommables (facultatif)</p>
+            <p class="text-muted text-sm" style="margin:0 0 10px;">Si le fournisseur vend cet article en plusieurs tailles ou modèles, ajoutez-les ici. Les actions et les fiches d'intervention continuent d'utiliser le consommable.</p>
+            <div data-sc-lignes>
+            {% for l in form.sousConsommables %}{{ _self.sous_ligne(l, l.vars.data) }}{% endfor %}
+            </div>
+            {% do form.sousConsommables.setRendered %}
+            <template data-sc-modele>{{ _self.sous_ligne(form.sousConsommables.vars.prototype, null) }}</template>
+            <button type="button" class="btn btn-success btn-sm" data-sc-ajouter>+ Ajouter un sous-consommable</button>
+        </fieldset>
     </div>
 
     {# ── 4 ou 5. Picto (les supports n'ont pas de picto) ── #}
@@ -194,12 +246,75 @@
         bloc.style.display = tache ? '' : 'none';
         blocMeca.style.display = materiel ? '' : 'none';
         blocConso.style.display = consommable ? '' : 'none';
+        // Bloc caché : ses champs obligatoires ne doivent pas bloquer l'enregistrement.
+        blocConso.querySelector('[data-sc-liste]').disabled = !consommable;
         const num = document.getElementById('nf-num-picto');
         if (num) { num.textContent = (tache || materiel || consommable) ? '5' : '4'; }
         const titrePrecisions = document.getElementById('nf-titre-precisions');
         if (titrePrecisions) { titrePrecisions.textContent = tache ? 'Définition ESAT de l\'objectif (fiche du lexique)' : 'Précisions si nécessaire (fiche du lexique)'; }
     };
     radios.forEach(r => r.addEventListener('change', maj));
+    maj();
+})();
+</script>
+
+<script>
+// Sous-consommables : ajout / retrait de lignes, code affiché (code du consommable + numéro),
+// et saisie directe de la référence et du fournisseur seulement s'il n'y en a aucun d'actif.
+(function () {
+    const liste = document.querySelector('[data-sc-liste]');
+    if (!liste) { return; }
+    const lignes = liste.querySelector('[data-sc-lignes]');
+    const direct = document.querySelector('[data-sc-direct]');
+    const note = document.querySelector('[data-sc-note]');
+    const code = document.querySelector('[data-necessaire-form-target="code"]');
+    const ref = document.getElementById('{{ form.referenceClient.vars.id }}');
+    const four = document.getElementById('{{ form.fournisseur.vars.id }}');
+    let index = parseInt(liste.dataset.index, 10);
+
+    const maj = () => {
+        let suivant = parseInt(liste.dataset.suivant, 10);
+        let actifs = 0;
+        lignes.querySelectorAll('[data-sc-ligne]').forEach((l) => {
+            l.querySelector('[data-sc-code]').textContent = code.value.trim() + '.' + (l.dataset.numero || suivant++);
+            const actif = l.querySelector('[data-sc-actif]').checked;
+            l.classList.toggle('inactif', !actif);
+            if (actif) { actifs++; }
+        });
+        direct.style.display = actifs ? 'none' : '';
+        ref.disabled = four.disabled = actifs > 0;
+        note.hidden = actifs === 0;
+    };
+
+    liste.querySelector('[data-sc-ajouter]').addEventListener('click', () => {
+        // La référence et le fournisseur déjà saisis passent sur le premier sous-consommable.
+        const reprise = !ref.disabled;
+        lignes.insertAdjacentHTML('beforeend', liste.querySelector('[data-sc-modele]').innerHTML.replace(/__name__/g, index++));
+        const l = lignes.lastElementChild;
+        if (reprise) {
+            l.querySelector('[data-sc-ref]').value = ref.value;
+            l.querySelector('[data-sc-four]').value = four.value;
+        }
+        maj();
+        l.querySelector('input[type=text]').focus();
+    });
+    lignes.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sc-retirer]');
+        if (!b) { return; }
+        if (b.dataset.scRetirer && !confirm('Supprimer définitivement ' + b.dataset.scRetirer + ' ? La suppression sera faite quand vous enregistrerez.')) { return; }
+        b.closest('[data-sc-ligne]').remove();
+        maj();
+    });
+    lignes.addEventListener('change', (e) => {
+        if (e.target.matches('[data-sc-actif]')) { maj(); }
+        if (e.target.matches('[data-sc-fichier]') && e.target.files[0]) {
+            const img = e.target.closest('[data-sc-ligne]').querySelector('[data-sc-apercu]');
+            img.src = URL.createObjectURL(e.target.files[0]);
+            img.hidden = false;
+        }
+    });
+    code.addEventListener('input', maj);
+    document.querySelectorAll('.nf-type input').forEach((r) => r.addEventListener('change', () => setTimeout(maj)));
     maj();
 })();
 </script>

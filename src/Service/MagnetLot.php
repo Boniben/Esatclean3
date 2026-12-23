@@ -4,9 +4,11 @@ namespace App\Service;
 
 use App\Entity\Client;
 use App\Entity\Magnet;
+use App\Entity\MagnetAImprimer;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\SousConsommable;
 use App\Entity\Temperature;
 use App\Entity\TypeNecessaire;
 use App\Repository\ClientRepository;
@@ -15,6 +17,7 @@ use App\Repository\MagnetRepository;
 use App\Repository\MeoProduitRepository;
 use App\Repository\NecessaireRepository;
 use App\Repository\ProduitRepository;
+use App\Repository\SousConsommableRepository;
 use App\Repository\TemperatureRepository;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -38,6 +41,7 @@ class MagnetLot
         Magnet::CIBLE_PRODUIT => 'app_magnet_produit',
         Magnet::CIBLE_MEO => 'app_magnet_meo_produit',
         Magnet::CIBLE_NECESSAIRE => 'app_magnet_necessaire',
+        MagnetAImprimer::CIBLE_SOUS_CONSOMMABLE => 'app_magnet_sous_consommable',
         Magnet::CIBLE_CLIENT => 'app_magnet_client',
         Magnet::CIBLE_TEMPERATURE => 'app_magnet_temperature',
     ];
@@ -51,6 +55,7 @@ class MagnetLot
         private readonly ProduitRepository $produits,
         private readonly MeoProduitRepository $meos,
         private readonly NecessaireRepository $necessaires,
+        private readonly SousConsommableRepository $sousConsommables,
         private readonly ClientRepository $clients,
         private readonly TemperatureRepository $temperatures,
         private readonly UrlGeneratorInterface $urls,
@@ -98,7 +103,7 @@ class MagnetLot
     {
         $elements = $this->elementsActifs($famille);
         if ($famille === Magnet::CIBLE_NECESSAIRE) {
-            $elements = array_filter($elements, fn (Necessaire $n) => ($n->getTypeNecessaire()?->getId() ?? 0) === (int) $typeId);
+            $elements = array_filter($elements, fn (Necessaire|SousConsommable $n) => ($n->getTypeNecessaire()?->getId() ?? 0) === (int) $typeId);
         }
         $lignes = array_map(fn ($e) => $this->ligne($e), $elements);
         usort($lignes, fn ($a, $b) => strnatcasecmp($a['nom'], $b['nom']));
@@ -121,7 +126,7 @@ class MagnetLot
                 continue;
             }
             $lignes[] = $this->ligne($element) + [
-                'famille' => self::FAMILLES[$a->getCible()][0] ?? $a->getCible(),
+                'famille' => $element instanceof SousConsommable ? 'Sous-consommables' : (self::FAMILLES[$a->getCible()][0] ?? $a->getCible()),
                 'motif' => $a->getLibelleMotif(),
                 'date' => $a->getDateSignalement(),
             ];
@@ -131,7 +136,7 @@ class MagnetLot
     }
 
     /** Élément actif désigné par « cible:id », ou null. */
-    public function element(string $cle): Produit|Necessaire|Client|MeoProduit|Temperature|null
+    public function element(string $cle): Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature|null
     {
         if (!preg_match('/^([a-z_]+):(\d+)$/', $cle, $m)) {
             return null;
@@ -140,23 +145,29 @@ class MagnetLot
             Magnet::CIBLE_PRODUIT => $this->produits,
             Magnet::CIBLE_MEO => $this->meos,
             Magnet::CIBLE_NECESSAIRE => $this->necessaires,
+            MagnetAImprimer::CIBLE_SOUS_CONSOMMABLE => $this->sousConsommables,
             Magnet::CIBLE_CLIENT => $this->clients,
             Magnet::CIBLE_TEMPERATURE => $this->temperatures,
             default => null,
         };
         $element = $repo?->find((int) $m[2]);
 
+        if ($element instanceof SousConsommable && $element->getNecessaire()?->isActif() === false) {
+            return null;
+        }
+
         return $element && $element->isActif() !== false ? $element : null;
     }
 
     /** « Produit Enzypin (P.07) », pour les titres de la page d'impression. */
-    public function titre(Produit|Necessaire|Client|MeoProduit|Temperature $element): string
+    public function titre(Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): string
     {
         $l = $this->ligne($element);
         $famille = match (true) {
             $element instanceof Produit => 'Produit',
             $element instanceof MeoProduit => 'MEO',
             $element instanceof Necessaire => (string) ($element->getTypeNecessaire()?->getNom() ?? 'Nécessaire'),
+            $element instanceof SousConsommable => 'Sous-consommable',
             $element instanceof Client => 'Client',
             default => 'Température',
         };
@@ -165,7 +176,7 @@ class MagnetLot
     }
 
     /** @return Magnet[] */
-    public function modelesPour(Produit|Necessaire|Client|MeoProduit|Temperature $element): array
+    public function modelesPour(Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): array
     {
         return array_values(array_filter($this->modeles(), fn (Magnet $m) => $m->convientPour($element)));
     }
@@ -182,18 +193,20 @@ class MagnetLot
     }
 
     /** @return array{cle: string, nom: string, code: string, url: string, nb_modeles: int} */
-    private function ligne(Produit|Necessaire|Client|MeoProduit|Temperature $e): array
+    private function ligne(Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $e): array
     {
         $cible = match (true) {
             $e instanceof Produit => Magnet::CIBLE_PRODUIT,
             $e instanceof MeoProduit => Magnet::CIBLE_MEO,
             $e instanceof Necessaire => Magnet::CIBLE_NECESSAIRE,
+            $e instanceof SousConsommable => MagnetAImprimer::CIBLE_SOUS_CONSOMMABLE,
             $e instanceof Client => Magnet::CIBLE_CLIENT,
             default => Magnet::CIBLE_TEMPERATURE,
         };
         [$nom, $code] = match (true) {
             $e instanceof MeoProduit => [trim($e->getProduit()?->getNom().($e->getContenant() ? ' – '.$e->getContenant()->getNom() : ''), ' –'), self::codeMeo($e)],
             $e instanceof Produit, $e instanceof Necessaire => [(string) $e->getNom(), (string) $e->getCode()],
+            $e instanceof SousConsommable => [$e->getNomComplet(), $e->getCode()],
             default => [(string) $e->getNom(), ''],
         };
 
@@ -215,7 +228,8 @@ class MagnetLot
         $elements = match ($famille) {
             Magnet::CIBLE_PRODUIT => $this->produits->findAllActif(),
             Magnet::CIBLE_MEO => array_filter($this->meos->findAllActif(), fn (MeoProduit $m) => $m->getProduit()?->isActif() !== false),
-            Magnet::CIBLE_NECESSAIRE => $this->necessaires->findAllActif(),
+            // Chaque consommable est suivi de ses sous-consommables.
+            Magnet::CIBLE_NECESSAIRE => array_merge(...array_map(fn (Necessaire $n) => [$n, ...$n->getSousConsommablesActifs()], $this->necessaires->findAllActif())),
             Magnet::CIBLE_CLIENT => $this->clients->findAllActif(),
             Magnet::CIBLE_TEMPERATURE => $this->temperatures->findAllActif(),
             default => [],

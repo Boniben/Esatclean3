@@ -72,7 +72,8 @@
                 {% set fname = (necessaire.typeNecessaire and necessaire.typeNecessaire.nom|lower == 'consommable')
                     ? '_' ~ necessaire.code
                     : necessaire.code %}
-                <tr class="ligne-necessaire" data-texte="{{ (necessaire.nom ~ ' ' ~ necessaire.code ~ ' ' ~ necessaire.referenceClient ~ ' ' ~ (necessaire.fournisseur ? necessaire.fournisseur.nom : ''))|lower }}">
+                {% set sous = necessaire.sousConsommablesActifs %}
+                <tr class="ligne-necessaire" data-texte="{{ (necessaire.nom ~ ' ' ~ necessaire.code ~ ' ' ~ necessaire.referenceClient ~ ' ' ~ (necessaire.fournisseur ? necessaire.fournisseur.nom : '') ~ ' ' ~ sous|map(s => s.code ~ ' ' ~ s.nom ~ ' ' ~ s.referenceClient ~ ' ' ~ (s.fournisseur ? s.fournisseur.nom : ''))|join(' '))|lower }}">
                     <td style="width:48px;">
                         <img src="{{ asset('PictoNecessairePNG/' ~ fname ~ '.png') }}"
                              alt="{{ necessaire.nom }}"
@@ -88,8 +89,16 @@
                     <td>{% if necessaire.mecanise %}<span style="display:inline-block; padding:1px 8px; border-radius:10px; background:#dbeafe; color:#1e40af; font-size:.85rem; font-weight:600;">⚙️ Oui</span>{% else %}<span class="text-muted">Non</span>{% endif %}</td>
                     {% endif %}
                     {% if est_consommable %}
+                    {% if sous %}
+                    <td colspan="2">
+                        {% for s in sous %}
+                            <div class="text-sm"><strong>{{ s.code }}</strong> {{ s.nom }} · {{ s.referenceClient ?: 'sans réf.' }} · {{ s.fournisseur ? s.fournisseur.nom : 'sans fournisseur' }}</div>
+                        {% endfor %}
+                    </td>
+                    {% else %}
                     <td>{{ necessaire.referenceClient ?: '—' }}</td>
                     <td>{{ necessaire.fournisseur ? necessaire.fournisseur.nom : '—' }}</td>
+                    {% endif %}
                     {% endif %}
                     <td>
                         {{ boutons_ligne(necessaire, 'app_necessaire', 'necessaire') }}

@@ -113,6 +113,9 @@ final class FournisseurController extends AbstractController
                 foreach ($e->getConsommables()->toArray() as $consommable) {
                     $consommable->setFournisseur(null);
                 }
+                foreach ($e->getSousConsommables()->toArray() as $sous) {
+                    $sous->setFournisseur(null);
+                }
 
                 return 0;
             });

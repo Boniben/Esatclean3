@@ -5,6 +5,7 @@ namespace App\EventListener;
 use App\Entity\LexiqueAImprimer as L;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
+use App\Entity\SousConsommable;
 use App\Service\Lexique;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
@@ -29,7 +30,7 @@ class LexiqueAImprimerListener
      * Champs repris dans le sommaire (ou qui le découpent en parties) et l'historique des codes.
      * Le changement d'un autre champ n'éteint/allume que la fiche.
      */
-    private const CHAMPS_SOMMAIRE = ['nom', 'code', 'type_necessaire', 'actionChimique', 'mecanise', 'surfaceApplication', 'referenceClient', 'fournisseur', 'photo'];
+    private const CHAMPS_SOMMAIRE = ['nom', 'code', 'type_necessaire', 'actionChimique', 'mecanise', 'surfaceApplication', 'referenceClient', 'fournisseur', 'photo', 'picto'];
 
     private const RANG = [
         L::MODIFICATION => 1,
@@ -41,7 +42,7 @@ class LexiqueAImprimerListener
 
     /** @var array<string, array{0: string, 1: string, 2: object|int, 3: string}> clé => [famille, document, objet ou 0, motif] */
     private array $aSignaler = [];
-    /** @var list<array{0: string, 1: int}> fiches à retirer : [famille, id] */
+    /** @var list<array{0: string, 1: int, 2: string}> fiches à retirer : [famille, id, document] */
     private array $aRetirer = [];
 
     public function onFlush(OnFlushEventArgs $args): void
@@ -64,19 +65,24 @@ class LexiqueAImprimerListener
             if (isset($cs['type_necessaire'])) {
                 $ancien = $cs['type_necessaire'][0]?->getId();
                 if ($ancien) {
-                    $this->aRetirer[] = [(string) $ancien, (int) $e->getId()];
+                    $this->aRetirer[] = [(string) $ancien, (int) $e->getId(), L::FICHE];
                     $this->sommaires((string) $ancien, L::MODIFICATION);
                 }
             }
             if (isset($cs['actif'])) {
                 if ($cs['actif'][1] === false) {
-                    $this->aRetirer[] = [$f, (int) $e->getId()];
-                    unset($this->aSignaler[$f.'|fiche|'.spl_object_id($e)]);
+                    $this->retirerFiche($f, $e);
+                    foreach ($e instanceof Necessaire ? $e->getSousConsommables() : [] as $sous) {
+                        $this->retirerFiche($f, $sous);
+                    }
                     $this->sommaires($f, L::DESACTIVATION);
                     continue;
                 }
                 if ($cs['actif'][1] === true) {
                     $this->fiche($f, $e, L::REACTIVATION);
+                    foreach ($e instanceof Necessaire ? $e->getSousConsommablesActifs() : [] as $sous) {
+                        $this->fiche($f, $sous, L::REACTIVATION);
+                    }
                     $this->sommaires($f, L::REACTIVATION);
                 }
             }
@@ -92,6 +98,12 @@ class LexiqueAImprimerListener
             }
             if ($changes && $e->isActif() !== false) {
                 $this->fiche($f, $e, isset($cs['type_necessaire']) ? L::AJOUT : L::MODIFICATION);
+                // Le nom, le code et le texte du consommable sont imprimés sur la fiche de ses sous-consommables.
+                if ($e instanceof Necessaire && array_intersect($changes, ['nom', 'code', 'precisions'])) {
+                    foreach ($e->getSousConsommablesActifs() as $sous) {
+                        $this->fiche($f, $sous, L::MODIFICATION);
+                    }
+                }
             }
         }
 
@@ -110,10 +122,7 @@ class LexiqueAImprimerListener
 
         foreach ($uow->getScheduledEntityDeletions() as $e) {
             if ($f = Lexique::familleDe($e)) {
-                unset($this->aSignaler[$f.'|fiche|'.spl_object_id($e)]);
-                if ($e->getId()) {
-                    $this->aRetirer[] = [$f, (int) $e->getId()];
-                }
+                $this->retirerFiche($f, $e);
                 $this->sommaires($f, L::SUPPRESSION);
             }
         }
@@ -129,8 +138,8 @@ class LexiqueAImprimerListener
         $this->aSignaler = $this->aRetirer = [];
 
         $cnx = $args->getObjectManager()->getConnection();
-        foreach ($aRetirer as [$famille, $id]) {
-            $cnx->executeStatement("DELETE FROM lexique_a_imprimer WHERE famille = ? AND document = 'fiche' AND element_id = ?", [$famille, $id]);
+        foreach ($aRetirer as [$famille, $id, $document]) {
+            $cnx->executeStatement("DELETE FROM lexique_a_imprimer WHERE famille = ? AND document = ? AND element_id = ?", [$famille, $document, $id]);
         }
         $maintenant = (new \DateTime())->format('Y-m-d H:i:s');
         foreach ($aSignaler as [$famille, $document, $objet, $motif]) {
@@ -154,9 +163,22 @@ class LexiqueAImprimerListener
         }
     }
 
+    private static function documentFiche(object $objet): string
+    {
+        return $objet instanceof SousConsommable ? L::FICHE_SOUS : L::FICHE;
+    }
+
+    private function retirerFiche(string $famille, object $objet): void
+    {
+        unset($this->aSignaler[$famille.'|fiche|'.spl_object_id($objet)]);
+        if ($objet->getId()) {
+            $this->aRetirer[] = [$famille, (int) $objet->getId(), self::documentFiche($objet)];
+        }
+    }
+
     private function fiche(string $famille, object $objet, string $motif): void
     {
-        $this->ajouter($famille.'|fiche|'.spl_object_id($objet), [$famille, L::FICHE, $objet, $motif]);
+        $this->ajouter($famille.'|fiche|'.spl_object_id($objet), [$famille, self::documentFiche($objet), $objet, $motif]);
     }
 
     private function sommaires(string $famille, string $motif): void
