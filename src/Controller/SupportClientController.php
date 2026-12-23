@@ -89,17 +89,18 @@ final class SupportClientController extends AbstractController
     }
 
     /**
-     * Blocs de la page « Ajouter des supports », repérés par un mot de la description du type :
-     * l'ordre compte (un type va dans le premier bloc dont le mot est trouvé).
+     * Blocs de la page « Ajouter des supports », repérés par les mots de la description du type :
+     * l'ordre compte (un type va dans le premier bloc dont un mot est trouvé). « structure » passe
+     * après les vitres, car une vitre est décrite « surface vitrée, structure, … ».
      */
     public const BLOCS = [
-        'partout'    => ['titre' => '1 · Partout (présélectionnés)', 'mot' => 'partout'],
-        'sol'        => ['titre' => '2 · Sols', 'mot' => 'sol'],
-        'structure'  => ['titre' => '3 · Détails de structure', 'mot' => 'structure'],
-        'vitre'      => ['titre' => '4 · Surfaces vitrées', 'mot' => 'vitr'],
-        'sanitaire'  => ['titre' => 'Ameublement sanitaire', 'mot' => 'sanitaire'],
-        'ameublement'=> ['titre' => 'Ameublement', 'mot' => 'ameublement'],
-        'objet'      => ['titre' => '6 · Objets', 'mot' => 'objet'],
+        'partout'    => ['titre' => '1 · Partout (présélectionnés)', 'mots' => ['partout', 'obligatoire']],
+        'sol'        => ['titre' => '2 · Sols', 'mots' => ['sol']],
+        'vitre'      => ['titre' => '4 · Surfaces vitrées', 'mots' => ['vitr']],
+        'structure'  => ['titre' => '3 · Détails de structure', 'mots' => ['structure']],
+        'sanitaire'  => ['titre' => 'Ameublement sanitaire', 'mots' => ['sanitaire']],
+        'ameublement'=> ['titre' => 'Ameublement', 'mots' => ['ameublement']],
+        'objet'      => ['titre' => '6 · Objets', 'mots' => ['objet']],
     ];
 
     /**
@@ -114,7 +115,8 @@ final class SupportClientController extends AbstractController
             $cle = 'autres';
             foreach (self::BLOCS as $k => $b) {
                 // mot en début de mot (« vitr » trouve « vitre », « vitrée »… ; « sol » ne trouve pas « console »)
-                $motif = $b['mot'] === 'sol' ? '/\\bsols?\\b/u' : '/\\b'.preg_quote($b['mot'], '/').'/u';
+                $motifs = array_map(fn ($mot) => $mot === 'sol' ? 'sols?\\b' : preg_quote($mot, '/'), $b['mots']);
+                $motif = '/\\b(?:'.implode('|', $motifs).')/u';
                 if (preg_match($motif, $texte)) {
                     $cle = $k;
                     break;
