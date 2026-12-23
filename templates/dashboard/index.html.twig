@@ -528,6 +528,14 @@
             <div class="accueil-card__arrow">→</div>
         </a>
 
+        {# Carte — Fiche des besoins au chargement (consultation pour tous, quantités pour les moniteurs) #}
+        <a href="{{ path('app_fiche_besoin') }}" class="accueil-card">
+            <div class="accueil-card__icon icon-clients">🧺</div>
+            <div class="accueil-card__title">Fiche des besoins au chargement{% if nb_chargements_a_revoir() %}<span class="accueil-card__pastille" style="background:#f97316;" title="Quantités à revoir">{{ nb_chargements_a_revoir() }}</span>{% endif %}</div>
+            <p class="accueil-card__desc">Matériel, consommables et produits à emporter pour une prestation : quantités à prendre.</p>
+            <div class="accueil-card__arrow">→</div>
+        </a>
+
         {% if is_granted('ROLE_MONITEUR') %}
             {# Carte — Passer en administrateur (déconnexion puis connexion admin) #}
             <a href="{{ path('app_switch_account') }}" class="accueil-card accueil-card--admin">
@@ -569,14 +577,6 @@
                 <div class="accueil-card__icon icon-necessaires">🧰</div>
                 <div class="accueil-card__title">Nécessaires</div>
                 <p class="accueil-card__desc">Consulter les tâches, matériels, accessoires, consommables… par type.</p>
-                <div class="accueil-card__arrow">→</div>
-            </a>
-
-            {# Carte — Fiche besoin d'une prestation (moniteurs et admin) #}
-            <a href="{{ path('app_fiche_besoin') }}" class="accueil-card">
-                <div class="accueil-card__icon icon-clients">🧺</div>
-                <div class="accueil-card__title">Fiche besoin intervention</div>
-                <p class="accueil-card__desc">Matériel, consommables et produits à emporter pour une prestation, à imprimer.</p>
                 <div class="accueil-card__arrow">→</div>
             </a>
 

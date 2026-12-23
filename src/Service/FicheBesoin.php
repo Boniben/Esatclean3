@@ -9,7 +9,7 @@ use App\Entity\Necessaire;
 use App\Entity\Plage;
 
 /**
- * Fiche besoin d'une prestation : tout ce qu'il faut emporter pour réaliser les zones
+ * Fiche des besoins au chargement d'une prestation : tout ce qu'il faut emporter pour réaliser les zones
  * d'un contrat sur une plage horaire (matériel, accessoires, réutilisables, consommables,
  * produits avec leur contenant de mise en œuvre). Chaque élément n'apparaît qu'une fois.
  */
@@ -118,7 +118,7 @@ class FicheBesoin
      *
      * @param iterable<Intervention> $fiches
      *
-     * @return array<string, array{titre: string, elements: list<array{code: string, necessaire: ?Necessaire, meo: ?MeoProduit, frequences: list<string>}>}>
+     * @return array<string, array{titre: string, elements: list<array{cle: string, code: string, necessaire: ?Necessaire, meo: ?MeoProduit, frequences: list<string>}>}>
      */
     public function besoins(iterable $fiches): array
     {
@@ -134,15 +134,13 @@ class FicheBesoin
                     foreach ($action->getNecessaire() as $n) {
                         $type = self::cleType($n);
                         if (isset($rubriques[$type]) && !self::estAucun($n->getCode())) {
-                            self::ajouter($rubriques[$type], (string) $n->getId(), $n->getCode(), $n, null, $frequence);
+                            self::ajouter($rubriques[$type], $n->getCode(), $n, null, $frequence);
                         }
                     }
                     $meo = $action->getMeoProduit();
                     if ($meo?->getProduit() && !self::estAucun($meo->getProduit()->getCode())) {
                         $dosage = $meo->getMoyenDosage();
-                        // Deux dilutions du même produit dans le même contenant = deux contenants à préparer.
-                        $cle = implode('|', [$meo->getProduit()->getId(), $meo->getContenant()?->getId(), $dosage?->getId(), $meo->getVolumeProduit()]);
-                        self::ajouter($rubriques['produit'], $cle, $meo->getProduit()->getCode().($dosage?->getCode() ? '.'.$dosage->getCode() : ''), null, $meo, $frequence);
+                        self::ajouter($rubriques['produit'], $meo->getProduit()->getCode().($dosage?->getCode() ? '.'.$dosage->getCode() : ''), null, $meo, $frequence);
                     }
                 }
             }
@@ -203,6 +201,17 @@ class FicheBesoin
         return $pages;
     }
 
+    /**
+     * Clé d'un élément de la fiche : « n12 » pour un nécessaire, « p7-4-2-20 » pour un produit.
+     * Deux dilutions du même produit dans le même contenant = deux contenants à préparer.
+     */
+    public static function cle(?Necessaire $necessaire, ?MeoProduit $meo): string
+    {
+        return $necessaire
+            ? 'n'.$necessaire->getId()
+            : 'p'.implode('-', [$meo?->getProduit()?->getId(), $meo?->getContenant()?->getId(), $meo?->getMoyenDosage()?->getId(), $meo?->getVolumeProduit()]);
+    }
+
     private static function estComplete(Plage $plage): bool
     {
         return $plage->getJourDeLaSemaine() && $plage->getHeureDebut() && $plage->getHeureFin();
@@ -226,9 +235,10 @@ class FicheBesoin
         return rtrim($nom, 's');
     }
 
-    private static function ajouter(array &$rubrique, string $cle, ?string $code, ?Necessaire $necessaire, ?MeoProduit $meo, string $frequence): void
+    private static function ajouter(array &$rubrique, ?string $code, ?Necessaire $necessaire, ?MeoProduit $meo, string $frequence): void
     {
-        $rubrique[$cle] ??= ['code' => (string) $code, 'necessaire' => $necessaire, 'meo' => $meo, 'frequences' => [], 'courant' => false];
+        $cle = self::cle($necessaire, $meo);
+        $rubrique[$cle] ??= ['cle' => $cle, 'code' => (string) $code, 'necessaire' => $necessaire, 'meo' => $meo, 'frequences' => [], 'courant' => false];
         if ($frequence === '') {
             $rubrique[$cle]['courant'] = true;
         } else {

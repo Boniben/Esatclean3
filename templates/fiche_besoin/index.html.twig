@@ -1,8 +1,9 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Fiche besoin intervention{% endblock %}
+{% block title %}Fiche des besoins au chargement{% endblock %}
 
 {% block body %}
+{% set modifiable = is_granted('ROLE_MONITEUR') %}
 <style>
 .fb-etape { scroll-margin-top:75px; background:#fff; border:1px solid #dde3ea; border-radius:10px; padding:14px 18px; margin-bottom:14px; }
 .fb-etape-tete { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -33,12 +34,16 @@ a.fb-carte:hover { border-color:var(--color-primary); background:#f0f6ff; }
 .fb-fiche:has(:checked) { border-color:var(--color-success); background:#f0faf4; }
 .fb-fiche input { width:18px; height:18px; flex:none; }
 .fb-fiche span { margin-left:auto; font-weight:500; white-space:nowrap; }
+.fb-heure--ok { border-color:#16a34a; }
+.fb-heure--revoir { border-color:#f97316; background:#ffedd5; }
+.fb-heure--revoir:hover, .fb-heure--revoir.fb-heure--choisie { background:#ea580c; }
+.fb-badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:.75rem; font-weight:700; background:#ffedd5; color:#9a3412; border:1px solid #fdba74; }
 @media (max-width: 700px) {
     .fb-planning { overflow-x:auto; grid-template-columns:56px repeat(var(--nb), minmax(120px, 1fr)); }
 }
 </style>
 
-<h1 style="text-align:center; margin:0 0 6px;">🧺 Fiche besoin intervention</h1>
+<h1 style="text-align:center; margin:0 0 6px;">🧺 Fiche des besoins au chargement</h1>
 <p class="text-muted text-sm" style="text-align:center; margin:0 0 16px;">Tout ce qu'il faut emporter pour une prestation : matériel, accessoires, réutilisables, consommables et produits.</p>
 
 {# ── 1. Client ── #}
@@ -55,9 +60,10 @@ a.fb-carte:hover { border-color:var(--color-primary); background:#f0f6ff; }
         <div class="fb-grille">
         {% for c in clients %}
             {% set nb = contratsParClient[c.id]|length %}
+            {% set nbRevoir = 0 %}{% for k in contratsParClient[c.id] %}{% set nbRevoir = nbRevoir + nb_chargements_a_revoir(k) %}{% endfor %}
             {% if nb %}<a href="{{ path('app_fiche_besoin', {client: c.id}) }}" class="fb-carte" data-nom="{{ c.nom }}">{% else %}<div class="fb-carte fb-carte--vide" data-nom="{{ c.nom }}">{% endif %}
                 {% if c.picto %}<img src="{{ asset('PictoClientsPNG/' ~ c.picto) }}" alt="" onerror="this.remove()">{% endif %}
-                <span><strong>{{ c.nom }}</strong><small>{{ nb ? nb ~ ' contrat' ~ (nb > 1 ? 's' : '') : 'Aucun contrat actif' }}</small></span>
+                <span><strong>{{ c.nom }}</strong><small>{{ nb ? nb ~ ' contrat' ~ (nb > 1 ? 's' : '') : 'Aucun contrat actif' }}</small>{% if nbRevoir %} <span class="fb-badge">🟠 {{ nbRevoir }} à revoir</span>{% endif %}</span>
             {% if nb %}</a>{% else %}</div>{% endif %}
         {% else %}
             <p class="text-muted">Aucun client.</p>
@@ -92,7 +98,7 @@ a.fb-carte:hover { border-color:var(--color-primary); background:#f0f6ff; }
         <div class="fb-grille">
         {% for c in contrats %}
             <a href="{{ path('app_fiche_besoin', {client: client.id, contrat: c.id}) }}" class="fb-carte">
-                <span><strong>📄 {{ c.numero }}</strong><small>📍 {{ c.sitesClient.nom }} · {{ c.interventions|length }} fiche{{ c.interventions|length > 1 ? 's' }} d'intervention</small></span>
+                <span><strong>📄 {{ c.numero }}</strong><small>📍 {{ c.sitesClient.nom }} · {{ c.interventions|length }} fiche{{ c.interventions|length > 1 ? 's' }} d'intervention</small>{% if nb_chargements_a_revoir(c) %} <span class="fb-badge">🟠 {{ nb_chargements_a_revoir(c) }} à revoir</span>{% endif %}</span>
             </a>
         {% endfor %}
         </div>
@@ -105,7 +111,7 @@ a.fb-carte:hover { border-color:var(--color-primary); background:#f0f6ff; }
 <div class="fb-etape">
     <div class="fb-etape-tete"><span class="fb-num">3</span><h2>Plage horaire</h2></div>
     {% if prestations %}
-        <p class="text-muted text-sm" style="margin:8px 0 0;">Clique sur la plage horaire de la prestation : toutes les fiches comprises dedans sont reprises.</p>
+        <p class="text-muted text-sm" style="margin:8px 0 0;">Clique sur la plage horaire de la prestation{{ modifiable ? ' : toutes les fiches comprises dedans sont reprises' : ' pour voir sa fiche' }}.</p>
         <div class="fb-planning" style="--nb: {{ jours|length }};">
             <div class="fb-jour"></div>
             {% for j in jours %}<div class="fb-jour">{{ j.nom }}</div>{% endfor %}
@@ -115,9 +121,10 @@ a.fb-carte:hover { border-color:var(--color-primary); background:#f0f6ff; }
                     <div class="fb-heures">
                     {% for p in prestations|filter(p => p.jourId == j.id and p.periode == ligne.cle) %}
                         {% set choisie = selection and selection.prestation.jourId == p.jourId and selection.prestation.debut == p.debut %}
-                        <a class="fb-heure{{ choisie ? ' fb-heure--choisie' }}" href="{{ path('app_fiche_besoin', {client: client.id, contrat: contrat.id, jour: j.id, debut: p.debut}) }}#fiches" title="{{ p.fiches|map(f => f.zone)|join(', ') }}">
+                        <a class="fb-heure {{ p.chargement ? (p.chargement.aRevoir ? 'fb-heure--revoir' : 'fb-heure--ok') }}{{ choisie ? ' fb-heure--choisie' }}" href="{{ modifiable ? path('app_fiche_besoin', {client: client.id, contrat: contrat.id, jour: j.id, debut: p.debut}) ~ '#fiches' : path('app_fiche_besoin_show', {id: contrat.id, jour: j.id, debut: p.debut}) }}" title="{{ p.fiches|map(f => f.zone)|join(', ') }}">
                             <strong>{{ p.debut|date('G:i') }} - {{ p.fin|date('G:i') }}</strong>
                             <small>{{ p.fiches|length }} fiche{{ p.fiches|length > 1 ? 's' }}</small>
+                            {% if p.chargement %}<small style="display:block;">{{ p.chargement.aRevoir ? '🟠 Quantité à revoir' : '✔ Quantités enregistrées' }}</small>{% endif %}
                         </a>
                     {% endfor %}
                     </div>
@@ -144,7 +151,7 @@ a.fb-carte:hover { border-color:var(--color-primary); background:#f0f6ff; }
         <span class="fb-num">4</span><h2>Fiches d'intervention</h2>
         <span class="fb-choisi">{% for j in jours|filter(j => j.id == p.jourId) %}{{ j.nom }}{% endfor %} {{ p.debut|date('G:i') }} - {{ p.fin|date('G:i') }}</span>
     </div>
-    <p class="text-muted text-sm" style="margin:8px 0 0;">Toutes les fiches de cette plage sont cochées. Décoche celles que tu ne veux pas.</p>
+    <p class="text-muted text-sm" style="margin:8px 0 0;">Les fiches de cette plage sont cochées d'avance. Décoche celles que tu ne veux pas.</p>
     <div class="fb-fiches">
         {% for id, f in p.fiches %}
             <label class="fb-fiche"><input type="checkbox" name="fiches[]" value="{{ id }}" {{ id in coches ? 'checked' }}> {{ f.zone }} <span>{{ f.debut|date('G:i') }} - {{ f.fin|date('G:i') }}</span></label>
@@ -158,7 +165,7 @@ a.fb-carte:hover { border-color:var(--color-primary); background:#f0f6ff; }
         {% endfor %}
         </div>
     {% endif %}
-    <div style="text-align:center; margin-top:16px;"><button type="submit" class="btn btn-success" id="fb-generer">🧺 Générer la fiche besoin intervention</button></div>
+    <div style="text-align:center; margin-top:16px;"><button type="submit" class="btn btn-success" id="fb-generer">🧺 Générer la fiche des besoins au chargement</button></div>
     <script>
     (function () {
         var form = document.getElementById('fiches'), bouton = document.getElementById('fb-generer');
