@@ -536,6 +536,14 @@
             <div class="accueil-card__arrow">→</div>
         </a>
 
+        {# Carte — Demandes de devis (tout le monde) #}
+        <a href="{{ path('app_demande_devis') }}" class="accueil-card">
+            <div class="accueil-card__icon icon-clients">📝</div>
+            <div class="accueil-card__title">Demandes de devis</div>
+            <p class="accueil-card__desc">Demander un devis à un fournisseur : quantités à saisir, puis PDF ou impression.</p>
+            <div class="accueil-card__arrow">→</div>
+        </a>
+
         {% if is_granted('ROLE_MONITEUR') %}
             {# Carte — Passer en administrateur (déconnexion puis connexion admin) #}
             <a href="{{ path('app_switch_account') }}" class="accueil-card accueil-card--admin">

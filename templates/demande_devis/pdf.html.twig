@@ -1,0 +1,86 @@
+{# Document A4 rendu par Dompdf : mise en page en tableaux (pas de flex ni de grid). #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Demande de devis {{ type }} : {{ fournisseur.nom }}</title>
+<style>
+    @page { margin: 34px 38px 46px; }
+    body { font-family: Helvetica, sans-serif; font-size: 11px; color: #111; line-height: 1.35; }
+    table { width: 100%; border-collapse: collapse; }
+    .tete td { width: 50%; vertical-align: top; }
+    .cadre { border: 1.5px solid #000; padding: 8px; font-weight: bold; font-size: 12px; margin-bottom: 5px; }
+    .titre { border: 1.5px solid #000; text-align: center; font-size: 16px; padding: 7px; margin: 10px 0 8px; text-transform: uppercase; }
+    .date { font-weight: bold; margin-bottom: 6px; }
+    .lignes th, .lignes td { border: 1px solid #000; padding: 4px 5px; text-align: center; }
+    .lignes th { background: #c4c4c4; }
+    .lignes td.nom { text-align: left; }
+    .lignes .bandeau td { font-weight: bold; font-style: italic; text-transform: uppercase; padding: 3px; }
+    .lignes tr { page-break-inside: avoid; }
+    .lignes .bandeau { page-break-after: avoid; }
+    .bas { margin-top: 14px; page-break-inside: avoid; }
+    .bas td { width: 50%; vertical-align: top; line-height: 1.8; }
+</style>
+</head>
+<body>
+<table class="tete">
+    <tr>
+        <td>
+            {% if logo %}<img src="{{ logo }}" style="height:56px;"><br>{% endif %}
+            {% if modele.nom %}<i>De la part de :</i> <b>{{ modele.nom }}</b><br>{% endif %}
+            {% if modele.service %}<b><i>{{ modele.service }}</i></b><br>{% endif %}
+            {% if modele.adresse %}{{ modele.adresse|nl2br }}<br>{% endif %}
+            {% if modele.telephone %}Tél : {{ modele.telephone }}<br>{% endif %}
+            {% if modele.email %}{{ modele.email }}{% endif %}
+        </td>
+        <td>
+            <div class="cadre">FOURNISSEUR : {{ fournisseur.nom }}</div>
+            {% if fournisseur.contactNom %}À l'attention de <b>{{ fournisseur.contactNom }}</b><br>{% endif %}
+            {% if fournisseur.contactFonction %}{{ fournisseur.contactFonction }}<br>{% endif %}
+            {% if fournisseur.contactTelephone %}Contact : {{ fournisseur.contactTelephone }}<br>{% endif %}
+            {% if fournisseur.adresse %}{{ fournisseur.adresse|nl2br }}<br>{% endif %}
+            {% if fournisseur.telephone %}Accueil : {{ fournisseur.telephone }}<br>{% endif %}
+            {% if fournisseur.emails %}<b>Mail à envoyer {{ fournisseur.emails|length > 1 ? 'aux adresses suivantes' : 'à l\'adresse suivante' }} :</b><br>{{ fournisseur.emails|join('\n')|nl2br }}{% endif %}
+        </td>
+    </tr>
+</table>
+
+<div class="titre">Demande de devis <b>« {{ type }} »</b> {{ modele.objet }}</div>
+<div class="date">Date de la demande : {{ 'now'|date('d/m/Y') }}</div>
+
+<table class="lignes">
+    <thead>
+        <tr>
+            <th style="width:14%;">Référence</th>
+            <th>Désignation</th>
+            <th style="width:12%;">Contenant</th>
+            <th style="width:14%;">Quantité<br>par colis</th>
+            <th style="width:11%;">Colis<br>demandés</th>
+            <th style="width:10%;">Total</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for section in sections %}
+        {% if section.titre %}<tr class="bandeau"><td colspan="6" style="background:{{ section.couleur }};">{{ section.titre }}</td></tr>{% endif %}
+        {% for l in section.lignes %}
+        <tr>
+            <td>{{ l.article.referenceClient ?: 'À référencer' }}</td>
+            <td class="nom">{{ l.nom }}</td>
+            <td>{{ l.article.contenanceAffichee }}</td>
+            <td>{{ l.article.colisAffiche }}</td>
+            <td>{{ l.colis }}</td>
+            <td><b>{{ l.total }}</b></td>
+        </tr>
+        {% endfor %}
+    {% endfor %}
+    </tbody>
+</table>
+
+<table class="bas">
+    <tr>
+        <td>Initiales de l'usager :<br>Nom de l'encadrant référent :<br>Signature :</td>
+        <td>Visa du responsable de service :<br>Signature :</td>
+    </tr>
+</table>
+</body>
+</html>

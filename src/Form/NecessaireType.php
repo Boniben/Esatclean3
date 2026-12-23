@@ -22,6 +22,8 @@ use Symfony\Component\Validator\Constraints\File;
 
 class NecessaireType extends AbstractType
 {
+    use ConditionnementChampsTrait;
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -99,6 +101,9 @@ class NecessaireType extends AbstractType
             ])
         ;
 
+        // Seulement pour un consommable : contenance, emballage et quantité par colis.
+        $this->ajouterConditionnement($builder);
+
         // Une case cochée sur un type qui ne la concerne pas n'a pas de sens : on la remet à non.
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) {
             $necessaire = $event->getData();
@@ -108,14 +113,11 @@ class NecessaireType extends AbstractType
             if ($necessaire instanceof Necessaire && !$necessaire->isMateriel()) {
                 $necessaire->setMecanise(false);
             }
-            if ($necessaire instanceof Necessaire && !$necessaire->isConsommable()) {
+            // Avec des sous-consommables, tout cela se saisit sur chacun d'eux.
+            if ($necessaire instanceof Necessaire && (!$necessaire->isConsommable() || $necessaire->getSousConsommablesActifs())) {
                 $necessaire->setReferenceClient(null);
                 $necessaire->setFournisseur(null);
-            }
-            // La référence et le fournisseur se saisissent alors sur chaque sous-consommable.
-            if ($necessaire instanceof Necessaire && $necessaire->getSousConsommablesActifs()) {
-                $necessaire->setReferenceClient(null);
-                $necessaire->setFournisseur(null);
+                $necessaire->viderConditionnement();
             }
         });
     }

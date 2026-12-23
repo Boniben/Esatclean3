@@ -3,7 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\LexiqueAImprimer;
-use App\Entity\Necessaire;
+use App\Entity\Declinaison;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -28,7 +28,7 @@ class LexiqueAImprimerRepository extends ServiceEntityRepository
         return array_column(array_map(fn ($l) => [$l['famille'], (int) $l['nb']], $lignes), 1, 0);
     }
 
-    /** @return array<int|string, LexiqueAImprimer> id (« s12 » pour un sous-consommable) => ligne, pour les fiches d'une famille */
+    /** @return array<int|string, LexiqueAImprimer> id (« s12 » pour une déclinaison) => ligne, pour les fiches d'une famille */
     public function fichesDeLaFamille(string $famille): array
     {
         $par = [];
@@ -48,7 +48,7 @@ class LexiqueAImprimerRepository extends ServiceEntityRepository
         return $this->findOneBy(['famille' => $famille, 'document' => $document, 'elementId' => 0]);
     }
 
-    /** Marque comme imprimés des documents (fiches : liste d'ids d'éléments, « s12 » pour un sous-consommable). */
+    /** Marque comme imprimés des documents (fiches : liste d'ids d'éléments, « s12 » pour une déclinaison). */
     public function marquerImprime(string $famille, string $document, array $elementIds = [0]): void
     {
         if ($document === LexiqueAImprimer::FICHE) {
@@ -80,9 +80,9 @@ class LexiqueAImprimerRepository extends ServiceEntityRepository
         $cnx = $this->getEntityManager()->getConnection();
         $maintenant = (new \DateTime())->format('Y-m-d H:i:s');
         $documents = [[LexiqueAImprimer::FICHE, (int) $element->getId()], [LexiqueAImprimer::SOMMAIRE, 0]];
-        if ($element instanceof Necessaire) {
-            // Les sous-consommables sans picto montrent celui du consommable.
-            foreach ($element->getSousConsommablesActifs() as $sous) {
+        if (!$element instanceof Declinaison) {
+            // Les sous-consommables et sous-produits sans picto montrent l'image de l'article.
+            foreach ($element->getDeclinaisonsActives() as $sous) {
                 if (!$sous->getPicto()) {
                     $documents[] = [LexiqueAImprimer::FICHE_SOUS, (int) $sous->getId()];
                 }

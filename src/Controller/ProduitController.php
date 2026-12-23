@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\DeclinaisonsTrait;
 use App\Controller\Traits\ImageImportTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Service\SuppressionReferentiel;
@@ -22,6 +23,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ProduitController extends AbstractController
 {
+    use DeclinaisonsTrait;
+
     use ImageImportTrait;
 
     use RetourListeTrait;
@@ -55,6 +58,7 @@ final class ProduitController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->gererPhoto($form, $produit, null);
+            $this->enregistrerDeclinaisons($form->get('sousProduits'), $produit, $produitRepository);
             $entityManager->persist($produit);
             $entityManager->flush();
 
@@ -80,14 +84,16 @@ final class ProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_produit_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Produit $produit, EntityManagerInterface $entityManager, LexiqueAImprimerRepository $lexique): Response
+    public function edit(Request $request, Produit $produit, EntityManagerInterface $entityManager, LexiqueAImprimerRepository $lexique, ProduitRepository $produitRepository): Response
     {
         $ancienCode = $produit->getCode();
+        $dernierNumero = $this->dernierNumero($produit);
         $form = $this->createForm(ProduitType::class, $produit);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->gererPhoto($form, $produit, $ancienCode);
+            $this->enregistrerDeclinaisons($form->get('sousProduits'), $produit, $produitRepository, $dernierNumero);
             $entityManager->flush();
             if ($form->get('photoFile')->getData()) {
                 $lexique->signalerNouvelleImage($produit);
@@ -98,6 +104,7 @@ final class ProduitController extends AbstractController
 
         return $this->render('produit/edit.html.twig', [
             'produit' => $produit,
+            'dernier_numero' => $dernierNumero,
             'form' => $form,
         ]);
     }

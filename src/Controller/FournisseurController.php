@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Fournisseurs des produits : gérés par l'admin, consultables par le moniteur. */
+/** Fournisseurs des produits et consommables : gérés par l'admin, consultables par le moniteur. */
 #[Route('/fournisseur')]
 #[IsGranted('ROLE_MONITEUR')]
 final class FournisseurController extends AbstractController
@@ -114,6 +114,9 @@ final class FournisseurController extends AbstractController
                     $consommable->setFournisseur(null);
                 }
                 foreach ($e->getSousConsommables()->toArray() as $sous) {
+                    $sous->setFournisseur(null);
+                }
+                foreach ($e->getSousProduits()->toArray() as $sous) {
                     $sous->setFournisseur(null);
                 }
 

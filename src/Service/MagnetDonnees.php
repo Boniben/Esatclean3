@@ -3,11 +3,13 @@
 namespace App\Service;
 
 use App\Entity\Client;
+use App\Entity\Declinaison;
 use App\Entity\Magnet;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
 use App\Entity\SousConsommable;
+use App\Entity\SousProduit;
 use App\Entity\Temperature;
 use Symfony\Component\Asset\Packages;
 
@@ -175,7 +177,7 @@ class MagnetDonnees
      *
      * @return array{image?: string, couleur?: string}|null
      */
-    public function fond(?string $code, Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): ?array
+    public function fond(?string $code, Produit|Necessaire|Declinaison|Client|MeoProduit|Temperature $element): ?array
     {
         if (!$code) {
             return null;
@@ -209,6 +211,12 @@ class MagnetDonnees
                 ? ['image' => $this->packages->getUrl($element->getPictoChemin())]
                 : null;
         }
+        // Un sous-produit : son picto à la place de la photo, le reste vient du produit.
+        if ($element instanceof SousProduit) {
+            return $code === 'photo'
+                ? ($element->getPictoChemin() ? ['image' => $this->packages->getUrl($element->getPictoChemin())] : null)
+                : $this->fond($code, $element->getProduit());
+        }
         if ($element instanceof Necessaire) {
             return $code === 'picto' && $element->getPictoFichier()
                 ? ['image' => $this->packages->getUrl('PictoNecessairePNG/'.$element->getPictoFichier())]
@@ -233,7 +241,7 @@ class MagnetDonnees
     }
 
     /** Texte d'un emplacement pour cet élément (chaîne vide si la donnée manque). */
-    public function texte(?string $code, Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): string
+    public function texte(?string $code, Produit|Necessaire|Declinaison|Client|MeoProduit|Temperature $element): string
     {
         if (!$code) {
             return '';
@@ -264,7 +272,7 @@ class MagnetDonnees
             };
         }
 
-        $nom = $element instanceof SousConsommable ? $element->getNomComplet() : $element->getNom();
+        $nom = $element instanceof Declinaison ? $element->getNomComplet() : $element->getNom();
         $valeur = match ($code) {
             'code' => $element->getCode(),
             'nom' => $nom,
@@ -284,6 +292,14 @@ class MagnetDonnees
             };
         }
 
+        if ($element instanceof SousProduit) {
+            return match ($code) {
+                'reference_client' => (string) $element->getReferenceClient(),
+                'fournisseurs' => (string) $element->getFournisseur()?->getNom(),
+                default => $this->texte($code, $element->getProduit()),
+            };
+        }
+
         return (string) match ($code) {
             'couleur' => $element->getCouleur(),
             'ph' => $element->getPhAffiche() !== null ? 'pH '.$element->getPhAffiche() : null,
@@ -300,7 +316,7 @@ class MagnetDonnees
      *
      * @return array{magnet: Magnet, cases: list<array{largeur: float, fond: ?array, textes: array<string, array{texte: string, taille: ?int}>}>}
      */
-    public function rendu(Magnet $magnet, Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element): array
+    public function rendu(Magnet $magnet, Produit|Necessaire|Declinaison|Client|MeoProduit|Temperature $element): array
     {
         $cases = [];
         foreach ($magnet->getCases() as $case) {

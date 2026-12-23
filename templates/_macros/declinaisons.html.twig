@@ -1,0 +1,28 @@
+{# Une ligne « sous-consommable » ou « sous-produit » : existante, ou modèle vide (__name__) recopié par « + Ajouter ». #}
+{% macro ligne(l, s, aide_picto) %}
+    {% set existe = s and s.id %}
+    <div class="sc-ligne {{ existe and not s.actif ? 'inactif' }}" data-sc-ligne data-numero="{{ existe ? s.numero : '' }}">
+        <div class="sc-tete">
+            <span class="sc-code" data-sc-code>{{ existe ? s.code }}</span>
+            <span class="sc-boutons">
+                <label class="sc-actif" {% if not existe %}hidden{% endif %}>{{ form_widget(l.actif, {'attr': {'data-sc-actif': '1', 'style': 'width:auto; margin:0;'}}) }} Actif</label>
+                {% if not existe %}
+                    <button type="button" class="btn btn-outline btn-sm" data-sc-retirer>✕ Retirer</button>
+                {% elseif not s.actif %}
+                    <button type="button" class="btn btn-danger btn-sm" data-sc-retirer="{{ s.code }}">🗑️ Supprimer</button>
+                {% endif %}
+            </span>
+        </div>
+        <div class="sc-champs">
+            <div>{{ form_label(l.nom) }}{{ form_widget(l.nom, {'attr': {'data-sc-nom': '1'}}) }}{{ form_errors(l.nom) }}</div>
+            <div>{{ form_label(l.referenceClient) }}{{ form_widget(l.referenceClient, {'attr': {'data-sc-reprise': 'reference'}}) }}{{ form_errors(l.referenceClient) }}</div>
+            <div>{{ form_label(l.fournisseur) }}{{ form_widget(l.fournisseur, {'attr': {'data-sc-reprise': 'fournisseur'}}) }}{{ form_errors(l.fournisseur) }}</div>
+        </div>
+        {{ include('_partials/conditionnement_champs.html.twig', {f: l}) }}
+        <div class="sc-picto">
+            <img data-sc-apercu alt="" {% if existe and s.picto %}src="{{ asset(s.pictoChemin) }}"{% else %}hidden{% endif %}>
+            <div>{{ form_label(l.pictoFile) }}{{ form_widget(l.pictoFile, {'attr': {'data-sc-fichier': '1'}}) }}{{ form_errors(l.pictoFile) }}
+                <span class="text-muted text-sm">{{ aide_picto }}</span></div>
+        </div>
+    </div>
+{% endmacro %}

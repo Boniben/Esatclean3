@@ -1,8 +1,8 @@
-{# Picto d'un nécessaire ou photo d'un produit. Variables : e, produit (bool). #}
-{% if produit %}
-    {% if e.photo %}<img src="{{ asset('PhotoProduit/' ~ e.photo) }}" alt="">{% endif %}
-{% elseif e.pictoChemin is defined %}
+{# Picto d'un nécessaire ou d'une déclinaison, ou photo d'un produit. Variables : e, produit (bool). #}
+{% if e.pictoChemin is defined %}
     {% if e.pictoChemin %}<img src="{{ asset(e.pictoChemin) }}" alt="" onerror="this.remove()">{% endif %}
+{% elseif produit %}
+    {% if e.photo %}<img src="{{ asset('PhotoProduit/' ~ e.photo) }}" alt="">{% endif %}
 {% elseif e.pictoFichier %}
     <img src="{{ asset('PictoNecessairePNG/' ~ e.pictoFichier) }}" alt="" onerror="this.remove()">
 {% endif %}

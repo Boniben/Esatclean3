@@ -1,0 +1,102 @@
+{#
+  Sous-consommables d'un consommable ou sous-produits d'un produit, dans le formulaire de l'article.
+  Variables : lignes (collection du formulaire), code_id (id du champ code), dernier_numero, type, aide, aide_picto.
+  À placer après le <fieldset data-sc-direct> qui porte la référence, le fournisseur et le conditionnement
+  de l'article : il est masqué et non envoyé dès qu'une déclinaison est active.
+#}
+{% import '_macros/declinaisons.html.twig' as declinaisons %}
+<style>
+    .sc-ligne { border: 1.5px solid #d5dce6; border-radius: 10px; padding: 10px 14px 12px; margin-bottom: 10px; background: #fbfcfe; }
+    .sc-ligne.inactif { opacity: .65; background: #f3f4f6; }
+    .sc-tete, .sc-boutons, .sc-actif, .sc-picto { display: flex; align-items: center; gap: 10px; }
+    .sc-tete { justify-content: space-between; margin-bottom: 8px; }
+    .sc-actif[hidden] { display: none; }
+    .sc-code { font-family: monospace; font-weight: 700; font-size: 1.05rem; color: #3d5a80; }
+    .sc-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 8px; }
+    .sc-champs input, .sc-champs select { width: 100%; }
+    .sc-picto img { width: 56px; height: 56px; object-fit: contain; border: 1px solid #ddd; border-radius: 8px; background: #fff; }
+    .sc-picto img[hidden] { display: none; }
+</style>
+
+<datalist id="emballages">
+    {% for e in ['bidon', 'flacon', 'vapo', 'bouteille', 'dose', 'sac', 'boîte', 'rouleau', 'paquet', 'carton', 'seau', 'tube'] %}<option value="{{ e }}">{% endfor %}
+</datalist>
+
+<p class="text-muted text-sm" data-sc-note hidden>La référence, le fournisseur et le conditionnement se saisissent sur chaque {{ type }} ci-dessous.</p>
+
+<fieldset data-sc-liste data-suivant="{{ dernier_numero + 1 }}" data-index="{{ lignes|length ? max(lignes.children|keys) + 1 : 0 }}" style="border:0; padding:0; margin:14px 0 0; min-width:0;">
+    <p style="font-weight:700; margin:0 0 2px;">{{ type|capitalize }}s (facultatif)</p>
+    <p class="text-muted text-sm" style="margin:0 0 10px;">{{ aide }}</p>
+    <div data-sc-lignes>
+    {% for l in lignes %}{{ declinaisons.ligne(l, l.vars.data, aide_picto) }}{% endfor %}
+    </div>
+    {% do lignes.setRendered %}
+    <template data-sc-modele>{{ declinaisons.ligne(lignes.vars.prototype, null, aide_picto) }}</template>
+    <button type="button" class="btn btn-success btn-sm" data-sc-ajouter>+ Ajouter un {{ type }}</button>
+</fieldset>
+
+<script>
+// Ajout / retrait de lignes, code affiché (code de l'article + numéro), et saisie directe
+// de la référence, du fournisseur et du conditionnement seulement si aucune ligne n'est active.
+(function () {
+    const liste = document.querySelector('[data-sc-liste]');
+    const lignes = liste.querySelector('[data-sc-lignes]');
+    const direct = document.querySelector('[data-sc-direct]');
+    const note = document.querySelector('[data-sc-note]');
+    const code = document.getElementById({{ code_id|json_encode|raw }});
+    let index = parseInt(liste.dataset.index, 10);
+
+    const maj = () => {
+        let suivant = parseInt(liste.dataset.suivant, 10);
+        let actifs = 0;
+        lignes.querySelectorAll('[data-sc-ligne]').forEach((l) => {
+            l.querySelector('[data-sc-code]').textContent = code.value.trim() + '.' + (l.dataset.numero || suivant++);
+            const actif = l.querySelector('[data-sc-actif]').checked;
+            l.classList.toggle('inactif', !actif);
+            if (actif) { actifs++; }
+        });
+        direct.style.display = actifs ? 'none' : '';
+        direct.disabled = actifs > 0;
+        note.hidden = actifs === 0;
+    };
+
+    // Valeur déjà saisie sur l'article (pour les cases à cocher : la première cochée).
+    const saisie = (nom) => {
+        const champ = direct.querySelector('[data-sc-reprise="' + nom + '"]');
+        if (!champ) { return ''; }
+
+        return champ.matches('input, select') ? champ.value : (champ.querySelector('input:checked')?.value ?? '');
+    };
+
+    liste.querySelector('[data-sc-ajouter]').addEventListener('click', () => {
+        // Ce qui est déjà saisi sur l'article passe sur sa première déclinaison.
+        const reprise = !direct.disabled;
+        lignes.insertAdjacentHTML('beforeend', liste.querySelector('[data-sc-modele]').innerHTML.replace(/__name__/g, index++));
+        const l = lignes.lastElementChild;
+        if (reprise) {
+            l.querySelectorAll('[data-sc-reprise]').forEach((champ) => { champ.value = saisie(champ.dataset.scReprise); });
+        }
+        maj();
+        l.querySelector('[data-sc-nom]').focus();
+    });
+    lignes.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-sc-retirer]');
+        if (!b) { return; }
+        if (b.dataset.scRetirer && !confirm('Supprimer définitivement ' + b.dataset.scRetirer + ' ? La suppression sera faite quand vous enregistrerez.')) { return; }
+        b.closest('[data-sc-ligne]').remove();
+        maj();
+    });
+    lignes.addEventListener('change', (e) => {
+        if (e.target.matches('[data-sc-actif]')) { maj(); }
+        if (e.target.matches('[data-sc-fichier]') && e.target.files[0]) {
+            const img = e.target.closest('[data-sc-ligne]').querySelector('[data-sc-apercu]');
+            img.src = URL.createObjectURL(e.target.files[0]);
+            img.hidden = false;
+        }
+    });
+    code.addEventListener('input', maj);
+    // Le code change aussi tout seul quand on choisit le type d'un nécessaire.
+    document.querySelectorAll('.nf-type input').forEach((r) => r.addEventListener('change', () => setTimeout(maj)));
+    maj();
+})();
+</script>

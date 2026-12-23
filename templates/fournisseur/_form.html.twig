@@ -1,7 +1,29 @@
 {{ form_start(form) }}
-<div class="form-card" style="max-width:500px;">
+<div class="form-card" style="max-width:760px;">
     {{ form_errors(form) }}
-    <div class="form-group">{{ form_row(form.nom) }}</div>
+    <style>
+        .ff-ligne { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:0 14px; }
+        .ff-titre { font-weight:700; margin:6px 0 10px; }
+    </style>
+    <div class="ff-ligne">
+        <div class="form-group">{{ form_row(form.nom) }}</div>
+        <div class="form-group">{{ form_row(form.telephone) }}</div>
+    </div>
+    <div class="form-group">{{ form_row(form.adresse) }}</div>
+
+    <p class="ff-titre">👤 Personne à contacter</p>
+    <div class="ff-ligne">
+        <div class="form-group">{{ form_row(form.contactNom) }}</div>
+        <div class="form-group">{{ form_row(form.contactFonction) }}</div>
+        <div class="form-group">{{ form_row(form.contactTelephone) }}</div>
+    </div>
+
+    <p class="ff-titre">✉️ Emails à qui envoyer la demande de devis (3 maximum)</p>
+    <div class="ff-ligne">
+        <div class="form-group">{{ form_row(form.email1) }}</div>
+        <div class="form-group">{{ form_row(form.email2) }}</div>
+        <div class="form-group">{{ form_row(form.email3) }}</div>
+    </div>
     {{ form_rest(form) }}
     <div class="form-actions">
         <button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button>

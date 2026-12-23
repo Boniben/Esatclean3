@@ -1,0 +1,9 @@
+{#
+  Contenance, unité, emballage et quantité par colis (ConditionnementChampsTrait).
+  Variable : f, le formulaire qui porte les champs. La liste « emballages » est dans _partials/declinaisons.html.twig.
+#}
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:8px;">
+    {% for champ in [f.contenance, f.contenanceUnite, f.emballage, f.quantiteColis] %}
+        <div>{{ form_label(champ) }}{{ form_widget(champ, {'attr': {'style': 'width:100%;'}}) }}{{ form_errors(champ) }}</div>
+    {% endfor %}
+</div>

@@ -5,7 +5,7 @@ namespace App\EventListener;
 use App\Entity\LexiqueAImprimer as L;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
-use App\Entity\SousConsommable;
+use App\Entity\Declinaison;
 use App\Service\Lexique;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
@@ -23,8 +23,11 @@ use Doctrine\ORM\Events;
 #[AsDoctrineListener(event: Events::postFlush)]
 class LexiqueAImprimerListener
 {
-    /** Champs qui ne comptent pas comme une modification de la fiche (désactivation gérée à part). */
-    private const IGNORES = ['actif', 'dateDesactivation', 'remplacePar'];
+    /**
+     * Champs qui ne comptent pas comme une modification de la fiche : désactivation (gérée à part)
+     * et conditionnement, qui n'est imprimé que sur les demandes de devis.
+     */
+    private const IGNORES = ['actif', 'dateDesactivation', 'remplacePar', 'contenance', 'contenanceUnite', 'emballage', 'quantiteColis'];
 
     /**
      * Champs repris dans le sommaire (ou qui le découpent en parties) et l'historique des codes.
@@ -72,7 +75,7 @@ class LexiqueAImprimerListener
             if (isset($cs['actif'])) {
                 if ($cs['actif'][1] === false) {
                     $this->retirerFiche($f, $e);
-                    foreach ($e instanceof Necessaire ? $e->getSousConsommables() : [] as $sous) {
+                    foreach ($e instanceof Declinaison ? [] : $e->getDeclinaisons() as $sous) {
                         $this->retirerFiche($f, $sous);
                     }
                     $this->sommaires($f, L::DESACTIVATION);
@@ -80,7 +83,7 @@ class LexiqueAImprimerListener
                 }
                 if ($cs['actif'][1] === true) {
                     $this->fiche($f, $e, L::REACTIVATION);
-                    foreach ($e instanceof Necessaire ? $e->getSousConsommablesActifs() : [] as $sous) {
+                    foreach ($e instanceof Declinaison ? [] : $e->getDeclinaisonsActives() as $sous) {
                         $this->fiche($f, $sous, L::REACTIVATION);
                     }
                     $this->sommaires($f, L::REACTIVATION);
@@ -98,9 +101,9 @@ class LexiqueAImprimerListener
             }
             if ($changes && $e->isActif() !== false) {
                 $this->fiche($f, $e, isset($cs['type_necessaire']) ? L::AJOUT : L::MODIFICATION);
-                // Le nom, le code et le texte du consommable sont imprimés sur la fiche de ses sous-consommables.
-                if ($e instanceof Necessaire && array_intersect($changes, ['nom', 'code', 'precisions'])) {
-                    foreach ($e->getSousConsommablesActifs() as $sous) {
+                // Le nom, le code et le texte de l'article sont imprimés sur la fiche de ses déclinaisons.
+                if (!$e instanceof Declinaison && array_intersect($changes, ['nom', 'code', 'precisions', 'precisionsUtilisation'])) {
+                    foreach ($e->getDeclinaisonsActives() as $sous) {
                         $this->fiche($f, $sous, L::MODIFICATION);
                     }
                 }
@@ -165,7 +168,7 @@ class LexiqueAImprimerListener
 
     private static function documentFiche(object $objet): string
     {
-        return $objet instanceof SousConsommable ? L::FICHE_SOUS : L::FICHE;
+        return $objet instanceof Declinaison ? L::FICHE_SOUS : L::FICHE;
     }
 
     private function retirerFiche(string $famille, object $objet): void

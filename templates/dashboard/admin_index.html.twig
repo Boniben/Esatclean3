@@ -174,7 +174,7 @@
 {# ── 1 - Données ── #}
 <section class="admin-section">
     <h2 class="admin-section-title"><span class="admin-section-num">1</span> 🗂️ Données</h2>
-    <p class="admin-section-desc">Clients, interventions, nécessaires, actions, produits et référentiels</p>
+    <p class="admin-section-desc">Clients, interventions, nécessaires, actions, produits, fournisseurs et référentiels</p>
     <div class="admin-grid">
 
     {# Clients & Contrats #}
@@ -256,7 +256,7 @@
             <div class="admin-cat-icon">🧪</div>
             <div>
                 <div class="admin-cat-title">Produits & Dosage</div>
-                <div class="admin-cat-desc">Produits, MEO produit, dosages, contenants, temps de contact, températures, surfaces et fournisseurs</div>
+                <div class="admin-cat-desc">Produits, MEO produit, dosages, contenants, temps de contact, températures et surfaces</div>
             </div>
         </div>
         <div class="admin-cat-links">
@@ -268,7 +268,21 @@
             <a href="{{ path('app_temps_contact_index') }}" class="admin-link">⏱️ Temps contact</a>
             <a href="{{ path('app_temperature_index') }}" class="admin-link">🌡️ Températures</a>
             <a href="{{ path('app_surface_application_index') }}" class="admin-link">🎨 Surfaces d'application</a>
+        </div>
+    </div>
+
+    {# Fournisseurs #}
+    <div class="admin-cat cat-green">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">🚚</div>
+            <div>
+                <div class="admin-cat-title">Fournisseurs</div>
+                <div class="admin-cat-desc">Coordonnées et personne à contacter, pour les produits et les consommables</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
             <a href="{{ path('app_fournisseur_index') }}" class="admin-link">🚚 Fournisseurs</a>
+            <a href="{{ path('app_fournisseur_new') }}" class="admin-link">➕ Ajouter un fournisseur</a>
         </div>
     </div>
 
@@ -294,7 +308,7 @@
 {# ── 2 - Impression document ── #}
 <section class="admin-section">
     <h2 class="admin-section-title"><span class="admin-section-num">2</span> 🖨️ Impression document</h2>
-    <p class="admin-section-desc">Sommaires des classeurs clients, fiches des besoins au chargement, lexique, procédures et magnets à imprimer</p>
+    <p class="admin-section-desc">Sommaires des classeurs clients, fiches des besoins au chargement, demandes de devis, lexique, procédures et magnets à imprimer</p>
     <div class="admin-grid">
 
     {# Sommaires #}
@@ -327,6 +341,21 @@
         </div>
         <div class="admin-cat-links">
             <a href="{{ path('app_fiche_besoin') }}" class="admin-link">🧺 Préparer une fiche{% if nb_chargements_a_revoir() %} · 🟠 {{ nb_chargements_a_revoir() }} à revoir{% endif %}</a>
+        </div>
+    </div>
+
+    {# Demandes de devis #}
+    <div class="admin-cat cat-green">
+        <div class="admin-cat-header">
+            <div class="admin-cat-icon">📝</div>
+            <div>
+                <div class="admin-cat-title">Demandes de devis</div>
+                <div class="admin-cat-desc">Produits ou consommables d'un fournisseur, à télécharger en PDF ou à imprimer</div>
+            </div>
+        </div>
+        <div class="admin-cat-links">
+            <a href="{{ path('app_demande_devis') }}" class="admin-link">📝 Préparer une demande</a>
+            <a href="{{ path('app_demande_devis_modele') }}" class="admin-link">✏️ Modifier le modèle</a>
         </div>
     </div>
 

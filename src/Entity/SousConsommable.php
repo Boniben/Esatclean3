@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Entity\Traits\ConditionnementTrait;
 use App\Repository\SousConsommableRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -11,12 +12,14 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Déclinaison d'un consommable telle que le fournisseur la vend (gant taille S, taille M…) :
  * sa référence, son fournisseur et, s'il est différent, son picto.
  * Les actions et les fiches d'intervention ne connaissent que le consommable ; les
- * sous-consommables ne servent qu'au lexique et aux magnets (puis aux commandes et inventaires).
+ * sous-consommables servent au lexique, aux magnets et aux demandes de devis.
  */
 #[ORM\Entity(repositoryClass: SousConsommableRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_sous_consommable_numero', columns: ['necessaire_id', 'numero'])]
-class SousConsommable
+class SousConsommable implements Declinaison
 {
+    use ConditionnementTrait;
+
     public const DOSSIER_PICTO = 'PictoSousConsommablePNG';
 
     #[ORM\Id]
@@ -65,6 +68,21 @@ class SousConsommable
     public function getCleFiche(): string
     {
         return 's'.$this->id;
+    }
+
+    public function getParent(): ?Necessaire
+    {
+        return $this->necessaire;
+    }
+
+    public static function dossierPicto(): string
+    {
+        return self::DOSSIER_PICTO;
+    }
+
+    public static function libelleType(): string
+    {
+        return 'Sous-consommable';
     }
 
     public function getNecessaire(): ?Necessaire

@@ -17,12 +17,38 @@
                         <td>{{ element.nom }}</td>
                     </tr>
                     <tr>
+                        <th>Personne à contacter</th>
+                        <td>{{ [element.contactNom, element.contactFonction, element.contactTelephone]|filter(v => v)|join(' · ') ?: '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Adresse</th>
+                        <td>{{ element.adresse ? element.adresse|nl2br : '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Téléphone d'accueil</th>
+                        <td>{{ element.telephone ?: '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Emails</th>
+                        <td>{{ element.emails|join(', ') ?: '—' }}</td>
+                    </tr>
+                    <tr>
                         <th>Produits</th>
                         <td>
                             {% for p in element.produits.toArray|filter(p => p.actif) %}
                                 {{ not loop.first ? ", " }}<a href="{{ path('app_produit_show', {id: p.id}) }}">{{ p.libelle }}</a>
                             {% else %}
                                 <span class="text-muted">Aucun produit</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Sous-produits</th>
+                        <td>
+                            {% for s in element.sousProduits.toArray|filter(s => s.actif and s.produit.actif) %}
+                                {{ not loop.first ? ", " }}<a href="{{ path('app_produit_show', {id: s.produit.id}) }}">{{ s.nomComplet }}</a>
+                            {% else %}
+                                <span class="text-muted">Aucun sous-produit</span>
                             {% endfor %}
                         </td>
                     </tr>
@@ -52,6 +78,10 @@
     </div>
 
     <div class="btn-group mt-3">
+        {% if element.actif %}
+        <a href="{{ path('app_demande_devis_saisie', {id: element.id, type: 'produits'}) }}" class="btn btn-primary">📝 Demande de devis produits</a>
+        <a href="{{ path('app_demande_devis_saisie', {id: element.id, type: 'consommables'}) }}" class="btn btn-primary">📝 Demande de devis consommables</a>
+        {% endif %}
         <a href="{{ path('app_fournisseur_index') }}" class="btn btn-secondary">← Retour à la liste</a>
     </div>
 {% endblock %}

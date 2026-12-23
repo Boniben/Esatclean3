@@ -3,11 +3,13 @@
 namespace App\Controller;
 
 use App\Entity\Client;
+use App\Entity\Declinaison;
 use App\Entity\Magnet;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
 use App\Entity\SousConsommable;
+use App\Entity\SousProduit;
 use App\Entity\Temperature;
 use App\Form\MagnetType;
 use App\Repository\MagnetRepository;
@@ -74,11 +76,18 @@ final class MagnetController extends AbstractController
     #[Route('/magnet/produit/{id}', name: 'app_magnet_produit', methods: ['GET'])]
     public function produit(Produit $produit, MagnetRepository $repository, MagnetDonnees $donnees): Response
     {
-        // Les magnets « MEO produit » de chacune de ses MEO actives s'affichent en dessous.
+        // Les magnets de ses sous-produits puis « MEO produit » de chacune de ses MEO actives s'affichent en dessous.
         $meos = array_filter($produit->getMeoProduits()->toArray(), fn (MeoProduit $m) => $m->isActif() !== false);
 
         return $this->imprimer($produit, $repository, $donnees, 'Produit « '.$produit->getNom().' »',
-            $this->generateUrl('app_produit_show', ['id' => $produit->getId()]), $meos);
+            $this->generateUrl('app_produit_show', ['id' => $produit->getId()]), [...$produit->getSousProduitsActifs(), ...$meos]);
+    }
+
+    #[Route('/magnet/sous-produit/{id}', name: 'app_magnet_sous_produit', methods: ['GET'])]
+    public function sousProduit(SousProduit $sous, MagnetRepository $repository, MagnetDonnees $donnees): Response
+    {
+        return $this->imprimer($sous, $repository, $donnees, 'Sous-produit « '.$sous->getNomComplet().' »',
+            $this->generateUrl('app_produit_show', ['id' => $sous->getProduit()->getId()]));
     }
 
     #[Route('/magnet/necessaire/{id}', name: 'app_magnet_necessaire', methods: ['GET'])]
@@ -118,18 +127,18 @@ final class MagnetController extends AbstractController
 
     /**
      * Page de choix et d'impression. Les magnets sont rangés par groupe :
-     * l'élément lui-même, puis chacune des MEO d'un produit ou
+     * l'élément lui-même, puis chacun des sous-produits et des MEO d'un produit ou
      * chacun des sous-consommables d'un consommable.
      *
-     * @param array<MeoProduit|SousConsommable> $dependants
+     * @param array<MeoProduit|Declinaison> $dependants
      */
-    private function imprimer(Produit|Necessaire|SousConsommable|Client|MeoProduit|Temperature $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour, array $dependants = []): Response
+    private function imprimer(Produit|Necessaire|Declinaison|Client|MeoProduit|Temperature $element, MagnetRepository $repository, MagnetDonnees $donnees, string $titre, string $retour, array $dependants = []): Response
     {
         $groupes = [['titre' => null, 'rendus' => array_map(fn (Magnet $m) => $donnees->rendu($m, $element), $repository->findPour($element))]];
         foreach ($dependants as $d) {
             $rendus = array_map(fn (Magnet $m) => $donnees->rendu($m, $d), $repository->findPour($d));
             if ($rendus) {
-                $groupes[] = ['titre' => $d instanceof SousConsommable ? $d->getCode().' – '.$d->getNomComplet() : 'MEO '.MagnetLot::libelleMeo($d), 'rendus' => $rendus];
+                $groupes[] = ['titre' => $d instanceof Declinaison ? $d->getCode().' – '.$d->getNomComplet() : 'MEO '.MagnetLot::libelleMeo($d), 'rendus' => $rendus];
             }
         }
 

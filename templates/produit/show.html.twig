@@ -42,10 +42,22 @@
                 <th>Couleur</th>
                 <td>{{ produit.couleur }}</td>
             </tr>
+            {% if produit.sousProduitsActifs is empty %}
             <tr>
                 <th>Référence client</th>
                 <td>{{ produit.referenceClient ?: '—' }}</td>
             </tr>
+            <tr>
+                <th>Conditionnement</th>
+                <td>{{ produit.conditionnementAffiche ?: '—' }}</td>
+            </tr>
+            {% endif %}
+            {% if produit.sousProduits is not empty %}
+            <tr>
+                <th>Sous-produits</th>
+                <td style="padding:6px;">{{ include('_partials/declinaisons_tableau.html.twig', {sous: produit.sousProduits}) }}</td>
+            </tr>
+            {% endif %}
             <tr>
                 <th>pH</th>
                 <td>{{ produit.phAffiche ?? '—' }}</td>
@@ -70,10 +82,12 @@
                     {% else %}—{% endif %}
                 </td>
             </tr>
+            {% if produit.sousProduitsActifs is empty %}
             <tr>
                 <th>Fournisseurs</th>
                 <td>{{ produit.fournisseurs.toArray|filter(f => f.actif)|map(f => f.nom)|join(', ') ?: '—' }}</td>
             </tr>
+            {% endif %}
             <tr>
                 <th>Précisions d'utilisation</th>
                 <td>{{ produit.precisionsUtilisation ? produit.precisionsUtilisation|nl2br : '—' }}</td>
