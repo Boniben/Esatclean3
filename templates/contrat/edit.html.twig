@@ -8,7 +8,7 @@
 
 	{{ include('contrat/_form.html.twig', {'button_label': 'Mettre à jour'}) }}
 
-	{{ include('contrat/_documents.html.twig') }}
+	<div style="margin-top:1rem;">{{ include('contrat/_documents.html.twig') }}</div>
 
 	<a href="{{ path('app_contrat_index', {'client': contrat.sitesClient.client.id}) }}" class="btn btn-secondary">← Retour aux contrats du client</a>
 {% endblock %}
