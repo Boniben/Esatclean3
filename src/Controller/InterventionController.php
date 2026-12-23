@@ -14,12 +14,12 @@ use App\Entity\SuppInter;
 use App\Entity\Vigilance;
 use App\Entity\VigilanceIntervention;
 use App\Form\InterventionType;
-use App\Repository\ActionsRepository;
 use App\Repository\ElementSecuriteRepository;
 use App\Repository\InterventionRepository;
 use App\Repository\RemplacementProduitRepository;
 use App\Repository\JourDeLaSemaineRepository;
 use App\Repository\VigilanceRepository;
+use App\Service\ActionsRecherche;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -99,7 +99,7 @@ final class InterventionController extends AbstractController
      */
     #[IsGranted('ROLE_MONITEUR')]
     #[Route('/new', name: 'app_intervention_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, EntityManagerInterface $entityManager, JourDeLaSemaineRepository $jourRepository, ActionsRepository $actionsRepository, VigilanceRepository $vigilanceRepository, ElementSecuriteRepository $elementSecuriteRepository): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, JourDeLaSemaineRepository $jourRepository, ActionsRecherche $actionsRecherche, VigilanceRepository $vigilanceRepository, ElementSecuriteRepository $elementSecuriteRepository): Response
     {
         $intervention = new Intervention();
 
@@ -183,7 +183,7 @@ final class InterventionController extends AbstractController
             'form'             => $form,
             'jours'            => $jours,
             'plagesMap'        => [],
-            'actionsJson'      => $this->buildActionsJson($actionsRepository),
+            'actionsJson'      => $actionsRecherche->json(),
             'suppInterJson'    => 'null',
             'initialZoneId'    => $zonesClientId,
             'zone'             => $zone,
@@ -287,7 +287,7 @@ final class InterventionController extends AbstractController
 
     #[IsGranted('ROLE_MONITEUR')]
     #[Route('/{id}/edit', name: 'app_intervention_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Intervention $intervention, EntityManagerInterface $entityManager, JourDeLaSemaineRepository $jourRepository, ActionsRepository $actionsRepository, VigilanceRepository $vigilanceRepository, ElementSecuriteRepository $elementSecuriteRepository): Response
+    public function edit(Request $request, Intervention $intervention, EntityManagerInterface $entityManager, JourDeLaSemaineRepository $jourRepository, ActionsRecherche $actionsRecherche, VigilanceRepository $vigilanceRepository, ElementSecuriteRepository $elementSecuriteRepository): Response
     {
         $zonesClient = $intervention->getZonesClient();
         $contrat     = $intervention->getContrat();
@@ -404,7 +404,7 @@ final class InterventionController extends AbstractController
             'form'                 => $form,
             'jours'                => $jours,
             'plagesMap'            => $plagesMap,
-            'actionsJson'          => $this->buildActionsJson($actionsRepository),
+            'actionsJson'          => $actionsRecherche->json(),
             'suppInterJson'        => $this->buildSuppInterJson($intervention),
             'initialZoneId'        => $zonesClient ? $zonesClient->getId() : null,
             'vigilances'           => $vigilanceRepository->findAllActif(),
@@ -428,64 +428,6 @@ final class InterventionController extends AbstractController
         }
 
         return $this->redirectToRoute('app_dashboard', [], Response::HTTP_SEE_OTHER);
-    }
-
-    private function buildActionsJson(ActionsRepository $actionsRepository): string
-    {
-        $actions = $actionsRepository->findAllActif();
-        $data = array_map(fn(Actions $action) => $this->serializeAction($action), $actions);
-
-        return json_encode($data, JSON_UNESCAPED_UNICODE);
-    }
-
-    private function serializeAction(Actions $action): array
-    {
-        $tache = null;
-        $necessaires = [];
-
-        foreach ($action->getNecessaire() as $nec) {
-            $typeId  = $nec->getTypeNecessaire()?->getId();
-            $typeNom = strtolower((string) $nec->getTypeNecessaire()?->getNom());
-            if ($typeId === 4) {
-                $tache = ['nom' => $nec->getNom(), 'code' => $nec->getCode()];
-            } else {
-                $necessaires[] = ['code' => $nec->getCode(), 'nom' => $nec->getNom(), 'type_nom' => $typeNom, 'type_id' => $typeId];
-            }
-        }
-
-        $meo = null;
-        if ($mp = $action->getMeoProduit()) {
-            // Libellé du contenant de mise en œuvre, ex. « sceau 8 L »
-            $contenant = $mp->getContenant();
-            $contenantNom = null;
-            if ($contenant) {
-                $contenantNom = trim((string) $contenant->getNom());
-                if ($contenant->getVolumeEau() !== null) {
-                    $contenantNom .= ' ' . $contenant->getVolumeEau() . ' ' . $contenant->getUniteVolume()?->getNom();
-                }
-                $contenantNom = trim($contenantNom);
-            }
-            $meo = [
-                'produit_code'      => $mp->getProduit()?->getCode(),
-                'produit_nom'       => $mp->getProduit()?->getNom(),
-                'produit_couleur'   => $mp->getProduit()?->getCouleur(),
-                'contenant_id'      => $mp->getContenant()?->getId(),
-                'contenant_nom'     => $contenantNom,
-                'volume_eau'        => $mp->getContenant()?->getVolumeEau(),
-                'moyen_dosage_id'   => $mp->getMoyenDosage()?->getId(),
-                'moyen_dosage_code' => $mp->getMoyenDosage()?->getCode(),
-                'volume_produit'    => $mp->getVolumeProduit(),
-                'temps_contact_id'  => $mp->getTempsContact()?->getId(),
-            ];
-        }
-
-        return [
-            'id'          => $action->getId(),
-            'label'       => $tache ? $tache['nom'] : ('Action #' . $action->getId()),
-            'tache'       => $tache,
-            'necessaires' => $necessaires,
-            'meo'         => $meo,
-        ];
     }
 
     private function buildSuppInterJson(Intervention $intervention): string
