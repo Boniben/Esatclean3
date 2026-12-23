@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\LexiqueAImprimer;
-use App\Entity\SousConsommable;
+use App\Entity\Declinaison;
 use App\Repository\LexiqueAImprimerRepository;
 use App\Service\Lexique;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -79,7 +79,7 @@ final class LexiqueController extends AbstractController
     {
         $f = $this->familleOu404($famille);
         $ids = array_map('strval', $request->query->all('ids'));
-        $elements = array_values(array_filter($this->lexique->elements($famille), fn ($e) => \in_array($e instanceof SousConsommable ? $e->getCleFiche() : (string) $e->getId(), $ids, true)));
+        $elements = array_values(array_filter($this->lexique->elements($famille), fn ($e) => \in_array($e instanceof Declinaison ? $e->getCleFiche() : (string) $e->getId(), $ids, true)));
 
         return $this->render('lexique/fiches_imprimer.html.twig', [
             'f' => $f,

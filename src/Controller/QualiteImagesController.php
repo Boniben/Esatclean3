@@ -3,12 +3,14 @@
 namespace App\Controller;
 
 use App\Entity\Client;
+use App\Entity\Declinaison;
 use App\Entity\Contenant;
 use App\Entity\ElementSecurite;
 use App\Entity\MoyenDosage;
 use App\Entity\Necessaire;
 use App\Entity\Produit;
 use App\Entity\SousConsommable;
+use App\Entity\SousProduit;
 use App\Entity\Temperature;
 use App\Entity\TempsContact;
 use App\Entity\TypeSupport;
@@ -34,6 +36,7 @@ final class QualiteImagesController extends AbstractController
     private const DOSSIERS = [
         'PictoNecessairePNG' => ['Nécessaires', Necessaire::class, null, 'app_necessaire_edit'],
         SousConsommable::DOSSIER_PICTO => ['Sous-consommables', SousConsommable::class, 'picto', 'app_necessaire_edit'],
+        SousProduit::DOSSIER_PICTO => ['Sous-produits', SousProduit::class, 'picto', 'app_produit_edit'],
         'PictoVigilancePNG' => ['Vigilances', Vigilance::class, 'picto', 'app_vigilance_edit'],
         'PictoElementSecuritePNG' => ['Éléments de sécurité', ElementSecurite::class, 'picto', 'app_element_securite_edit'],
         'PictoTypeSupportPNG' => ['Types de support', TypeSupport::class, 'picto', 'app_type_support_edit'],
@@ -83,7 +86,7 @@ final class QualiteImagesController extends AbstractController
                     'fauxFormat' => $fauxFormat,
                     'voyant' => $voyant,
                     'nom' => $element ? $this->libelle($element) : null,
-                    'lien' => $element && $route ? $this->generateUrl($route, ['id' => $element instanceof SousConsommable ? $element->getNecessaire()->getId() : $element->getId()]) : null,
+                    'lien' => $element && $route ? $this->generateUrl($route, ['id' => $element instanceof Declinaison ? $element->getParent()->getId() : $element->getId()]) : null,
                 ];
             }
             usort($lignes, fn ($a, $b) => max($a['largeur'], $a['hauteur']) <=> max($b['largeur'], $b['hauteur']));

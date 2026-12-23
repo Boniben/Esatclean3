@@ -14,6 +14,10 @@
         <p class="alert alert-flash alert-flash--warning">Ce produit a été remplacé par <a href="{{ path('app_produit_show', {id: produit.remplacePar.id}) }}">{{ produit.remplacePar.libelle }}</a>.</p>
     {% endif %}
 
+    {% if produit.actif and produit.sansMeo %}
+        <p class="alert alert-flash alert-flash--warning">⚠️ Attention pas de MEO : ce produit ne peut pas être utilisé dans les fiches d'intervention.{% if is_granted('ROLE_ADMIN') %} <a href="{{ path('app_meo_produit_new', {produit: produit.id}) }}">Ajouter la MEO</a>{% endif %}</p>
+    {% endif %}
+
     <style>
         .ps-pictos { display: flex; flex-wrap: wrap; gap: 10px; }
         .ps-picto { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; text-align: center; font-size: .85rem; }
@@ -42,10 +46,22 @@
                 <th>Couleur</th>
                 <td>{{ produit.couleur }}</td>
             </tr>
+            {% if produit.sousProduitsActifs is empty %}
             <tr>
                 <th>Référence client</th>
                 <td>{{ produit.referenceClient ?: '—' }}</td>
             </tr>
+            <tr>
+                <th>Conditionnement</th>
+                <td>{{ produit.conditionnementAffiche ?: '—' }}</td>
+            </tr>
+            {% endif %}
+            {% if produit.sousProduits is not empty %}
+            <tr>
+                <th>Sous-produits</th>
+                <td style="padding:6px;">{{ include('_partials/declinaisons_tableau.html.twig', {sous: produit.sousProduits}) }}</td>
+            </tr>
+            {% endif %}
             <tr>
                 <th>pH</th>
                 <td>{{ produit.phAffiche ?? '—' }}</td>
@@ -70,10 +86,12 @@
                     {% else %}—{% endif %}
                 </td>
             </tr>
+            {% if produit.sousProduitsActifs is empty %}
             <tr>
                 <th>Fournisseurs</th>
                 <td>{{ produit.fournisseurs.toArray|filter(f => f.actif)|map(f => f.nom)|join(', ') ?: '—' }}</td>
             </tr>
+            {% endif %}
             <tr>
                 <th>Précisions d'utilisation</th>
                 <td>{{ produit.precisionsUtilisation ? produit.precisionsUtilisation|nl2br : '—' }}</td>

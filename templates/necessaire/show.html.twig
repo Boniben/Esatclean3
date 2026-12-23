@@ -39,25 +39,16 @@
                 <th>Fournisseur</th>
                 <td>{% if necessaire.fournisseur %}<a href="{{ path('app_fournisseur_show', {id: necessaire.fournisseur.id}) }}">{{ necessaire.fournisseur.nom }}</a>{% if not necessaire.fournisseur.actif %} <span class="text-muted text-sm">(désactivé)</span>{% endif %}{% else %}—{% endif %}</td>
             </tr>
+            <tr>
+                <th>Conditionnement</th>
+                <td>{{ necessaire.conditionnementAffiche ?: '—' }}</td>
+            </tr>
             {% endif %}
             {% if necessaire.sousConsommables is not empty %}
             <tr>
                 <th>Sous-consommables</th>
                 <td style="padding:6px;">
-                    <table class="table" style="margin:0;">
-                        <thead><tr><th>Picto</th><th>Code</th><th>Nom</th><th>Réf. client</th><th>Fournisseur</th></tr></thead>
-                        <tbody>
-                        {% for s in necessaire.sousConsommables %}
-                            <tr {% if not s.actif %}style="opacity:.55;"{% endif %}>
-                                <td style="width:56px;">{% if s.pictoChemin %}<img src="{{ asset(s.pictoChemin) }}" alt="" style="width:44px;height:44px;object-fit:contain;" onerror="this.style.display='none'">{% endif %}</td>
-                                <td><strong>{{ s.code }}</strong></td>
-                                <td>{{ s.nom }}{% if not s.actif %} <span class="text-muted text-sm">(désactivé)</span>{% endif %}</td>
-                                <td>{{ s.referenceClient ?: '—' }}</td>
-                                <td>{% if s.fournisseur %}<a href="{{ path('app_fournisseur_show', {id: s.fournisseur.id}) }}">{{ s.fournisseur.nom }}</a>{% else %}—{% endif %}</td>
-                            </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
+                    {{ include('_partials/declinaisons_tableau.html.twig', {sous: necessaire.sousConsommables}) }}
                 </td>
             </tr>
             {% endif %}

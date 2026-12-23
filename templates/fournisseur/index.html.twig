@@ -8,6 +8,7 @@
         <h1 style="text-align:center; margin:0 0 12px 0;">Fournisseurs</h1>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
             {{ include('_partials/bouton_liste_desactives.html.twig', {route: 'app_fournisseur_inactif', libelle: 'Liste des fournisseurs désactivés'}) }}
+            <a href="{{ path('app_demande_devis') }}" class="btn btn-secondary">📝 Demandes de devis</a>
             {% if is_granted('ROLE_ADMIN') %}
             <a href="{{ path('app_fournisseur_new') }}" class="btn btn-success">+ Ajouter un fournisseur</a>
             {% endif %}
@@ -18,6 +19,9 @@
         <thead>
             <tr>
                 <th>Nom</th>
+                <th>Personne à contacter</th>
+                <th>Téléphone d'accueil</th>
+                <th>Emails</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -25,11 +29,14 @@
         {% for element in elements %}
             <tr>
                 <td>{{ element.nom }}</td>
+                <td>{{ [element.contactNom, element.contactTelephone]|filter(v => v)|join(' · ') ?: '—' }}</td>
+                <td>{{ element.telephone ?: '—' }}</td>
+                <td>{{ element.emails|join(', ') ?: '—' }}</td>
                 <td>{{ boutons_ligne(element, 'app_fournisseur', 'fournisseur') }}</td>
             </tr>
         {% else %}
             <tr>
-                <td colspan="2">Aucun fournisseur pour l'instant.</td>
+                <td colspan="5">Aucun fournisseur pour l'instant.</td>
             </tr>
         {% endfor %}
         </tbody>

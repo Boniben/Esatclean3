@@ -2,8 +2,11 @@
 
 namespace App\Controller;
 
+use App\Controller\Traits\DeclinaisonsTrait;
 use App\Controller\Traits\ImageImportTrait;
+use App\Controller\Traits\ReactivationArticlesTrait;
 use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\ReactivationArticles;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Produit;
 use App\Form\ProduitType;
@@ -22,7 +25,11 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_MONITEUR')]
 final class ProduitController extends AbstractController
 {
+    use DeclinaisonsTrait;
+
     use ImageImportTrait;
+
+    use ReactivationArticlesTrait;
 
     use RetourListeTrait;
 
@@ -44,6 +51,14 @@ final class ProduitController extends AbstractController
         ]);
     }
 
+    /** Choix des sous-produits, MEO et actions à réactiver avec leurs produits. */
+    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/reactiver', name: 'app_produit_reactiver', methods: ['GET', 'POST'])]
+    public function reactiver(Request $request, ProduitRepository $produitRepository, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
+    {
+        return $this->choisirReactivation($request, $produitRepository, $entityManager, $reactivation, 'app_produit', 'sous-produits');
+    }
+
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/new', name: 'app_produit_new', methods: ['GET', 'POST'])]
     public function new(Request $request, EntityManagerInterface $entityManager, ProduitRepository $produitRepository): Response
@@ -55,6 +70,7 @@ final class ProduitController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->gererPhoto($form, $produit, null);
+            $this->enregistrerDeclinaisons($form->get('sousProduits'), $produit, $produitRepository);
             $entityManager->persist($produit);
             $entityManager->flush();
 
@@ -80,14 +96,16 @@ final class ProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/edit', name: 'app_produit_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Produit $produit, EntityManagerInterface $entityManager, LexiqueAImprimerRepository $lexique): Response
+    public function edit(Request $request, Produit $produit, EntityManagerInterface $entityManager, LexiqueAImprimerRepository $lexique, ProduitRepository $produitRepository): Response
     {
         $ancienCode = $produit->getCode();
+        $dernierNumero = $this->dernierNumero($produit);
         $form = $this->createForm(ProduitType::class, $produit);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->gererPhoto($form, $produit, $ancienCode);
+            $this->enregistrerDeclinaisons($form->get('sousProduits'), $produit, $produitRepository, $dernierNumero);
             $entityManager->flush();
             if ($form->get('photoFile')->getData()) {
                 $lexique->signalerNouvelleImage($produit);
@@ -98,6 +116,7 @@ final class ProduitController extends AbstractController
 
         return $this->render('produit/edit.html.twig', [
             'produit' => $produit,
+            'dernier_numero' => $dernierNumero,
             'form' => $form,
         ]);
     }
@@ -114,16 +133,20 @@ final class ProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/{id}/toggle-actif', name: 'app_produit_toggle_actif', methods: ['POST'])]
-    public function toggleActif(Request $request, Produit $produit, EntityManagerInterface $entityManager): Response
+    public function toggleActif(Request $request, Produit $produit, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
     {
         if ($this->isCsrfTokenValid('toggle_actif'.$produit->getId(), $this->jetonBascule($request))) {
             $shouldDeactivate = $produit->isActif();
+            if (!$shouldDeactivate && $reactivation->aChoisir($produit)) {
+                return $this->versChoixReactivation($request, [$produit], 'app_produit');
+            }
 
             $produit->setActif(!$shouldDeactivate);
             $now = new \DateTime();
 
             if ($shouldDeactivate) {
                 $produit->setDateDesactivation($now);
+                $this->annoncerDeclinaisonsDesactivees($produit->desactiverDeclinaisons($now), 'sous-produit(s)');
                 $nbMeoDesactives    = 0;
                 $nbActionsDesactivees = 0;
 
@@ -161,13 +184,7 @@ final class ProduitController extends AbstractController
             } else {
                 $produit->setDateDesactivation(null);
                 $this->addFlash('success', 'Le produit a été réactivé.');
-                if ($produit->getRemplacePar()) {
-                    $this->addFlash('warning', sprintf(
-                        'Attention : ce produit avait été remplacé par %s. Ses MEO produit et ses actions restent désactivées, et les fiches utilisent toujours %s.',
-                        $produit->getRemplacePar()->getLibelle(),
-                        $produit->getRemplacePar()->getCode()
-                    ));
-                }
+                $this->rappelerRemplacement($produit);
             }
 
             $entityManager->flush();
@@ -178,7 +195,7 @@ final class ProduitController extends AbstractController
 
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/bulk/reactivate', name: 'app_produit_bulk_reactivate', methods: ['POST'])]
-    public function bulkReactivate(Request $request, ProduitRepository $produitRepository, EntityManagerInterface $entityManager): Response
+    public function bulkReactivate(Request $request, ProduitRepository $produitRepository, EntityManagerInterface $entityManager, ReactivationArticles $reactivation): Response
     {
         if (!$this->isCsrfTokenValid('bulk_reactivate_produit', $request->getPayload()->getString('_token'))) {
             $this->addFlash('danger', 'Jeton CSRF invalide.');
@@ -193,8 +210,13 @@ final class ProduitController extends AbstractController
             return $this->redirectToRoute('app_produit_inactif');
         }
 
+        $produits = $produitRepository->findBy(['id' => $ids, 'actif' => false]);
+        if (array_filter($produits, fn (Produit $p) => $reactivation->aChoisir($p))) {
+            return $this->versChoixReactivation($request, $produits, 'app_produit');
+        }
+
         $count = 0;
-        foreach ($produitRepository->findBy(['id' => $ids]) as $produit) {
+        foreach ($produits as $produit) {
             if (!$produit->isActif()) {
                 $produit->setActif(true);
                 $produit->setDateDesactivation(null);

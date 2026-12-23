@@ -73,8 +73,9 @@
 <div class="lx-wrap">
 {% for e in elements %}
     <div class="lx-page">
-        <div class="lx-fiche {{ f.cle == 'produit' ? 'produit' }}">
-        {% if f.cle == 'produit' %}
+        {% set fiche_produit = f.cle == 'produit' and e.nomComplet is not defined %}
+        <div class="lx-fiche {{ fiche_produit ? 'produit' }}">
+        {% if fiche_produit %}
             {{ include('lexique/_fiche_produit.html.twig', {e: e}) }}
         {% else %}
             {% set libelle = {
@@ -83,7 +84,7 @@
                 'Support': 'Support de réalisation :',
                 'Consommable': 'Consommable ESAT :',
             }[genre] ?? (genre ~ ' :') %}
-            {% if e.nomComplet is defined %}{% set libelle = 'Sous-consommable ESAT :' %}{% endif %}
+            {% if e.nomComplet is defined %}{% set libelle = e.libelleType ~ ' ESAT :' %}{% endif %}
             <div class="lx-fiche-tete"><span>{{ libelle }}</span><u>{{ e.code }}</u></div>
             <div class="lx-fiche-nom">« {{ e.nomComplet ?? e.nom }} »</div>
             <div class="lx-fiche-image">{{ include('lexique/_image.html.twig', {e: e, produit: false}) }}</div>

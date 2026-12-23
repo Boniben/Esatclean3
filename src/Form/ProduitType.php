@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Necessaire;
 use App\Entity\Fournisseur;
+use App\Entity\SousProduit;
 use App\Entity\SurfaceApplication;
 use App\Entity\TempsContact;
 use App\Entity\Produit;
@@ -14,6 +15,7 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use App\Service\ImageImport;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -27,6 +29,8 @@ use Symfony\Component\Validator\Constraints\File;
 
 class ProduitType extends AbstractType
 {
+    use ConditionnementChampsTrait;
+
     public function __construct(private NecessaireRepository $necessaires)
     {
     }
@@ -127,6 +131,30 @@ class ProduitType extends AbstractType
                     ->andWhere('t.actif = true')->orderBy('t.id', 'ASC'),
             ])
         ;
+
+        $this->ajouterConditionnement($builder);
+        // Déclinaisons vendues par les fournisseurs (contenances…).
+        $builder->add('sousProduits', CollectionType::class, [
+            'entry_type' => SousProduitType::class,
+            'entry_options' => ['label' => false],
+            'allow_add' => true,
+            'allow_delete' => true,
+            'by_reference' => false,
+            'label' => false,
+            'prototype_data' => new SousProduit(),
+        ]);
+
+        // Avec des sous-produits, la référence, le fournisseur et le conditionnement se saisissent sur chacun d'eux.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event) {
+            $produit = $event->getData();
+            if ($produit instanceof Produit && $produit->getSousProduitsActifs()) {
+                $produit->setReferenceClient(null);
+                $produit->viderConditionnement();
+                foreach ($produit->getFournisseurs()->toArray() as $fournisseur) {
+                    $produit->removeFournisseur($fournisseur);
+                }
+            }
+        });
 
         // pH affiché à la française (9,5) ; « 9,5 » ou « 9.5 » acceptés à la saisie.
         $builder->get('ph')->addModelTransformer(new CallbackTransformer(

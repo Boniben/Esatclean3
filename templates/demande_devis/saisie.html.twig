@@ -1,0 +1,123 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Demande de devis {{ type }} : {{ fournisseur.nom }}{% endblock %}
+
+{% block body %}
+<style>
+    .dd-table th, .dd-table td { text-align:center; }
+    .dd-table td.nom { text-align:left; }
+    .dd-table .bandeau td { font-weight:700; font-style:italic; text-transform:uppercase; color:#111; padding:.4rem 1rem; }
+    .dd-table input { width:86px; text-align:center; font-weight:700; background:#fff; }
+    .dd-table .total { font-weight:700; font-size:1.05rem; }
+    .dd-barre { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; background:#fff; border:1px solid var(--color-border); border-radius:10px; padding:12px 16px; margin-top:16px; box-shadow:0 -2px 10px rgba(0,0,0,.08); }
+    .dd-barre label { display:inline-flex; align-items:center; gap:6px; margin:0; }
+    .dd-barre input { width:auto; }
+</style>
+
+<h1>Demande de devis {{ type }} : {{ fournisseur.nom }}</h1>
+<p class="text-muted text-sm">
+    {{ 'now'|date('d/m/Y') }} · Saisissez le nombre de colis, le total se calcule tout seul.
+    Les quantités ne sont pas enregistrées : téléchargez ou imprimez la demande avant de quitter la page.
+</p>
+
+{% if is_granted('ROLE_ADMIN') %}
+    {% if not modele.nom %}
+        <p class="alert alert-info">Le modèle n'a pas encore les coordonnées de l'ESAT. <a href="{{ path('app_demande_devis_modele') }}">Les remplir</a></p>
+    {% endif %}
+    {% if not fournisseur.adresse and not fournisseur.emails %}
+        <p class="alert alert-info">Ce fournisseur n'a ni adresse ni email. <a href="{{ path('app_fournisseur_edit', {id: fournisseur.id}) }}">Compléter sa fiche</a></p>
+    {% endif %}
+{% endif %}
+
+{% if sections is empty %}
+    <p class="alert alert-info">Aucune référence active de {{ type }} chez ce fournisseur.</p>
+{% else %}
+<form method="post" action="{{ path('app_demande_devis_pdf', {id: fournisseur.id, type: type}) }}" data-turbo="false" id="dd-form">
+    <table class="table dd-table">
+        <thead>
+            <tr><th>Référence</th><th>Désignation</th><th>Contenant</th><th>Quantité par colis</th><th>Colis demandés</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+        {% for section in sections %}
+            {% if section.titre %}<tr class="bandeau"><td colspan="6" style="background:{{ section.couleur }};">{{ section.titre }}</td></tr>{% endif %}
+            {% for l in section.lignes %}
+            <tr>
+                <td>{{ l.article.referenceClient ?: 'À référencer' }}</td>
+                <td class="nom">{{ l.nom }}</td>
+                <td>{{ l.article.contenanceAffichee ?: '—' }}</td>
+                <td>{{ l.article.colisAffiche ?: '—' }}</td>
+                <td><input type="number" name="q[{{ l.cle }}]" min="0" max="{{ colis_max }}" step="1" inputmode="numeric" autocomplete="off" aria-label="Colis demandés : {{ l.nom }}" data-par-colis="{{ l.article.quantiteColis }}"></td>
+                <td class="total" data-total></td>
+            </tr>
+            {% endfor %}
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="dd-barre">
+        <button type="submit" class="btn btn-primary">📄 Télécharger en PDF</button>
+        <button type="button" class="btn btn-primary" id="dd-imprimer">🖨️ Imprimer</button>
+        <label><input type="checkbox" name="seulement" value="1"> Seulement les lignes demandées</label>
+        <span class="text-muted text-sm" id="dd-message" role="status"></span>
+    </div>
+</form>
+
+<script>
+(function () {
+    const form = document.getElementById('dd-form');
+    const message = document.getElementById('dd-message');
+
+    const total = (champ) => {
+        const colis = parseInt(champ.value, 10);
+        const parColis = parseInt(champ.dataset.parColis, 10);
+        // Quantité par colis inconnue : pas de total possible.
+        champ.closest('tr').querySelector('[data-total]').textContent = colis > 0 ? (parColis ? colis * parColis : '—') : '';
+    };
+    const champs = form.querySelectorAll('input[type=number]');
+    champs.forEach((c, i) => {
+        c.addEventListener('input', () => total(c));
+        // Entrée passe à la ligne suivante au lieu de télécharger.
+        c.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); champs[i + 1]?.focus(); }
+        });
+        total(c);
+    });
+
+    // Une case « Seulement les lignes demandées » sans aucune quantité donnerait un document vide.
+    const vide = () => {
+        const rien = form.seulement.checked && ![...champs].some((c) => parseInt(c.value, 10) > 0);
+        message.textContent = rien ? 'Aucune quantité saisie : décochez la case ou remplissez une ligne.' : '';
+
+        return rien;
+    };
+    form.addEventListener('submit', (e) => { if (vide()) { e.preventDefault(); } });
+
+    // Impression : le même PDF, ouvert dans un cadre invisible.
+    document.getElementById('dd-imprimer').addEventListener('click', async (e) => {
+        if (!form.reportValidity() || vide()) { return; }
+        const bouton = e.currentTarget;
+        bouton.disabled = true;
+        try {
+            const reponse = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+            if (!reponse.ok) { throw new Error(reponse.status); }
+            const url = URL.createObjectURL(await reponse.blob());
+            document.getElementById('dd-cadre')?.remove();
+            const cadre = document.createElement('iframe');
+            cadre.id = 'dd-cadre';
+            cadre.style.cssText = 'position:fixed; width:0; height:0; border:0;';
+            cadre.onload = () => { cadre.contentWindow.focus(); cadre.contentWindow.print(); };
+            cadre.src = url;
+            document.body.append(cadre);
+        } catch {
+            message.textContent = "L'impression n'a pas pu se lancer : téléchargez le PDF puis imprimez-le.";
+        }
+        bouton.disabled = false;
+    });
+})();
+</script>
+{% endif %}
+
+<div class="btn-group mt-3">
+    <a href="{{ path('app_demande_devis') }}" class="btn btn-secondary">← Retour aux fournisseurs</a>
+</div>
+{% endblock %}

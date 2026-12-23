@@ -4,7 +4,7 @@ namespace App\Service;
 
 use App\Entity\Necessaire;
 use App\Entity\Produit;
-use App\Entity\SousConsommable;
+use App\Entity\Declinaison;
 use App\Entity\TypeNecessaire;
 use App\Repository\LexiqueAImprimerRepository;
 use App\Repository\NecessaireRepository;
@@ -33,8 +33,9 @@ class Lexique
     public static function familleDe(?object $e): ?string
     {
         return match (true) {
+            $e instanceof Declinaison => self::familleDe($e->getParent()),
             $e instanceof Produit => 'produit',
-            $e instanceof Necessaire, $e instanceof SousConsommable => $e->getTypeNecessaire()?->getId() ? (string) $e->getTypeNecessaire()->getId() : null,
+            $e instanceof Necessaire => $e->getTypeNecessaire()?->getId() ? (string) $e->getTypeNecessaire()->getId() : null,
             default => null,
         };
     }
@@ -68,9 +69,9 @@ class Lexique
     }
 
     /**
-     * Éléments d'une famille triés par code, chaque consommable suivi de ses sous-consommables.
+     * Éléments d'une famille triés par code, chaque article suivi de ses sous-consommables ou sous-produits.
      *
-     * @return list<Produit|Necessaire|SousConsommable>
+     * @return list<Produit|Necessaire|Declinaison>
      */
     public function elements(string $cle, bool $avecDesactives = false): array
     {
@@ -84,9 +85,7 @@ class Lexique
         $avecSous = [];
         foreach ($liste as $e) {
             $avecSous[] = $e;
-            if ($e instanceof Necessaire) {
-                array_push($avecSous, ...($avecDesactives ? $e->getSousConsommables()->toArray() : $e->getSousConsommablesActifs()));
-            }
+            array_push($avecSous, ...($avecDesactives ? $e->getDeclinaisons()->toArray() : $e->getDeclinaisonsActives()));
         }
 
         return $avecSous;
@@ -118,7 +117,7 @@ class Lexique
      * tâches sans / avec action chimique, matériels non mécanisés / mécanisés,
      * produits par surface d'application préférentielle (« Autres » pour les produits sans surface).
      *
-     * @return list<array{titre: ?string, couleur: ?string, elements: list<Produit|Necessaire|SousConsommable>}>
+     * @return list<array{titre: ?string, couleur: ?string, elements: list<Produit|Necessaire|Declinaison>}>
      */
     public function sections(array $famille): array
     {
@@ -146,7 +145,7 @@ class Lexique
             case 'produit':
                 $parSurface = [];
                 foreach ($elements as $e) {
-                    $sa = $e->getSurfaceApplication();
+                    $sa = ($e instanceof Declinaison ? $e->getParent() : $e)->getSurfaceApplication();
                     $id = $sa?->getId() ?? PHP_INT_MAX;
                     $parSurface[$id] ??= ['titre' => $sa ? (string) $sa->getNom() : 'Autres', 'couleur' => $sa?->getCouleur() ?: '#F8CBAD', 'elements' => []];
                     $parSurface[$id]['elements'][] = $e;

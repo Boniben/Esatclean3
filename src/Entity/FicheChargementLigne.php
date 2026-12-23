@@ -2,10 +2,12 @@
 
 namespace App\Entity;
 
+use App\Service\FicheBesoin;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Quantité à emporter d'un élément : un nécessaire ou un produit avec son contenant (MEO).
+ * Quantité à emporter d'un élément : un nécessaire ou un produit avec son contenant (MEO),
+ * et sa déclinaison (taille, contenance) s'il en a.
  * Une ligne existe même sans quantité, pour reconnaître les éléments ajoutés ensuite.
  */
 #[ORM\Entity]
@@ -17,6 +19,14 @@ class FicheChargementLigne
     #[ORM\Column]
     private ?int $id = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?SousConsommable $sousConsommable = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?SousProduit $sousProduit = null;
+
     public function __construct(
         #[ORM\ManyToOne(inversedBy: 'lignes')]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -27,9 +37,12 @@ class FicheChargementLigne
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
         private ?MeoProduit $meoProduit,
+        ?Declinaison $sous,
         #[ORM\Column(nullable: true)]
         private ?int $quantite,
     ) {
+        $this->sousConsommable = $sous instanceof SousConsommable ? $sous : null;
+        $this->sousProduit = $sous instanceof SousProduit ? $sous : null;
     }
 
     public function getId(): ?int
@@ -50,6 +63,17 @@ class FicheChargementLigne
     public function getMeoProduit(): ?MeoProduit
     {
         return $this->meoProduit;
+    }
+
+    public function getSous(): ?Declinaison
+    {
+        return $this->sousConsommable ?? $this->sousProduit;
+    }
+
+    /** Clé de l'élément, voir FicheBesoin::cle(). */
+    public function getCle(): string
+    {
+        return FicheBesoin::cle($this->necessaire, $this->meoProduit, $this->getSous());
     }
 
     public function getQuantite(): ?int

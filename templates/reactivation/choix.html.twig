@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Réactiver{% endblock %}
+
+{% block body %}
+    {{ include('remplacement_produit/_style.html.twig') }}
+    <style>
+        .ra-bloc { border: 1px solid #d6dbe3; border-radius: 8px; background: #fff; padding: 1rem; margin-bottom: 1rem; }
+        .ra-bloc h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
+        .ra-section { margin-top: 1rem; }
+        .ra-groupe { border: 1px solid #e5e7eb; border-radius: 8px; margin-top: .6rem; padding: .6rem .8rem; }
+        .ra-bloc .rp-ligne { margin: 0; font-weight: normal; cursor: pointer; }
+        .ra-bloc .rp-ligne:has(input[type=checkbox]:not(:checked)) { background: transparent; }
+        .ra-bloc .rp-ligne.bloquee { opacity: .6; cursor: not-allowed; }
+        .ra-etat { margin-left: auto; text-align: right; }
+        .ra-liens { float: right; font-weight: normal; font-size: .9rem; }
+    </style>
+    <div class="page-header"><h1>↺ Réactiver</h1></div>
+    <p>Cochez ce que vous voulez réactiver. Ce qui avait été désactivé en même temps est déjà coché.</p>
+
+    <form method="post" action="{{ path(prefixe ~ '_reactiver', {retour: retour}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('reactiver_articles') }}">
+        {% for a in articles %}
+            {% set gs = groupes[a.id] %}
+            <input type="hidden" name="ids[]" value="{{ a.id }}">
+            <div class="ra-bloc">
+                <h2>{{ a.code }} {{ a.nom }}</h2>
+                {% if prefixe == 'app_produit' and a.remplacePar %}
+                    <p class="alert alert-flash alert-flash--warning">Ce produit a été remplacé par {{ a.remplacePar.libelle }} : les fiches utilisent le nouveau. Ses MEO et ses actions ne sont donc pas cochées d'avance.</p>
+                {% endif %}
+                {% if a.declinaisons is empty and gs is empty %}<p class="text-muted text-sm" style="margin:0;">Rien d'autre à réactiver avec lui.</p>{% endif %}
+
+                {% if a.declinaisons is not empty %}
+                    {{ include('_partials/declinaisons_a_reactiver.html.twig', {article: a, coches: a.declinaisonsDesactiveesAvec|map(d => d.id)}) }}
+                {% endif %}
+
+                {% if gs is not empty %}
+                <div class="ra-section" data-reactiver>
+                    <strong>{{ prefixe == 'app_produit' ? 'MEO produit et actions à réactiver' : 'Actions à réactiver' }}</strong>
+                    <span class="ra-liens"><a href="#" data-tout="1">Tout cocher</a> · <a href="#" data-tout="">Tout décocher</a></span>
+                    {% for g in gs %}
+                        <div class="ra-groupe" data-groupe>
+                            {% if g.meo %}
+                                {% set m = g.meo %}
+                                <label class="rp-ligne {{ g.blocage ? 'bloquee' }}" style="border-top:0;">
+                                    {% if g.inactive %}<input type="checkbox" name="meos[]" value="{{ m.id }}" data-meo {{ g.coche ? 'checked' }} {{ g.blocage ? 'disabled' }}>{% endif %}
+                                    {{ include('remplacement_produit/_meo_mini.html.twig', {v: {code: a.code, couleur: a.couleur, contenant: m.contenant, volume: m.volumeProduit, unite: m.uniteVolume, dosage: m.moyenDosage, temps: m.tempsContact}}) }}
+                                    <strong>MEO produit{{ g.inactive ? '' : ' (déjà active)' }}</strong>
+                                    <span class="ra-etat text-sm text-muted">{{ _self.etat(g, m) }}</span>
+                                </label>
+                            {% endif %}
+                            {% for l in g.actions %}
+                                {% set nb = l.action.suppInterActions|length %}
+                                <label class="rp-ligne {{ l.blocage ? 'bloquee' }}" {% if g.meo %}style="margin-left:1.5rem;"{% endif %}>
+                                    <input type="checkbox" name="actions[]" value="{{ l.action.id }}" data-action-r {{ l.coche ? 'checked' }} {{ l.blocage ? 'disabled' }}>
+                                    {{ include('remplacement_produit/_action_mini.html.twig', {action: l.action}) }}
+                                    <span class="ra-etat text-sm text-muted">{{ _self.etat(l, l.action) }}<br>{{ nb ? 'Utilisée ' ~ nb ~ ' fois dans les fiches' : 'Dans aucune fiche' }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+        <div class="btn-group">
+            <button type="submit" class="btn btn-success">✓ Réactiver</button>
+            <a href="{{ retour }}" class="btn btn-secondary">Annuler</a>
+        </div>
+    </form>
+
+    <script>
+    // Une action a besoin de sa MEO : la cocher coche la MEO, décocher la MEO décoche ses actions.
+    (function () {
+        document.querySelectorAll('[data-groupe]').forEach((g) => {
+            const meo = g.querySelector('[data-meo]');
+            if (!meo) { return; }
+            const actions = g.querySelectorAll('[data-action-r]:not(:disabled)');
+            actions.forEach((a) => a.addEventListener('change', () => { if (a.checked) { meo.checked = true; } }));
+            meo.addEventListener('change', () => { if (!meo.checked) { actions.forEach((a) => { a.checked = false; }); } });
+        });
+        document.querySelectorAll('[data-tout]').forEach((lien) => lien.addEventListener('click', (e) => {
+            e.preventDefault();
+            lien.closest('[data-reactiver]').querySelectorAll('input:not(:disabled)').forEach((c) => { c.checked = !!lien.dataset.tout; });
+        }));
+    })();
+    </script>
+{% endblock %}
+
+{% macro etat(ligne, element) %}
+    {%- if ligne.blocage %}🔒 Impossible : {{ ligne.blocage }}
+    {%- elseif element.dateDesactivation %}{{ 'Désactivée le ' ~ element.dateDesactivation|date('d/m/Y') ~ (ligne.avant ? ', à un autre moment' : '') }}
+    {%- endif -%}
+{% endmacro %}

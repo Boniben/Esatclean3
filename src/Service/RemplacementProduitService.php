@@ -448,6 +448,7 @@ class RemplacementProduitService
                     }
                 }
             }
+            $desSous = array_map(fn ($s) => $s->getId(), $ancien->desactiverDeclinaisons($now));
             $ancien->setActif(false)->setDateDesactivation($now)->setRemplacePar($nouveau);
 
             // 8. Journal
@@ -471,7 +472,7 @@ class RemplacementProduitService
                   'actions_abandonnees'  => $abandonnees,
                   'lignes'               => $lignes,
                   'fiches'               => $fichesIds,
-                  'desactives'           => ['meos' => $desMeos, 'actions' => $desActions],
+                  'desactives'           => ['meos' => $desMeos, 'actions' => $desActions, 'sous' => $desSous],
               ]);
 
             $this->em->flush();
@@ -509,7 +510,9 @@ class RemplacementProduitService
     {
         $c = $r->getCorrespondances();
 
-        return ['meos' => $c['desactives']['meos'] ?? [], 'actions' => $c['desactives']['actions'] ?? []];
+        return ['meos' => $c['desactives']['meos'] ?? [], 'actions' => $c['desactives']['actions'] ?? [],
+                'sous' => array_values(array_unique([...$c['desactives']['sous'] ?? [],
+                    ...array_map(fn ($s) => $s->getId(), $r->getAncienProduit()?->getDeclinaisonsActives() ?? [])]))];
     }
 
     /**
@@ -676,9 +679,10 @@ class RemplacementProduitService
         if ($raison = $this->blocageAnnulation($r)) {
             throw new \LogicException($raison);
         }
+        $selection ??= $this->selectionParDefaut($r);
         $plan = $this->planAnnulation($r, $selection);
 
-        $this->em->wrapInTransaction(function () use ($r, $plan, $auteur): void {
+        $this->em->wrapInTransaction(function () use ($r, $plan, $auteur, $selection): void {
             $now     = new \DateTime();
             $ancien  = $r->getAncienProduit();
             $nouveau = $r->getNouveauProduit();
@@ -686,6 +690,7 @@ class RemplacementProduitService
 
             // 1. L'ancien produit revient, avec les MEO et actions que le remplacement avait désactivées
             $ancien->setActif(true)->setDateDesactivation(null)->setRemplacePar(null);
+            $ancien->choisirDeclinaisonsActives($selection['sous'] ?? []);
             foreach ($plan['reactiverMeos'] as $m) { $m->setActif(true)->setDateDesactivation(null); }
             foreach ($plan['reactiverActions'] as $a) { $a->setActif(true)->setDateDesactivation(null); }
 
@@ -702,6 +707,7 @@ class RemplacementProduitService
             // 3. Le nouveau produit, ses MEO et ses actions sont désactivés
             foreach ($plan['desactiverMeos'] as $m) { $m->setActif(false)->setDateDesactivation($now); }
             foreach ($plan['desactiverActions'] as $a) { $a->setActif(false)->setDateDesactivation($now); }
+            $nouveau->desactiverDeclinaisons($now);
             $nouveau->setActif(false)->setDateDesactivation($now);
 
             // 4. Fiches : les alertes du remplacement sont retirées, l'annulation laisse les siennes

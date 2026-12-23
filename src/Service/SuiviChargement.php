@@ -109,7 +109,7 @@ class SuiviChargement
     {
         $quantites = [];
         foreach ($chargement?->getLignes() ?? [] as $l) {
-            $quantites[FicheBesoin::cle($l->getNecessaire(), $l->getMeoProduit())] = $l->getQuantite();
+            $quantites[$l->getCle()] = $l->getQuantite();
         }
 
         return $quantites;
@@ -140,7 +140,7 @@ class SuiviChargement
         $chargement->getLignes()->clear();
         foreach ($besoins as $rubrique) {
             foreach ($rubrique['elements'] as $e) {
-                $chargement->getLignes()->add(new FicheChargementLigne($chargement, $e['necessaire'], $e['meo'], self::nombre($quantites[$e['cle']] ?? null)));
+                $chargement->getLignes()->add(new FicheChargementLigne($chargement, $e['necessaire'], $e['meo'], $e['sous'], self::nombre($quantites[$e['cle']] ?? null)));
             }
         }
 

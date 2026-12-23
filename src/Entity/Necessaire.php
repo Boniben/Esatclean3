@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Entity\Traits\ConditionnementTrait;
+use App\Entity\Traits\DeclinaisonsCascadeTrait;
 use App\Repository\NecessaireRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -14,6 +16,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity(fields: ['code'], message: 'Ce code est déjà utilisé par un autre nécessaire.')]
 class Necessaire
 {
+    /** Conditionnement : ne concerne que le type Consommable. */
+    use ConditionnementTrait;
+    use DeclinaisonsCascadeTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -185,6 +191,18 @@ class Necessaire
     }
 
     /** @return Collection<int, SousConsommable> */
+    public function getDeclinaisons(): Collection
+    {
+        return $this->sousConsommables;
+    }
+
+    /** @return list<SousConsommable> */
+    public function getDeclinaisonsActives(): array
+    {
+        return $this->getSousConsommablesActifs();
+    }
+
+    /** @return Collection<int, SousConsommable> */
     public function getSousConsommables(): Collection
     {
         return $this->sousConsommables;
@@ -248,6 +266,14 @@ class Necessaire
         $nom = mb_strtolower((string) $this->type_necessaire?->getNom());
 
         return in_array($nom, ['tâche', 'tache', 'tâches', 'taches'], true);
+    }
+
+    /** Les supports n'ont pas de picto. */
+    public function isSupport(): bool
+    {
+        $nom = mb_strtolower((string) $this->type_necessaire?->getNom());
+
+        return in_array($nom, ['support', 'supports'], true);
     }
 
     public function getTypeNecessaire(): ?TypeNecessaire

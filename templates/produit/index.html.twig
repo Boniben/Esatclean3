@@ -31,7 +31,9 @@
             <tr>
                 <td>{% if produit.photo %}<img src="{{ asset('PhotoProduit/' ~ produit.photo) }}" alt="" style="width:50px; height:50px; object-fit:contain;" onerror="this.style.display='none'">{% endif %}</td>
                 <td>{{ produit.code }}</td>
-                <td>{{ produit.nom }}</td>
+                <td>{{ produit.nom }}
+                    {% if produit.sansMeo %}<br><span class="text-sm" style="color:#9a3412;">⚠️ Attention pas de MEO{% if is_granted('ROLE_ADMIN') %} <a href="{{ path('app_meo_produit_new', {produit: produit.id}) }}">Ajouter la MEO</a>{% endif %}</span>{% endif %}
+                </td>
                 <td>
                     {% set colorMap = {
                         'vert': '#22c55e',

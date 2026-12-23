@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Entity\Traits\ConditionnementTrait;
+use App\Entity\Traits\DeclinaisonsCascadeTrait;
 use App\Repository\ProduitRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -13,6 +15,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity(fields: ['code'], message: 'Ce code est déjà utilisé par un autre produit.')]
 class Produit
 {
+    use ConditionnementTrait;
+    use DeclinaisonsCascadeTrait;
+
     /** Dossier des photos, sous public/. */
     public const DOSSIER_PHOTO = 'PhotoProduit';
 
@@ -94,12 +99,66 @@ class Produit
     #[ORM\InverseJoinColumn(name: 'temperature_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
     private Collection $temperatures;
 
+    /**
+     * Déclinaisons du produit (contenances…). Dès qu'il y en a une active, la référence,
+     * le fournisseur et le conditionnement sont portés par elles.
+     *
+     * @var Collection<int, SousProduit>
+     */
+    #[ORM\OneToMany(targetEntity: SousProduit::class, mappedBy: 'produit', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['numero' => 'ASC'])]
+    #[Assert\Valid]
+    private Collection $sousProduits;
+
     public function __construct()
     {
+        $this->sousProduits = new ArrayCollection();
         $this->meoProduits = new ArrayCollection();
         $this->actionsChimiques = new ArrayCollection();
         $this->temperatures = new ArrayCollection();
         $this->fournisseurs = new ArrayCollection();
+    }
+
+    /** @return Collection<int, SousProduit> */
+    public function getDeclinaisons(): Collection
+    {
+        return $this->sousProduits;
+    }
+
+    /** @return list<SousProduit> */
+    public function getDeclinaisonsActives(): array
+    {
+        return $this->getSousProduitsActifs();
+    }
+
+    /** @return Collection<int, SousProduit> */
+    public function getSousProduits(): Collection
+    {
+        return $this->sousProduits;
+    }
+
+    /** @return list<SousProduit> */
+    public function getSousProduitsActifs(): array
+    {
+        return array_values(array_filter($this->sousProduits->toArray(), fn (SousProduit $s) => $s->isActif()));
+    }
+
+    public function addSousProduit(SousProduit $sous): static
+    {
+        if (!$this->sousProduits->contains($sous)) {
+            $this->sousProduits->add($sous);
+            $sous->setProduit($this);
+        }
+
+        return $this;
+    }
+
+    /** Le produit reste renseigné sur la ligne retirée : son code sert encore pendant la suppression. */
+    public function removeSousProduit(SousProduit $sous): static
+    {
+        $this->sousProduits->removeElement($sous);
+
+        return $this;
     }
 
     public function getPrecisionsUtilisation(): ?string
@@ -394,5 +453,11 @@ class Produit
     public function getLibelleUtilisations(): string
     {
         return "MEO produit";
+    }
+
+    /** Sans MEO produit active, le produit ne peut servir ni dans une action ni dans une fiche. */
+    public function isSansMeo(): bool
+    {
+        return $this->code !== 'P.00' && !$this->meoProduits->exists(fn ($i, MeoProduit $m) => $m->isActif() !== false);
     }
 }

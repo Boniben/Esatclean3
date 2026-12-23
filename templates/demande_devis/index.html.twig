@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Demandes de devis{% endblock %}
+
+{% block body %}
+    <div style="margin-bottom:20px;">
+        <h1 style="text-align:center; margin:0 0 12px 0;">Demandes de devis</h1>
+        {% if is_granted('ROLE_ADMIN') %}
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <a href="{{ path('app_fournisseur_index') }}" class="btn btn-secondary">🚚 Fournisseurs</a>
+            <a href="{{ path('app_demande_devis_modele') }}" class="btn btn-secondary">✏️ Modifier le modèle</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Fournisseur</th>
+                <th>Personne à contacter</th>
+                <th>Demande de devis</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for l in lignes %}
+            <tr>
+                <td><strong>{{ l.fournisseur.nom }}</strong></td>
+                <td>{{ l.fournisseur.contactNom ?: '—' }}</td>
+                <td>
+                    <div class="btn-group">
+                    {% for type, libelle in {produits: '🧴 Produits', consommables: '🧻 Consommables'} %}
+                        {% if l[type] %}
+                            <a href="{{ path('app_demande_devis_saisie', {id: l.fournisseur.id, type: type}) }}" class="btn btn-primary btn-sm" style="color:#fff;">{{ libelle }} ({{ l[type] }})</a>
+                        {% endif %}
+                    {% endfor %}
+                    {% if not l.produits and not l.consommables %}<span class="text-muted text-sm">Aucun produit ni consommable relié à ce fournisseur</span>{% endif %}
+                    </div>
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="3">Aucun fournisseur actif.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

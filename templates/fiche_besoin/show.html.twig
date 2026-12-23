@@ -89,7 +89,7 @@
 {% if modifiable and inutiles|length %}
 <div class="fb-avis">
     <strong>N'est plus dans la liste</strong> (sera retiré à l'enregistrement) :
-    {% for l in inutiles %}{{ l.necessaire ? l.necessaire.code ~ ' ' ~ l.necessaire.nom : l.meoProduit.produit.code ~ ' ' ~ l.meoProduit.produit.nom }} × {{ l.quantite }}{{ loop.last ? '.' : ', ' }}{% endfor %}
+    {% for l in inutiles %}{{ l.sous ? l.sous.code ~ ' ' ~ l.sous.nomComplet : l.necessaire ? l.necessaire.code ~ ' ' ~ l.necessaire.nom : l.meoProduit.produit.code ~ ' ' ~ l.meoProduit.produit.nom }} × {{ l.quantite }}{{ loop.last ? '.' : ', ' }}{% endfor %}
 </div>
 {% endif %}
 
@@ -119,17 +119,25 @@
                     <div class="fb-paire{{ chargement and quantites[e.cle] is not defined ? ' fb-nouveau' }}">
                         {% if e.meo %}
                             {% set contenant = e.meo.contenant %}
-                            {% set nbTextes = 1 + (contenant ? 1 : 0) + (e.frequences ? 1 : 0) %}
-                            <div class="fb-element fb-element--{{ nbTextes }}" style="background:{{ couleur_produit(e.meo.produit) ?: '#fff' }};">
+                            {# Trois textes au plus : avec un sous-produit, contenance et fréquence partagent la même ligne. #}
+                            {% set volume = contenant ? (contenant.volumeEau ? contenant.volumeEau ~ (contenant.uniteVolume ? ' ' ~ contenant.uniteVolume.nom) : contenant.nom) %}
+                            {% set nbTextes = min(3, 1 + (e.sous ? 1 : 0) + (contenant ? 1 : 0) + (e.frequences ? 1 : 0)) %}
+                            <div class="fb-element fb-element--{{ nbTextes }}" title="{{ e.sous ? e.sous.nomComplet : e.meo.produit.nom }}" style="background:{{ couleur_produit(e.meo.produit) ?: '#fff' }};">
                                 {% if contenant %}<img src="{{ asset('PictoContenantPNG/' ~ contenant.id ~ '.png') }}" alt="" onerror="this.remove()">{% endif %}
                                 <b>{{ e.code }}</b>
-                                {% if contenant %}<small title="{{ contenant.nom }}">{{ contenant.volumeEau ? contenant.volumeEau ~ (contenant.uniteVolume ? ' ' ~ contenant.uniteVolume.nom) : contenant.nom }}</small>{% endif %}
-                                {% if e.frequences %}<small><i>{{ e.frequences|join(', ') }}</i></small>{% endif %}
+                                {% if e.sous %}
+                                    <small>{{ e.sous.nom }}</small>
+                                    {% if contenant or e.frequences %}<small title="{{ contenant ? contenant.nom }}">{{ volume }}{% if e.frequences %} <i>{{ e.frequences|join(', ') }}</i>{% endif %}</small>{% endif %}
+                                {% else %}
+                                    {% if contenant %}<small title="{{ contenant.nom }}">{{ volume }}</small>{% endif %}
+                                    {% if e.frequences %}<small><i>{{ e.frequences|join(', ') }}</i></small>{% endif %}
+                                {% endif %}
                             </div>
                         {% else %}
-                            <div class="fb-element fb-element--{{ e.frequences ? 2 : 1 }}" title="{{ e.necessaire.nom }}">
-                                <img src="{{ asset('PictoNecessairePNG/' ~ e.necessaire.pictoFichier) }}" alt="" onerror="this.remove()">
+                            <div class="fb-element fb-element--{{ 1 + (e.sous ? 1 : 0) + (e.frequences ? 1 : 0) }}" title="{{ e.sous ? e.sous.nomComplet : e.necessaire.nom }}">
+                                <img src="{{ asset(e.sous ? (e.sous.pictoChemin ?? '') : 'PictoNecessairePNG/' ~ e.necessaire.pictoFichier) }}" alt="" onerror="this.remove()">
                                 <b>{{ e.code }}</b>
+                                {% if e.sous %}<small>{{ e.sous.nom }}</small>{% endif %}
                                 {% if e.frequences %}<small><i>{{ e.frequences|join(', ') }}</i></small>{% endif %}
                             </div>
                         {% endif %}

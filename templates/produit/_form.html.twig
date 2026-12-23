@@ -14,6 +14,7 @@
     .pf-retirer { display: inline-flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer; margin: .5rem 0 0; }
     .pf-fournisseur:has(input:disabled) { opacity: .45; cursor: not-allowed; }
     .pf-photo .pf-vide { border: 2px dashed #ccc; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: 2rem; }
+    .pf-achat { border: 1px solid #d0d4db; border-radius: 10px; padding: 12px 14px 14px; margin-bottom: 1.1rem; }
 </style>
 {{ include('produit/_pictos_style.html.twig') }}
 
@@ -47,7 +48,6 @@
         <div class="form-group">{{ form_row(form.couleur) }}</div>
     </div>
     <div class="pf-ligne">
-        <div class="form-group">{{ form_row(form.referenceClient) }}</div>
         <div class="form-group">{{ form_row(form.ph) }}</div>
     </div>
     <div class="form-group">
@@ -91,11 +91,19 @@
         {{ form_errors(form.precisionsUtilisation) }}
     </div>
 
-    {# ── Fournisseurs (0 à 3) ── #}
+    {# ── Référence, fournisseurs (0 à 3), conditionnement et sous-produits ── #}
+    <div class="pf-achat">
+    <p style="font-weight:700; margin:0 0 8px;">🚚 Référence, fournisseur et conditionnement</p>
+    <fieldset data-sc-direct style="border:0; padding:0; margin:0; min-width:0;">
+    <div class="form-group">
+        {{ form_label(form.referenceClient) }}
+        {{ form_widget(form.referenceClient, {'attr': {'style': 'max-width:320px;', 'data-sc-reprise': 'reference'}}) }}
+        {{ form_errors(form.referenceClient) }}
+    </div>
     <div class="form-group">
         {{ form_label(form.fournisseurs) }}
         {% if form.fournisseurs.children|length %}
-            <div class="pf-fournisseurs" data-max="3">
+            <div class="pf-fournisseurs" data-max="3" data-sc-reprise="fournisseur">
                 {% for case in form.fournisseurs.children %}
                     <label class="pf-fournisseur">{{ form_widget(case) }} {{ case.vars.label }}</label>
                 {% endfor %}
@@ -104,6 +112,17 @@
             <p class="text-muted text-sm">Aucun fournisseur actif pour l'instant. <a href="{{ path('app_fournisseur_index') }}">Les gérer</a></p>
         {% endif %}
         {{ form_errors(form.fournisseurs) }}
+    </div>
+    {{ include('_partials/conditionnement_champs.html.twig', {f: form}) }}
+    </fieldset>
+    {{ include('_partials/declinaisons.html.twig', {
+        lignes: form.sousProduits,
+        code_id: form.code.vars.id,
+        dernier_numero: dernier_numero ?? 0,
+        type: 'sous-produit',
+        aide: 'Si le produit est vendu en plusieurs contenances ou par plusieurs fournisseurs, ajoutez-les ici. Les MEO, les actions et les fiches d\'intervention continuent d\'utiliser le produit.',
+        aide_picto: 'Facultatif : sans picto, la photo du produit est utilisée.',
+    }) }}
     </div>
 
     {# ── Photo ── #}

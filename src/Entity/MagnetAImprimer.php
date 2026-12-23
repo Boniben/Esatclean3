@@ -17,8 +17,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_magnet_a_imprimer', columns: ['cible', 'element_id'])]
 class MagnetAImprimer
 {
-    /** Cible propre à cette liste : les sous-consommables utilisent les modèles de leur consommable. */
+    /** Cibles propres à cette liste : les déclinaisons utilisent les modèles de leur article. */
     public const CIBLE_SOUS_CONSOMMABLE = 'sous_consommable';
+    public const CIBLE_SOUS_PRODUIT = 'sous_produit';
 
     public const AJOUT = 'ajout';
     public const MODIFICATION = 'modification';
@@ -37,7 +38,7 @@ class MagnetAImprimer
     #[ORM\Column]
     private ?int $id = null;
 
-    /** Une des cibles de Magnet (produit, necessaire, client, meo_produit, temperature), ou sous_consommable. */
+    /** Une des cibles de Magnet (produit, necessaire, client, meo_produit, temperature), ou sous_consommable, sous_produit. */
     #[ORM\Column(length: 20)]
     private string $cible;
 

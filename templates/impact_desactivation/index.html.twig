@@ -42,7 +42,7 @@
         <p class="text-muted text-sm" style="margin:.5rem 0 0;">Ils seront réactivés automatiquement si vous réactivez {{ prefixe == 'app_sites_client' ? 'le site' : 'le client' }}.</p>
     </div>
     {% endif %}
-    {% if impact.meos is not empty or autres is not empty %}
+    {% if impact.meos is not empty or autres is not empty or impact.sous is not empty %}
     <div class="form-card" style="margin-bottom:1rem;">
         <h3 style="margin-top:0;">Sera aussi désactivé</h3>
         <ul style="margin:0 0 0 1.2rem;">
@@ -54,7 +54,14 @@
                 <li>{{ autres|length }} action(s) :
                     {% for a in autres %}{{ a.label }}{{ not loop.last ? ', ' }}{% endfor %}</li>
             {% endif %}
+            {% if impact.sous is not empty %}
+                <li>{{ impact.sous|length }} {{ impact.sous[0].libelleType|lower }}(s) :
+                    {% for s in impact.sous %}{{ s.code }} {{ s.nom }}{{ not loop.last ? ', ' }}{% endfor %}</li>
+            {% endif %}
         </ul>
+        {% if prefixe in ['app_produit', 'app_necessaire'] %}
+            <p class="text-muted text-sm" style="margin:.5rem 0 0;">À la réactivation, vous choisirez dans une liste à cocher ce que vous voulez réactiver.</p>
+        {% endif %}
     </div>
     {% endif %}
 
