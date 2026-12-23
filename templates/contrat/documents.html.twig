@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Contrats signés et Word{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <h1>📥 Contrats signés et Word</h1>
+        <p class="text-muted text-sm">Clique sur Déposer ou Remplacer, choisis le fichier : il est enregistré tout de suite. L'ancienne version reste dans la page du contrat.</p>
+    </div>
+    <div class="btn-group">
+        <a href="{{ path('app_dashboard') }}" class="btn btn-secondary">← Accueil admin</a>
+    </div>
+</div>
+
+<input type="search" id="contrat-filtre" placeholder="🔍 Filtrer par client, site ou contrat…" style="width:100%; max-width:420px; margin-bottom:12px; padding:10px 14px; border-radius:8px; border:1.5px solid #bdd3f0;">
+
+<table class="table" id="contrats-documents">
+    <thead>
+        <tr>
+            <th>Client</th>
+            <th>Contrat</th>
+            <th>📕 Contrat signé (PDF)</th>
+            <th>📝 Contrat non signé (Word)</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% set routes = {signe: 'app_contrat_document_signe', word: 'app_contrat_document_word'} %}
+    {% set vide = true %}
+    {% for client in clients %}
+        {% for site in client.sitesClients %}
+            {% for contrat in site.contrats|filter(c => c.actif) %}
+                {% set vide = false %}
+                <tr data-texte="{{ (client.nom ~ ' ' ~ site.nom ~ ' ' ~ contrat.numero) }}">
+                    <td><strong>{{ client.nom }}</strong><br><span class="text-muted text-sm">{{ site.nom }}</span></td>
+                    <td><a href="{{ path('app_contrat_show', {id: contrat.id}) }}">{{ contrat.numero }}</a></td>
+                    {% for type, route in routes %}
+                        {% set doc = contrat.document(type) %}
+                        <td>
+                            <p class="text-sm" style="margin:0 0 .35rem;">
+                                {% if doc %}🟢 <a href="{{ path(route, {id: contrat.id}) }}" data-turbo="false"{% if type == 'signe' %} target="_blank"{% endif %}>{{ doc.nomOrigine }}</a><br><span class="text-muted">déposé le {{ doc.dateDepot|date('d/m/Y') }}</span>{% else %}<span class="text-muted">⚪ Aucun fichier</span>{% endif %}
+                            </p>
+                            {{ include('contrat/_bouton_depot.html.twig') }}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        {% endfor %}
+    {% endfor %}
+    {% if vide %}<tr><td colspan="4">Aucun contrat actif.</td></tr>{% endif %}
+    </tbody>
+</table>
+<script>
+(function () {
+    var champ = document.getElementById('contrat-filtre');
+    var norm = function (t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+    champ.addEventListener('input', function () {
+        var q = norm(champ.value.trim());
+        document.querySelectorAll('#contrats-documents tr[data-texte]').forEach(function (tr) {
+            tr.style.display = norm(tr.dataset.texte).indexOf(q) === -1 ? 'none' : '';
+        });
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+{#
+  Bouton « Déposer / Remplacer » d'un document de contrat (admin) : on choisit le fichier,
+  il est enregistré aussitôt. Paramètres : contrat, type ('signe' ou 'word').
+#}
+{% set infos = constant('App\\Entity\\ContratDocument::TYPES')[type] %}
+{% set existe = contrat.document(type) is not null %}
+<form method="post" enctype="multipart/form-data" data-turbo="false" style="display:inline;"
+      action="{{ path('app_contrat_document_deposer', {id: contrat.id, type: type, retour: app.request.requestUri}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('contrat_document' ~ contrat.id) }}">
+    <input type="file" name="fichier" hidden accept="{{ infos.extensions|map(e => '.' ~ e)|join(',') }}"
+           aria-label="{{ infos.titre }} ({{ infos.format }})" onchange="if (this.files.length) this.form.submit();">
+    <button type="button" class="btn {{ existe ? 'btn-secondary' : 'btn-success' }} btn-sm"
+            onclick="this.form.elements.fichier.click();">{{ existe ? '🔄 Remplacer le ' : '📥 Déposer le ' }}{{ infos.format }}</button>
+</form>
