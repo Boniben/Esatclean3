@@ -51,6 +51,7 @@ class ContratStockage
         $nom = sprintf('contrat-%d-%s-%s-%s.%s', $contrat->getId(), $type, $date->format('Ymd-His'), bin2hex(random_bytes(3)), strtolower($fichier->getClientOriginalExtension()));
         $nomOrigine = mb_substr($fichier->getClientOriginalName(), 0, 255);
         $fichier->move($this->dossier, $nom);
+        $contrat->getDocument($type)?->setDateRemplacement($date); // la version en cours passe en archive
 
         return new ContratDocument($contrat, $type, $nom, $nomOrigine, $deposePar, $date);
     }

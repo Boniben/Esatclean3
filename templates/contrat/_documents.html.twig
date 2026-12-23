@@ -27,20 +27,22 @@
             <details style="margin-top:.4rem;">
                 <summary class="text-muted text-sm" style="cursor:pointer;">🗂️ Toutes les versions ({{ versions|length }})</summary>
                 <table class="table" style="margin:.4rem 0 0;">
-                    <thead><tr><th>Déposé le</th><th>Fichier</th><th>Par</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>Déposé le</th><th>Remplacé le</th><th>Fichier</th><th>Par</th><th>Actions</th></tr></thead>
                     <tbody>
                     {% for d in versions %}
                         <tr>
                             <td>{{ d.dateDepot|date('d/m/Y H:i') }}</td>
+                            <td>{{ d.dateRemplacement ? d.dateRemplacement|date('d/m/Y H:i') : '—' }}</td>
                             <td>{{ d.nomOrigine }}{% if loop.first %} <strong>(en cours)</strong>{% endif %}</td>
                             <td>{{ d.deposePar ?? '—' }}</td>
                             <td>
                                 <div class="btn-group">
                                     <a href="{{ path('app_contrat_document_version', {id: d.id}) }}" class="btn btn-secondary btn-sm" data-turbo="false"{% if type == 'signe' %} target="_blank"{% endif %}>{{ type == 'signe' ? '👁️ Consulter' : '⬇️ Télécharger' }}</a>
                                     <form method="post" action="{{ path('app_contrat_document_supprimer', {id: d.id, retour: app.request.requestUri}) }}" style="display:inline;"
-                                          onsubmit="return confirm('{{ (loop.first and versions|length > 1 ? 'C\'est la version en cours : la précédente prendra sa place. ' : '')|e('js') }}Supprimer définitivement ce fichier ?');">
+                                          onsubmit="return confirm('{{ (loop.first and versions|length > 1 ? 'C\'est la version en cours : la précédente prendra sa place. ' : (d.dateRemplacement and not d.remplaceDepuisUnAn ? 'Attention, cela ne fait pas 1 an ! Ce fichier a été remplacé le ' ~ d.dateRemplacement|date('d/m/Y') ~ '. ' : ''))|e('js') }}Supprimer définitivement ce fichier ?');">
                                         <input type="hidden" name="_token" value="{{ csrf_token('contrat_document' ~ contrat.id) }}">
-                                        <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
+                                        <button type="submit" class="btn btn-sm {{ d.remplaceDepuisUnAn ? 'btn-danger' : 'btn-suppr-gris' }}"
+                                                title="{{ not d.dateRemplacement ? 'Version en cours' : d.remplaceDepuisUnAn ? 'Remplacé depuis plus d\'un an' : 'Remplacé depuis moins d\'un an' }}">🗑️ Supprimer</button>
                                     </form>
                                 </div>
                             </td>

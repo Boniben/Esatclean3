@@ -109,6 +109,10 @@ final class ContratDocumentController extends AbstractController
     {
         $contrat = $document->getContrat();
         if ($this->isCsrfTokenValid('contrat_document' . $contrat->getId(), $request->request->getString('_token'))) {
+            $versions = $contrat->getHistoriqueDocuments($document->getType());
+            if ($versions[0] === $document && isset($versions[1])) {
+                $versions[1]->setDateRemplacement(null); // elle redevient la version en cours
+            }
             $em->remove($document); // le fichier part avec (ContratDocumentSupprimeListener)
             $em->flush();
             $this->addFlash('success', 'Fichier supprimé.');

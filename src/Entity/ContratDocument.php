@@ -31,6 +31,10 @@ class ContratDocument
     #[ORM\Column(type: Types::DATETIME_MUTABLE)]
     private \DateTimeInterface $dateDepot;
 
+    /** Date à laquelle une version plus récente a pris sa place ; null pour la version en cours. */
+    #[ORM\Column(type: Types::DATETIME_MUTABLE, nullable: true)]
+    private ?\DateTimeInterface $dateRemplacement = null;
+
     public function __construct(
         #[ORM\ManyToOne(inversedBy: 'documents')]
         #[ORM\JoinColumn(nullable: false)]
@@ -88,5 +92,23 @@ class ContratDocument
     public function getDateDepot(): \DateTimeInterface
     {
         return $this->dateDepot;
+    }
+
+    public function getDateRemplacement(): ?\DateTimeInterface
+    {
+        return $this->dateRemplacement;
+    }
+
+    public function setDateRemplacement(?\DateTimeInterface $dateRemplacement): static
+    {
+        $this->dateRemplacement = $dateRemplacement;
+
+        return $this;
+    }
+
+    /** Vrai si la version est remplacée depuis plus d'un an : on peut faire le ménage (bouton rouge). */
+    public function isRemplaceDepuisUnAn(): bool
+    {
+        return $this->dateRemplacement !== null && $this->dateRemplacement < new \DateTime('-1 year');
     }
 }
