@@ -405,7 +405,7 @@ final class InterventionController extends AbstractController
             'jours'                => $jours,
             'plagesMap'            => $plagesMap,
             'actionsJson'          => $actionsRecherche->json(),
-            'suppInterJson'        => $this->buildSuppInterJson($intervention),
+            'suppInterJson'        => $this->buildSuppInterJson($intervention, $actionsRecherche),
             'initialZoneId'        => $zonesClient ? $zonesClient->getId() : null,
             'vigilances'           => $vigilanceRepository->findAllActif(),
             'vigilanceDataJson'    => json_encode($vigilanceData),
@@ -430,7 +430,7 @@ final class InterventionController extends AbstractController
         return $this->redirectToRoute('app_dashboard', [], Response::HTTP_SEE_OTHER);
     }
 
-    private function buildSuppInterJson(Intervention $intervention): string
+    private function buildSuppInterJson(Intervention $intervention, ActionsRecherche $actionsRecherche): string
     {
         $supports = [];
         $actionsMap = [];
@@ -452,7 +452,7 @@ final class InterventionController extends AbstractController
                 }
                 $aId = $action->getId();
                 if (!isset($actionsMap[$aId])) {
-                    $serialized = $this->serializeAction($action);
+                    $serialized = $actionsRecherche->serializeAction($action);
                     $actionsMap[$aId] = array_merge($serialized, [
                         'actionsId'          => $aId,
                         'suppInterPositions' => [],
