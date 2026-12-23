@@ -1,0 +1,5 @@
+# L'application est en français mais tourne avec la langue par défaut « en » :
+# ces messages d'envoi de fichier de Symfony s'afficheraient en anglais.
+'The file is too large. Allowed maximum size is {{ limit }} {{ suffix }}.': 'Le fichier est trop lourd : {{ limit }} Mo maximum.'
+'The uploaded file was too large. Please try to upload a smaller file.': 'Le fichier est trop lourd : choisis un fichier plus petit.'
+'The file could not be uploaded.': "Le fichier n'a pas pu être envoyé, recommence."

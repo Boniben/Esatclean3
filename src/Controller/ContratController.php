@@ -4,11 +4,13 @@ namespace App\Controller;
 
 use App\Controller\Traits\SuppressionDesactiveTrait;
 use App\Entity\Contrat;
+use App\Entity\ContratDocument;
 use App\Entity\Intervention;
 use App\Entity\SitesClient;
 use App\Form\ContratType;
 use App\Repository\ClientRepository;
 use App\Repository\ContratRepository;
+use App\Service\ContratStockage;
 use App\Service\Sommaire;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,7 +40,7 @@ final class ContratController extends AbstractController
     }
     #[IsGranted('ROLE_ADMIN')]
     #[Route('/new/{site_id}', name: 'app_contrat_new', methods: ['GET', 'POST'], defaults: ['site_id' => null])]
-    public function new(Request $request, EntityManagerInterface $entityManager, ?int $site_id = null): Response
+    public function new(Request $request, EntityManagerInterface $entityManager, ContratStockage $stockage, ?int $site_id = null): Response
     {
         $contrat = new Contrat();
 
@@ -49,7 +51,7 @@ final class ContratController extends AbstractController
             }
         }
 
-        $form = $this->createForm(ContratType::class, $contrat);
+        $form = $this->createForm(ContratType::class, $contrat, ['avec_documents' => true]);
         $form->handleRequest($request);
 
         if ($contrat->isParentDesactive()) {
@@ -60,7 +62,17 @@ final class ContratController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->persist($contrat);
+            $entityManager->flush(); // le nom des fichiers contient l'id du contrat
+
+            $deposes = [];
+            foreach (ContratDocument::TYPES as $type => $infos) {
+                if ($fichier = $form->get('document_' . $type)->getData()) {
+                    $entityManager->persist($stockage->enregistrer($fichier, $contrat, $type, $this->getUser()?->getUserIdentifier(), new \DateTime()));
+                    $deposes[] = mb_strtolower($infos['titre']) . ' (' . $infos['format'] . ')';
+                }
+            }
             $entityManager->flush();
+            $this->addFlash('success', sprintf('Contrat « %s » créé%s.', $contrat->getNumero(), $deposes ? ' avec : ' . implode(', ', $deposes) : ', sans document'));
 
             return $this->redirectToRoute('app_client_show', ['id' => $contrat->getSitesClient()->getClient()->getId()], Response::HTTP_SEE_OTHER);
         }
