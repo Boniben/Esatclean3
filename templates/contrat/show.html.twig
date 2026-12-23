@@ -24,6 +24,8 @@
         </div>
     {% endif %}
 
+    {{ include('contrat/_documents.html.twig') }}
+
     {% if is_granted('ROLE_MONITEUR') %}
     <div class="card" style="margin-bottom: 1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.9rem 1.1rem; border-left:4px solid {{ contrat.sommaireAReimprimer ? '#dc2626' : '#9DC3E6' }};">
         <div>

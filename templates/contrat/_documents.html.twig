@@ -1,0 +1,54 @@
+{#
+  Documents d'un contrat. Tout le monde ouvre le contrat signé (PDF) ; l'administrateur a en plus
+  le contrat non signé (Word), les boutons de dépôt et l'historique. Paramètre : contrat.
+#}
+{% set admin = is_granted('ROLE_ADMIN') %}
+{% set routes = {signe: 'app_contrat_document_signe', word: 'app_contrat_document_word'} %}
+<div class="card" id="documents" style="margin-bottom:1rem; padding:0.9rem 1.1rem; border-left:4px solid #9DC3E6;">
+    <strong>📁 Documents du contrat</strong>
+    {% for type, infos in constant('App\\Entity\\ContratDocument::TYPES')|filter((i, t) => admin or t == 'signe') %}
+        {% set doc = contrat.document(type) %}
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem 1rem; margin-top:.7rem; padding-top:.7rem; border-top:1px solid #eef1f5;">
+            <div>
+                {{ infos.icone }} <strong>{{ infos.titre }}</strong> ({{ infos.format }})
+                <p class="text-muted text-sm" style="margin:0.2rem 0 0;">
+                    {% if doc %}Déposé le {{ doc.dateDepot|date('d/m/Y') }}{% if admin %} : {{ doc.nomOrigine }}{% endif %}{% else %}Aucun fichier pour l'instant{% endif %}{% if admin %} · {{ infos.pour }}{% endif %}
+                </p>
+            </div>
+            <div class="btn-group">
+                {% if doc %}
+                    <a href="{{ path(routes[type], {id: contrat.id}) }}" class="btn btn-primary btn-sm" data-turbo="false"{% if type == 'signe' %} target="_blank"{% endif %}>{{ type == 'signe' ? '👁️ Consulter le PDF' : '⬇️ Télécharger le Word' }}</a>
+                {% endif %}
+                {% if admin %}{{ include('contrat/_bouton_depot.html.twig') }}{% endif %}
+            </div>
+        </div>
+        {% set versions = contrat.historiqueDocuments(type) %}
+        {% if admin and versions %}
+            <details style="margin-top:.4rem;">
+                <summary class="text-muted text-sm" style="cursor:pointer;">🗂️ Toutes les versions ({{ versions|length }})</summary>
+                <table class="table" style="margin:.4rem 0 0;">
+                    <thead><tr><th>Déposé le</th><th>Fichier</th><th>Par</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    {% for d in versions %}
+                        <tr>
+                            <td>{{ d.dateDepot|date('d/m/Y H:i') }}</td>
+                            <td>{{ d.nomOrigine }}{% if loop.first %} <strong>(en cours)</strong>{% endif %}</td>
+                            <td>{{ d.deposePar ?? '—' }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{{ path('app_contrat_document_version', {id: d.id}) }}" class="btn btn-secondary btn-sm" data-turbo="false"{% if type == 'signe' %} target="_blank"{% endif %}>{{ type == 'signe' ? '👁️ Consulter' : '⬇️ Télécharger' }}</a>
+                                    <form method="post" action="{{ path('app_contrat_document_supprimer', {id: d.id, retour: app.request.requestUri}) }}" style="display:inline;"
+                                          onsubmit="return confirm('{{ (loop.first and versions|length > 1 ? 'C\'est la version en cours : la précédente prendra sa place. ' : '')|e('js') }}Supprimer définitivement ce fichier ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('contrat_document' ~ contrat.id) }}">
+                                        <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </details>
+        {% endif %}
+    {% endfor %}
+</div>

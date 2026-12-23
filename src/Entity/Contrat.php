@@ -29,6 +29,15 @@ class Contrat
     #[ORM\OneToMany(targetEntity: Intervention::class, mappedBy: 'contrat', cascade: ['remove'])]
     private Collection $interventions;
 
+    /**
+     * Contrats signés (PDF) et non signés (Word) déposés, du plus récent au plus ancien.
+     *
+     * @var Collection<int, ContratDocument>
+     */
+    #[ORM\OneToMany(targetEntity: ContratDocument::class, mappedBy: 'contrat', cascade: ['remove'])]
+    #[ORM\OrderBy(['dateDepot' => 'DESC', 'id' => 'DESC'])]
+    private Collection $documents;
+
     #[ORM\Column(type: 'boolean', options: ['default' => true])]
     private ?bool $actif = true;
 
@@ -49,6 +58,7 @@ class Contrat
     public function __construct()
     {
         $this->interventions = new ArrayCollection();
+        $this->documents = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -108,6 +118,18 @@ class Contrat
         }
 
         return $this;
+    }
+
+    /** @return ContratDocument[] toutes les versions d'un type de document, de la plus récente à la plus ancienne */
+    public function getHistoriqueDocuments(string $type): array
+    {
+        return array_values($this->documents->filter(fn (ContratDocument $d) => $d->getType() === $type)->toArray());
+    }
+
+    /** La version en cours d'un type de document (la dernière déposée), ou null. */
+    public function getDocument(string $type): ?ContratDocument
+    {
+        return $this->getHistoriqueDocuments($type)[0] ?? null;
     }
 
     public function isActif(): ?bool
