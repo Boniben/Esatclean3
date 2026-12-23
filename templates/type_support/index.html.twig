@@ -19,6 +19,7 @@
 					<th>Picto</th>
 					<th>Nom</th>
 					<th>Description</th>
+					<th>Se compte en</th>
 					<th>Actions</th>
 				</tr>
 			</thead>
@@ -34,13 +35,14 @@
 						</td>
 						<td>{{ type_support.nom }}</td>
 						<td>{{ type_support.description ?? '' }}</td>
+						<td>{{ type_support.libelleUnite }}</td>
 						<td>
 							{{ boutons_ligne(type_support, 'app_type_support', 'type_support') }}
 						</td>
 					</tr>
 				{% else %}
 					<tr>
-						<td colspan="4">Aucun type de support trouve</td>
+						<td colspan="5">Aucun type de support trouve</td>
 					</tr>
 				{% endfor %}
 			</tbody>

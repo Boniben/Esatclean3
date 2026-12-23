@@ -1,0 +1,21 @@
+{# Fenêtre de saisie du nombre ou des m² d'un support (contrôleur Stimulus compter-supports).
+   À inclure dans l'élément qui porte data-controller="compter-supports", hors de tout formulaire. #}
+<dialog class="compter-dialogue" data-compter-supports-target="dialogue" aria-label="Compter un support">
+    <form data-action="submit->compter-supports#valider" data-turbo="false">
+        <p class="text-muted text-sm" data-compter-supports-target="position"></p>
+        <img class="compter-dialogue__picto" data-compter-supports-target="picto" alt="">
+        <h2 data-compter-supports-target="nom"></h2>
+        <div class="compter-dialogue__saisie">
+            <button type="button" data-compter-supports-target="moins" data-action="compter-supports#moins" aria-label="Un de moins">−</button>
+            <input type="text" data-compter-supports-target="champ" data-action="input->compter-supports#aider" autocomplete="off" aria-label="Valeur">
+            <span data-compter-supports-target="unite">m²</span>
+            <button type="button" data-compter-supports-target="plus" data-action="compter-supports#plus" aria-label="Un de plus">+</button>
+        </div>
+        <p class="compter-dialogue__aide" data-compter-supports-target="aide" aria-live="polite"></p>
+        <div class="compter-dialogue__boutons">
+            <button type="button" class="btn btn-secondary" data-compter-supports-target="passer" data-action="compter-supports#suivant"></button>
+            <button type="submit" class="btn btn-success" data-compter-supports-target="valider"></button>
+            <button type="button" class="btn btn-secondary" data-compter-supports-target="arreter" data-action="compter-supports#fermer">Arrêter là, continuer plus tard</button>
+        </div>
+    </form>
+</dialog>

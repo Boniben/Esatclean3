@@ -9,6 +9,7 @@ use App\Form\SupportClientType;
 use App\Repository\SupportClientRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -38,6 +39,7 @@ final class SupportClientController extends AbstractController
         // POST : créer les supports sélectionnés
         if ($request->isMethod('POST')) {
             $typeSupportIds = $request->request->all('type_support_ids');
+            $valeurs = $request->request->all('valeurs'); // seulement les supports comptés, les autres restent à 1
             $zoneId = $request->request->get('zone_id');
             $postZone = $entityManager->getRepository(ZonesClient::class)->find($zoneId);
 
@@ -51,6 +53,10 @@ final class SupportClientController extends AbstractController
                         $supportClient = new SupportClient();
                         $supportClient->setZonesClient($postZone);
                         $supportClient->setTypeSupport($typeSupport);
+                        $valeur = SupportClient::lireValeur((string) ($valeurs[$tsId] ?? ''), $typeSupport->getUnite());
+                        if ($valeur !== null) {
+                            $supportClient->compter($valeur);
+                        }
                         $entityManager->persist($supportClient);
                         $count++;
                     }
@@ -137,6 +143,24 @@ final class SupportClientController extends AbstractController
 
         return strtr($t, ['à' => 'a', 'â' => 'a', 'ä' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
             'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'œ' => 'oe']);
+    }
+
+    /** Enregistre le nombre ou la surface d'un support, depuis la page de la zone. */
+    #[IsGranted('ROLE_MONITEUR')]
+    #[Route('/{id}/compter', name: 'app_support_client_compter', methods: ['POST'])]
+    public function compter(Request $request, SupportClient $supportClient, EntityManagerInterface $entityManager): JsonResponse
+    {
+        if (!$this->isCsrfTokenValid('compter_supports', $request->getPayload()->getString('_token'))) {
+            return new JsonResponse(['erreur' => 'Jeton invalide'], Response::HTTP_FORBIDDEN);
+        }
+        $valeur = SupportClient::lireValeur($request->getPayload()->getString('valeur'), $supportClient->getTypeSupport()->getUnite());
+        if ($valeur === null) {
+            return new JsonResponse(['erreur' => 'Valeur non valable'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $supportClient->compter($valeur);
+        $entityManager->flush();
+
+        return new JsonResponse(['libelle' => $supportClient->getLibelleValeur()]);
     }
 
     #[Route('/{id}', name: 'app_support_client_show', methods: ['GET'])]

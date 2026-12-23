@@ -39,6 +39,17 @@ class SupportClient
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTime $dateArchivage = null;
 
+    #[ORM\Column(type: 'decimal', precision: 8, scale: 2, options: ['default' => '1.00'])]
+    private string $valeur = '1.00';
+
+    /**
+     * Unité dans laquelle la valeur a été comptée, null si le support n'a jamais été compté.
+     * Si l'administrateur change l'unité du type, la valeur n'a plus de sens : le support
+     * redevient « à compter », sans perdre la valeur si l'unité est remise comme avant.
+     */
+    #[ORM\Column(length: 10, nullable: true)]
+    private ?string $uniteComptee = null;
+
     public function __construct()
     {
         $this->suppInters = new ArrayCollection();
@@ -113,6 +124,59 @@ class SupportClient
         $this->actif = $actif;
 
         return $this;
+    }
+
+    public function isCompte(): bool
+    {
+        return $this->uniteComptee !== null && $this->uniteComptee === $this->typeSupport?->getUnite();
+    }
+
+    /** Nombre ou surface du support : 1 tant qu'il n'a pas été compté. */
+    public function getValeur(): float
+    {
+        return $this->isCompte() ? (float) $this->valeur : 1.0;
+    }
+
+    /** Enregistre une valeur comptée, dans l'unité actuelle du type de support. */
+    public function compter(float $valeur): static
+    {
+        $this->valeur = number_format($valeur, 2, '.', '');
+        $this->uniteComptee = $this->typeSupport?->getUnite();
+
+        return $this;
+    }
+
+    public function getLibelleValeur(): string
+    {
+        $texte = str_replace('.', ',', (string) $this->getValeur());
+
+        return $this->typeSupport?->getUnite() === TypeSupport::UNITE_SURFACE ? $texte.' m²' : $texte;
+    }
+
+    /**
+     * Lit une valeur saisie : nombre entier, ou surface (« 20 », « 12,5 » ou « 5x4 »).
+     * Retourne null si elle n'est pas valable. Mêmes règles que compter_supports_controller.js.
+     */
+    public static function lireValeur(string $saisie, string $unite): ?float
+    {
+        $surface = $unite === TypeSupport::UNITE_SURFACE;
+        $morceaux = array_map('trim', preg_split('/[x×*]/iu', str_replace(',', '.', $saisie)) ?: []);
+        if (!$morceaux || count($morceaux) > ($surface ? 2 : 1)) {
+            return null;
+        }
+        $valeur = 1.0;
+        foreach ($morceaux as $morceau) {
+            if (!preg_match('/^\d+(\.\d+)?$/D', $morceau)) {
+                return null;
+            }
+            $valeur *= (float) $morceau;
+        }
+        $valeur = round($valeur, 2);
+        if ($valeur <= 0 || $valeur > 999999.99 || (!$surface && floor($valeur) !== $valeur)) {
+            return null;
+        }
+
+        return $valeur;
     }
 
     public function getDateArchivage(): ?\DateTime

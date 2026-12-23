@@ -13,6 +13,15 @@
         {{ form_errors(form.description) }}
     </div>
 
+    <div class="form-group">
+        {{ form_label(form.unite) }}
+        {{ form_widget(form.unite) }}
+        {{ form_errors(form.unite) }}
+        {% if type_support.id %}
+            <p class="text-muted text-sm" style="margin-top:6px;">Si vous changez l'unité, les supports de ce type déjà comptés seront à recompter.</p>
+        {% endif %}
+    </div>
+
     {# ── Upload picto ── #}
     <div class="form-group">
         <label>Pictogramme</label>
