@@ -24,29 +24,9 @@
         </div>
     {% endif %}
 
-    {{ include('contrat/_documents.html.twig') }}
+    {{ include('contrat/_donnees.html.twig') }}
 
-    {% if is_granted('ROLE_MONITEUR') %}
-    <div class="card" style="margin-bottom: 1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.9rem 1.1rem; border-left:4px solid {{ contrat.sommaireAReimprimer ? '#dc2626' : '#9DC3E6' }};">
-        <div>
-            <strong>📑 Sommaire du contrat</strong>
-            {% if contrat.sommaireAReimprimer %}<span class="badge" style="background:#fdecee; color:#b91c1c; border:1px solid #f1a7b0; margin-left:.4rem;" title="{{ contrat.sommaireRaisons|join(' · ') }}">🔴 À réimprimer</span>{% endif %}
-            <p class="text-muted text-sm" style="margin:0.2rem 0 0;">Page de garde A4 : rubriques A à G et liste des interventions par zone, mise à jour automatiquement.</p>
-        </div>
-        <a href="{{ path('app_contrat_sommaire', {'id': contrat.id}) }}" class="btn btn-primary">Voir le sommaire</a>
-    </div>
-    {% endif %}
-
-    {% if contrat.actif %}
-    <div class="card" style="margin-bottom: 1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:0.9rem 1.1rem; border-left:4px solid #9DC3E6;">
-        <div>
-            <strong>🧺 Fiche des besoins au chargement</strong>
-            {% if nb_chargements_a_revoir(contrat) %}<span class="badge" style="background:#ffedd5; color:#9a3412; border:1px solid #fdba74; margin-left:.4rem;">🟠 Quantité à revoir ({{ nb_chargements_a_revoir(contrat) }})</span>{% endif %}
-            <p class="text-muted text-sm" style="margin:0.2rem 0 0;">Matériel, consommables et produits à emporter pour une plage horaire du contrat, avec les quantités à prendre.</p>
-        </div>
-        <a href="{{ path('app_fiche_besoin', {client: contrat.sitesClient.client.id, contrat: contrat.id}) }}" class="btn btn-primary">Choisir la plage</a>
-    </div>
-    {% endif %}
+    <h2 style="margin:0 0 .75rem;">Ensemble des fiches d'intervention</h2>
 
     {% for zone in contrat.sitesClient.zonesClients %}
         <div class="card" style="margin-bottom: 1rem;">
