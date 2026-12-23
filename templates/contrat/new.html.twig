@@ -3,7 +3,17 @@
 {% block title %}Ajouter un contrat{% endblock %}
 
 {% block body %}
+    <style>
+        form[name="contrat"] ul { list-style: none; margin: .2rem 0; padding: 0; color: #b91c1c; font-weight: 600; }
+        form[name="contrat"] > div > div { margin-bottom: .8rem; }
+    </style>
     <h1>Ajouter un contrat</h1>
+
+    {% if form.vars.submitted and not form.vars.valid %}
+        <div class="alert alert-flash alert-flash--danger" role="alert">
+            <strong>Le contrat n'a pas été créé</strong> et aucun fichier n'a été enregistré : corrige l'erreur ci-dessous, puis choisis à nouveau tes fichiers.
+        </div>
+    {% endif %}
 
     {{ include('contrat/_form.html.twig') }}
 
