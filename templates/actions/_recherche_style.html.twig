@@ -1,0 +1,167 @@
+{# Barre de recherche + filtres d'actions : fiche d'intervention et liste des actions. #}
+<style>
+.action-search-wrapper {
+    position: relative;
+    max-width: 480px;
+    margin-bottom: 0.8rem;
+}
+.action-search-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.action-search-input {
+    flex: 1;
+    padding: 7px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.92rem;
+    box-sizing: border-box;
+}
+.action-search-input:focus {
+    outline: none;
+    border-color: #3d5a80;
+}
+.action-search-btn {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    font-size: 0.92rem;
+}
+/* Filtres nécessaires */
+.action-filter-chips {
+    margin-bottom: 0.8rem;
+}
+.filter-selects-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
+}
+.filter-select-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.filter-select-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.filter-list {
+    border: 1px solid #adb5bd;
+    border-radius: 4px;
+    min-width: 130px;
+    max-width: 200px;
+    max-height: 120px;
+    overflow-y: auto;
+    background: #fff;
+}
+.filter-list-item {
+    padding: 4px 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.1s;
+}
+.filter-list-item:last-child {
+    border-bottom: none;
+}
+.filter-list-item:hover {
+    background: #dce4ed;
+    color: #3d5a80;
+}
+.filter-list-item.active {
+    background: #3d5a80;
+    color: #fff;
+}
+.filter-list-item.active:hover {
+    background: #2d4a70;
+}
+/* Recherche élargie : compteurs, filtres actifs, indice de correspondance */
+.filter-selects-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+}
+.filter-select-group .filter-list {
+    max-width: none;
+    max-height: 150px;
+}
+.filter-select-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.filter-select-count {
+    font-weight: 600;
+    font-size: 0.68rem;
+    color: #3d5a80;
+    background: #dce4ed;
+    border-radius: 8px;
+    padding: 0 6px;
+    letter-spacing: 0;
+}
+.filter-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+.filter-list-nom {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.filter-list-count {
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    color: #6b7280;
+}
+.filter-list-item.active .filter-list-count { color: #dce4ed; }
+.filter-list-empty {
+    padding: 6px 8px;
+    font-size: 0.78rem;
+    color: #999;
+    font-style: italic;
+}
+.filter-active-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.filter-active-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #555;
+}
+.filter-active-chip {
+    border: none;
+    border-radius: 12px;
+    background: #3d5a80;
+    color: #fff;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+.filter-active-chip:hover { background: #2d4a70; }
+.filter-active-chip--search { background: #b4531c; }
+.filter-active-chip--search:hover { background: #8f4014; }
+.filter-reset-btn {
+    border: 1px solid #adb5bd;
+    border-radius: 12px;
+    background: #fff;
+    color: #555;
+    font-size: 0.78rem;
+    padding: 3px 10px;
+    cursor: pointer;
+}
+.action-search-wrapper { max-width: none; }
+.action-search-row { max-width: 640px; }
+.action-filter-chips {
+    margin-top: 0.6rem;
+}
+</style>

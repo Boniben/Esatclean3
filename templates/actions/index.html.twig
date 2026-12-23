@@ -4,12 +4,19 @@
 {% block title %}Actions index{% endblock %}
 
 {% block body %}
+{{ include('actions/_recherche_style.html.twig') }}
 <style>
     /* Boutons d'une ligne empilés (le tableau des actions est très large) */
     .boutons-empiles .btn-group { flex-direction: column; align-items: stretch; gap: 4px; }
     .boutons-empiles .btn-group .btn, .boutons-empiles .btn-group form { width: 100%; white-space: nowrap; }
     .boutons-empiles .btn-group form .btn { width: 100%; }
+    tr[data-liste-actions-target="ligne"][hidden] { display: none !important; } /* même quand le mobile affiche les lignes en blocs */
+    .recherche-actions { margin-bottom: 20px; }
+    .recherche-actions .filter-selects-row { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } /* les 8 listes sur une ligne */
+    .recherche-actions .filter-list { min-width: 0; }
+    .recherche-actions-compteur { font-size: .85rem; color: #555; }
 </style>
+<div data-controller="liste-actions" data-liste-actions-actions-value="{{ actionsJson|e('html_attr') }}">
     <div style="margin-bottom: 20px;">
         <h1 style="text-align:center; margin:0 0 12px 0;">Actions</h1>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -18,6 +25,22 @@
             <a href="{{ path('app_actions_new') }}" class="btn btn-success">+ Ajouter une action</a>
             {% endif %}
         </div>
+    </div>
+
+    <div class="action-search-wrapper recherche-actions">
+        <div class="action-search-row">
+            <input type="text"
+                   data-liste-actions-target="actionSearch"
+                   data-action="input->liste-actions#onActionSearchInput keydown->liste-actions#onActionSearchKeydown"
+                   placeholder="Rechercher une tâche, un produit, un contenant, un matériel..."
+                   class="action-search-input"
+                   autocomplete="off">
+            <button type="button"
+                    class="btn btn-primary action-search-btn"
+                    data-action="click->liste-actions#onActionSearch">Rechercher</button>
+        </div>
+        <div data-liste-actions-target="filterChips" class="action-filter-chips"></div>
+        <div data-liste-actions-target="compteur" class="recherche-actions-compteur" aria-live="polite"></div>
     </div>
 
     <table class="table">
@@ -38,7 +61,7 @@
         </thead>
         <tbody>
         {% for action in actions %}
-            <tr>
+            <tr data-liste-actions-target="ligne" data-action-id="{{ action.id }}">
 
                 {{ include('actions/_ligne_colonnes.html.twig') }}
                 <td>
@@ -55,4 +78,5 @@
         {% endfor %}
         </tbody>
     </table>
+</div>
 {% endblock %}

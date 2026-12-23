@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Controller\Traits\SuppressionDesactiveTrait;
+use App\Service\ActionsRecherche;
 use App\Service\SuppressionReferentiel;
 use App\Entity\Actions;
 use App\Form\ActionsType;
@@ -26,10 +27,11 @@ final class ActionsController extends AbstractController
     use SuppressionDesactiveTrait;
 
     #[Route(name: 'app_actions_index', methods: ['GET'])]
-    public function index(ActionsRepository $actionsRepository): Response
+    public function index(ActionsRepository $actionsRepository, ActionsRecherche $actionsRecherche): Response
     {
         return $this->render('actions/index.html.twig', [
             'actions' => $actionsRepository->findAllActif(),
+            'actionsJson' => $actionsRecherche->json(),
         ]);
     }
 
