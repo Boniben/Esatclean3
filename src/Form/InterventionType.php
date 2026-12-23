@@ -214,7 +214,7 @@ class InterventionType extends AbstractType
             ])
             ->add('sommaireDetail', TextareaType::class, [
                 'required' => false,
-                'label'    => 'Détail, une ligne par ligne',
+                'label'    => 'Lignes de détail dans le sommaire du contrat',
                 'attr'     => ['rows' => 4, 'placeholder' => "ex. Lavabos et miroirs\nSols carrelés"],
             ])
         ;

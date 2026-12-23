@@ -66,6 +66,43 @@
                 {{ form_errors(form.zonesClient) }}
             </div>
 
+            {# Sommaire du contrat : champs repliés derrière une case. Décocher désactive le champ : son texte est retiré à l'enregistrement. #}
+            {% for option in [
+                {
+                    'champ': form.sommaireComplement,
+                    'case': "Besoin de spécifier dans le nom de la zone un élément différenciant pour ne pas confondre avec une autre fiche",
+                    'aide': "S'affiche après le nom de la zone dans le sommaire du contrat (sans texte, « (fiche 2) » s'affiche).",
+                    'largeur': '420px'
+                },
+                {
+                    'champ': form.sommaireDetail,
+                    'case': "Besoin d'ajouter des lignes de détail sous le nom de la zone dans le sommaire du contrat",
+                    'aide': "Chaque ligne écrite ici devient une ligne imprimée sous le nom de la zone.",
+                    'largeur': '620px'
+                }
+            ] %}
+                {% set ouvert = option.champ.vars.value is not empty or not option.champ.vars.valid %}
+                <div class="form-bloc-row som-option">
+                    <label class="som-option-case">
+                        <input type="checkbox" autocomplete="off" aria-controls="{{ option.champ.vars.id }}-bloc" onchange="somOptionToggle(this)"{{ ouvert ? ' checked' }}>
+                        <span>{{ option.case }}</span>
+                    </label>
+                    <div id="{{ option.champ.vars.id }}-bloc" class="som-option-bloc"{{ ouvert ? '' : ' hidden' }}>
+                        {{ form_label(option.champ) }}
+                        {{ form_widget(option.champ, {'disabled': not ouvert, 'attr': {'style': 'width:100%; max-width:' ~ option.largeur ~ ';'}}) }}
+                        <p class="text-muted text-sm" style="margin:.2rem 0 0;">{{ option.aide }}</p>
+                    </div>
+                    <p class="som-option-retrait" role="status" hidden></p>
+                    {{ form_errors(option.champ) }}
+                </div>
+            {% endfor %}
+            <style>
+                .som-option-case { display:flex; align-items:flex-start; gap:.6rem; margin:0; cursor:pointer; }
+                .som-option-case input { width:1.15rem; height:1.15rem; margin:.1rem 0 0; flex-shrink:0; cursor:pointer; }
+                .som-option-bloc { margin-top:.6rem; padding-left:1.75rem; }
+                .som-option-retrait { margin:.4rem 0 0; padding-left:1.75rem; color:var(--color-danger, #b91c1c); font-size:.9rem; }
+            </style>
+
             <div class="form-bloc-row">
                 <label>Rédacteur</label>
                 {% set monRedacteur = app.user and app.user.redacteur ? app.user.redacteur : null %}
@@ -125,18 +162,6 @@
                 </div>
                 {{ form_errors(form.dureeHeure) }}
                 {{ form_errors(form.dureeMinute) }}
-            </div>
-
-            <div class="form-bloc-row">
-                <label>📑 Sommaire du contrat</label>
-                <p class="text-muted text-sm" style="margin:0 0 .4rem;">Ce qui s'affiche pour cette fiche dans le sommaire du contrat (aussi modifiable depuis le sommaire).</p>
-                {{ form_label(form.sommaireComplement) }}
-                {{ form_widget(form.sommaireComplement, {'attr': {'style': 'width:100%; max-width:420px;'}}) }}
-                <p class="text-muted text-sm" style="margin:.2rem 0 .5rem;">Utile quand la zone a plusieurs fiches (sinon « (fiche 2) » s'affiche).</p>
-                {{ form_label(form.sommaireDetail) }}
-                {{ form_widget(form.sommaireDetail, {'attr': {'style': 'width:100%; max-width:620px;'}}) }}
-                {{ form_errors(form.sommaireComplement) }}
-                {{ form_errors(form.sommaireDetail) }}
             </div>
 
             <div class="form-bloc-row">
@@ -985,6 +1010,21 @@ select.field-empty {
 </style>
 
 <script>
+// ── Sommaire du contrat (complément et détail repliés) ──────────────────────
+function somOptionToggle(caseACocher) {
+    var option  = caseACocher.closest('.som-option');
+    var bloc    = option.querySelector('.som-option-bloc');
+    var champ   = bloc.querySelector('input, textarea');
+    var retrait = option.querySelector('.som-option-retrait');
+    var texte   = champ.value.trim();
+
+    bloc.hidden    = !caseACocher.checked;
+    champ.disabled = !caseACocher.checked;
+    retrait.hidden = caseACocher.checked || texte === '';
+    retrait.textContent = '⚠️ Le texte « ' + texte.replace(/\s*\n\s*/g, ' / ') + ' » sera retiré à l\'enregistrement. Recochez la case pour le garder.';
+    if (caseACocher.checked) champ.focus();
+}
+
 // ── Vigilances ──────────────────────────────────────────────────────────────
 var _vigilSelected = [];  // [{id, definition, picto, detail}]
 var _vigilPictoBase = '{{ asset("PictoVigilancePNG/") }}';
