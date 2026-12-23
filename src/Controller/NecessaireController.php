@@ -15,6 +15,8 @@ use App\Repository\NecessaireRepository;
 use App\Repository\TypeNecessaireRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -104,6 +106,7 @@ final class NecessaireController extends AbstractController
 
         $form = $this->createForm(NecessaireType::class, $necessaire);
         $form->handleRequest($request);
+        $this->exigerPicto($form, $necessaire, null);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $this->enregistrerDeclinaisons($form->get('sousConsommables'), $necessaire, $necessaireRepository);
@@ -140,6 +143,7 @@ final class NecessaireController extends AbstractController
         $dernierNumero = $this->dernierNumero($necessaire);
         $form = $this->createForm(NecessaireType::class, $necessaire);
         $form->handleRequest($request);
+        $this->exigerPicto($form, $necessaire, $ancienPicto);
 
         // Changer de type ferait perdre les sous-consommables : on repart de ce qui est enregistré.
         if ($form->isSubmitted() && $dernierNumero && !$necessaire->isConsommable()) {
@@ -324,6 +328,17 @@ final class NecessaireController extends AbstractController
         }
 
         return array_values(array_unique($codes));
+    }
+
+    /** Les fiches d'intervention n'affichent que le picto : il est obligatoire, sauf pour un support. */
+    private function exigerPicto(FormInterface $form, Necessaire $necessaire, ?string $actuel): void
+    {
+        if (!$form->isSubmitted() || !$necessaire->getTypeNecessaire() || $necessaire->isSupport() || $form->get('pictoFile')->getData()) {
+            return;
+        }
+        if (!$actuel || !is_file($this->getParameter('kernel.project_dir').'/public/PictoNecessairePNG/'.$actuel)) {
+            $form->get('pictoFile')->addError(new FormError('Choisissez un picto : c\'est lui qui s\'affiche sur les fiches d\'intervention.'));
+        }
     }
 
     private function enregistrerPicto(?UploadedFile $fichier, Necessaire $necessaire, ?string $ancienNom): void

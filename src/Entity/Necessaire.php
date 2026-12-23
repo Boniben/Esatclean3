@@ -268,6 +268,14 @@ class Necessaire
         return in_array($nom, ['tâche', 'tache', 'tâches', 'taches'], true);
     }
 
+    /** Les supports n'ont pas de picto. */
+    public function isSupport(): bool
+    {
+        $nom = mb_strtolower((string) $this->type_necessaire?->getNom());
+
+        return in_array($nom, ['support', 'supports'], true);
+    }
+
     public function getTypeNecessaire(): ?TypeNecessaire
     {
         return $this->type_necessaire;
