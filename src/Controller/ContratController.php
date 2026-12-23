@@ -85,9 +85,10 @@ final class ContratController extends AbstractController
     /**
      * Sommaire imprimable du contrat (feuilles A4) : A) à D) fixes, E) une ligne par fiche
      * d'intervention du contrat (zones qui en ont au moins une), F) et G) fixes.
-     * Lecture/impression ouvertes à tous, comme les fiches.
+     * Réservé aux moniteurs et aux administrateurs (les fiches, elles, restent ouvertes à tous).
      */
     #[Route('/{id}/sommaire', name: 'app_contrat_sommaire', methods: ['GET'])]
+    #[IsGranted('ROLE_MONITEUR')]
     public function sommaire(Contrat $contrat, Sommaire $sommaire): Response
     {
         return $this->render('contrat/sommaire.html.twig', ['contrat' => $contrat] + $sommaire->pages($contrat));
