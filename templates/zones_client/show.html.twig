@@ -84,17 +84,27 @@
     </div>
 
     {# Bloc Supports — bouton d'ajout intégré dans la card #}
-    <div class="card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:0.75rem;">
-            <h3 style="margin:0;">Supports ({{ zones_client.supportsActifs|length }})</h3>
+    {% set supports = zones_client.supportsActifs %}
+    {% set peutCompter = is_granted('ROLE_MONITEUR') and supports|length > 0 %}
+    <div class="card" {% if peutCompter %}data-controller="compter-supports" data-compter-supports-jeton-value="{{ csrf_token('compter_supports') }}"{% endif %}>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem 1rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+            <h3 style="margin:0;">Supports ({{ supports|length }}){% if peutCompter %}, dont <span data-compter-supports-target="compteur">{{ supports|filter(s => s.compte)|length }}</span> compté(s){% endif %}</h3>
             {% if is_granted('ROLE_MONITEUR') %}
+            <div class="btn-group" style="margin:0;">
+            {% if peutCompter %}
+            <button type="button" class="btn btn-primary btn-sm" data-action="compter-supports#toutCompter">Compter les supports</button>
+            {% endif %}
             <a href="{{ path('app_support_client_new', {'zone_id': zones_client.id}) }}" class="btn btn-success btn-sm">+ Ajouter un support</a>
+            </div>
             {% endif %}
         </div>
 
-        {% if zones_client.supportsActifs|length > 0 %}
+        {% if supports|length > 0 %}
+            {% if peutCompter %}
+                <p class="text-muted text-sm">En pointillés : 1 par défaut, pas encore compté. En vert : compté. Cliquer sur une valeur pour la changer.</p>
+            {% endif %}
             <div style="display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.5rem 0;">
-                {% for support in zones_client.supportsActifs %}
+                {% for support in supports %}
                     <div style="display: flex; flex-direction: column; align-items: center; gap: 0.4rem;" title="{{ support.typeSupport.nom }}">
                         {% if support.typeSupport.picto %}
                             <img src="{{ asset('PictoTypeSupportPNG/' ~ support.typeSupport.picto) }}"
@@ -104,12 +114,23 @@
                             <div style="width: 56px; height: 56px; background: var(--color-primary-light); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">🪣</div>
                         {% endif %}
                         <span style="font-size:0.72rem; color:var(--color-text-secondary); text-align:center; max-width:70px;">{{ support.typeSupport.nom }}</span>
+                        {% if peutCompter %}
+                            <button type="button" class="support-valeur {{ support.compte ? 'support-valeur--compte' }}" style="margin-top:auto;"
+                                    title="Changer la valeur de « {{ support.typeSupport.nom }} »"
+                                    data-compter-supports-target="pastille" data-action="compter-supports#ouvrir"
+                                    data-url="{{ path('app_support_client_compter', {'id': support.id}) }}"
+                                    data-nom="{{ support.typeSupport.nom }}" data-unite="{{ support.typeSupport.unite }}" data-valeur="{{ support.valeur }}"
+                                    data-picto="{{ support.typeSupport.picto ? asset('PictoTypeSupportPNG/' ~ support.typeSupport.picto) }}"><b>{{ support.libelleValeur }}</b></button>
+                        {% elseif support.compte %}
+                            <span class="text-sm" style="margin-top:auto; font-weight:700;">{{ support.libelleValeur }}</span>
+                        {% endif %}
                     </div>
                 {% endfor %}
             </div>
         {% else %}
             <p class="text-muted text-sm" style="margin-top:0.75rem;">Aucun support pour cette zone</p>
         {% endif %}
+        {% if peutCompter %}{{ include('support_client/_compter.html.twig') }}{% endif %}
     </div>
 
     <div class="btn-group mt-3">

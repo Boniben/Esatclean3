@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\TypeSupport;
 use App\Service\ImageImport;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -17,6 +18,10 @@ class TypeSupportType extends AbstractType
         $builder
             ->add('nom')
             ->add('description')
+            ->add('unite', ChoiceType::class, [
+                'label' => 'Se compte en',
+                'choices' => ['nombre' => TypeSupport::UNITE_NOMBRE, 'm²' => TypeSupport::UNITE_SURFACE],
+            ])
             ->add('pictoFile', FileType::class, [
                 'label' => 'Pictogramme (image nette, 1000 px conseillé)',
                 'mapped' => false,

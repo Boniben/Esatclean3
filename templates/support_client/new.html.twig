@@ -71,12 +71,16 @@
     {% endif %}
 
     {# Supports disponibles à ajouter #}
+    <div data-controller="compter-supports">
     <form method="POST" id="support-form" data-turbo="false">
         <input type="hidden" name="zone_id" value="{{ zone ? zone.id : '' }}">
 
         {% if availableTypeSupports|length > 0 %}
             <div style="display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
-                <h3 style="margin:0;">Cliquer pour ajouter</h3>
+                <div>
+                    <h3 style="margin:0;">Cliquer pour ajouter</h3>
+                    <p class="text-muted text-sm" style="margin:0;">Chaque support choisi vaut 1. Cliquer sur la valeur pour la changer.</p>
+                </div>
                 <div style="display:flex; align-items:center; gap:8px; flex:1; max-width:460px;">
                     <input type="search" id="support-search" placeholder="🔍 Rechercher un support (nom ou description)…" autocomplete="off"
                            style="flex:1; padding:10px 14px; font-size:0.95rem; border:1.5px solid var(--color-border); border-radius:8px;">
@@ -110,6 +114,8 @@
             <a href="{{ zone ? path('app_zones_client_show', {'id': zone.id}) : path('app_client_index') }}" class="btn btn-secondary">Annuler</a>
         </div>
     </form>
+    {{ include('support_client/_compter.html.twig') }}
+    </div>
 
     <script>
     const form = document.getElementById('support-form');
@@ -119,8 +125,15 @@
     document.querySelectorAll('.support-tile').forEach(tile => {
         tile.addEventListener('click', () => {
             const id = tile.dataset.id;
+            tile.classList.toggle('support-tile--choisi', !selected[id]);
             if (selected[id]) {
                 delete selected[id];
+                // un support retiré puis repris repart de 1
+                tile.querySelector('input[name^="valeurs["]').disabled = true;
+                const pastille = tile.querySelector('.support-valeur');
+                pastille.classList.remove('support-valeur--compte');
+                pastille.dataset.valeur = 1;
+                pastille.querySelector('b').textContent = pastille.dataset.defaut;
                 tile.style.borderColor = 'var(--color-border)';
                 tile.style.background = 'white';
                 tile.style.transform = '';
@@ -208,6 +221,13 @@
                         <div style="width:52px;height:52px;background:var(--color-primary-light);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.5rem;pointer-events:none;">🪣</div>
                     {% endif %}
                     <span style="font-size: 0.78rem; font-weight: 600; color: var(--color-primary-hover); pointer-events: none;">{{ ts.nom }}</span>
+                    {% set defaut = ts.unite == 'surface' ? '1 m²' : '1' %}
+                    <input type="hidden" name="valeurs[{{ ts.id }}]" value="1" disabled>
+                    <span class="support-tile__unite">{{ ts.libelleUnite }}</span>
+                    <button type="button" class="support-valeur" title="Changer la valeur de « {{ ts.nom }} »"
+                            data-compter-supports-target="pastille" data-action="compter-supports#ouvrir"
+                            data-nom="{{ ts.nom }}" data-unite="{{ ts.unite }}" data-valeur="1" data-defaut="{{ defaut }}"
+                            data-picto="{{ ts.picto ? asset('PictoTypeSupportPNG/' ~ ts.picto) }}"><b>{{ defaut }}</b></button>
                 </div>
             {% endmacro %}
 

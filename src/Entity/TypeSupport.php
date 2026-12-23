@@ -10,6 +10,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: TypeSupportRepository::class)]
 class TypeSupport
 {
+    /** Ce que l'on compte : un nombre d'objets ou une surface en m². */
+    public const UNITE_NOMBRE = 'nombre';
+    public const UNITE_SURFACE = 'surface';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -26,6 +30,9 @@ class TypeSupport
 
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $picto = null;
+
+    #[ORM\Column(length: 10, options: ['default' => self::UNITE_NOMBRE])]
+    private string $unite = self::UNITE_NOMBRE;
 
     #[ORM\Column(type: 'boolean', options: ['default' => true])]
     private ?bool $actif = true;
@@ -105,6 +112,23 @@ class TypeSupport
         $this->picto = $picto;
 
         return $this;
+    }
+
+    public function getUnite(): string
+    {
+        return $this->unite;
+    }
+
+    public function setUnite(string $unite): static
+    {
+        $this->unite = $unite;
+
+        return $this;
+    }
+
+    public function getLibelleUnite(): string
+    {
+        return $this->unite === self::UNITE_SURFACE ? 'm²' : 'nombre';
     }
 
     public function isActif(): ?bool
