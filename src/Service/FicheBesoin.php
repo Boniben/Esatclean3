@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Contrat;
+use App\Entity\Declinaison;
 use App\Entity\Intervention;
 use App\Entity\MeoProduit;
 use App\Entity\Necessaire;
@@ -12,6 +13,8 @@ use App\Entity\Plage;
  * Fiche des besoins au chargement d'une prestation : tout ce qu'il faut emporter pour réaliser les zones
  * d'un contrat sur une plage horaire (matériel, accessoires, réutilisables, consommables,
  * produits avec leur contenant de mise en œuvre). Chaque élément n'apparaît qu'une fois.
+ * Un consommable ou un produit qui a des déclinaisons actives (tailles, contenances) est remplacé
+ * par elles ; ce qu'elles n'ont pas (contenant, dosage, couleur…) vient de l'article principal.
  */
 class FicheBesoin
 {
@@ -118,7 +121,7 @@ class FicheBesoin
      *
      * @param iterable<Intervention> $fiches
      *
-     * @return array<string, array{titre: string, elements: list<array{cle: string, code: string, necessaire: ?Necessaire, meo: ?MeoProduit, frequences: list<string>}>}>
+     * @return array<string, array{titre: string, elements: list<array{cle: string, code: string, necessaire: ?Necessaire, meo: ?MeoProduit, sous: ?Declinaison, frequences: list<string>}>}>
      */
     public function besoins(iterable $fiches): array
     {
@@ -134,13 +137,18 @@ class FicheBesoin
                     foreach ($action->getNecessaire() as $n) {
                         $type = self::cleType($n);
                         if (isset($rubriques[$type]) && !self::estAucun($n->getCode())) {
-                            self::ajouter($rubriques[$type], $n->getCode(), $n, null, $frequence);
+                            foreach ($n->getDeclinaisonsActives() ?: [null] as $sous) {
+                                self::ajouter($rubriques[$type], $sous?->getCode() ?? $n->getCode(), $n, null, $sous, $frequence);
+                            }
                         }
                     }
                     $meo = $action->getMeoProduit();
                     if ($meo?->getProduit() && !self::estAucun($meo->getProduit()->getCode())) {
                         $dosage = $meo->getMoyenDosage();
-                        self::ajouter($rubriques['produit'], $meo->getProduit()->getCode().($dosage?->getCode() ? '.'.$dosage->getCode() : ''), null, $meo, $frequence);
+                        foreach ($meo->getProduit()->getDeclinaisonsActives() ?: [null] as $sous) {
+                            $code = $sous?->getCode() ?? $meo->getProduit()->getCode();
+                            self::ajouter($rubriques['produit'], $code.($dosage?->getCode() ? '.'.$dosage->getCode() : ''), null, $meo, $sous, $frequence);
+                        }
                     }
                 }
             }
@@ -204,12 +212,13 @@ class FicheBesoin
     /**
      * Clé d'un élément de la fiche : « n12 » pour un nécessaire, « p7-4-2-20 » pour un produit.
      * Deux dilutions du même produit dans le même contenant = deux contenants à préparer.
+     * Une déclinaison ajoute la sienne à la fin (« n12-s3 »).
      */
-    public static function cle(?Necessaire $necessaire, ?MeoProduit $meo): string
+    public static function cle(?Necessaire $necessaire, ?MeoProduit $meo, ?Declinaison $sous = null): string
     {
-        return $necessaire
+        return ($necessaire
             ? 'n'.$necessaire->getId()
-            : 'p'.implode('-', [$meo?->getProduit()?->getId(), $meo?->getContenant()?->getId(), $meo?->getMoyenDosage()?->getId(), $meo?->getVolumeProduit()]);
+            : 'p'.implode('-', [$meo?->getProduit()?->getId(), $meo?->getContenant()?->getId(), $meo?->getMoyenDosage()?->getId(), $meo?->getVolumeProduit()])).($sous ? '-'.$sous->getCleFiche() : '');
     }
 
     private static function estComplete(Plage $plage): bool
@@ -235,10 +244,10 @@ class FicheBesoin
         return rtrim($nom, 's');
     }
 
-    private static function ajouter(array &$rubrique, ?string $code, ?Necessaire $necessaire, ?MeoProduit $meo, string $frequence): void
+    private static function ajouter(array &$rubrique, ?string $code, ?Necessaire $necessaire, ?MeoProduit $meo, ?Declinaison $sous, string $frequence): void
     {
-        $cle = self::cle($necessaire, $meo);
-        $rubrique[$cle] ??= ['cle' => $cle, 'code' => (string) $code, 'necessaire' => $necessaire, 'meo' => $meo, 'frequences' => [], 'courant' => false];
+        $cle = self::cle($necessaire, $meo, $sous);
+        $rubrique[$cle] ??= ['cle' => $cle, 'code' => (string) $code, 'necessaire' => $necessaire, 'meo' => $meo, 'sous' => $sous, 'frequences' => [], 'courant' => false];
         if ($frequence === '') {
             $rubrique[$cle]['courant'] = true;
         } else {

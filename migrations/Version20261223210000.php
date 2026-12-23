@@ -10,6 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Demandes de devis : coordonnées des fournisseurs, sous-produits, conditionnement
  * (contenance, emballage, quantité par colis) et modèle du document.
+ * Fiche des besoins au chargement : quantités par sous-produit et sous-consommable.
  */
 final class Version20261223210000 extends AbstractMigration
 {
@@ -28,10 +29,15 @@ final class Version20261223210000 extends AbstractMigration
         $this->addSql('ALTER TABLE necessaire ADD contenance NUMERIC(8, 2) DEFAULT NULL, ADD contenance_unite VARCHAR(10) DEFAULT NULL, ADD emballage VARCHAR(30) DEFAULT NULL, ADD quantite_colis INT DEFAULT NULL');
         $this->addSql('ALTER TABLE produit ADD contenance NUMERIC(8, 2) DEFAULT NULL, ADD contenance_unite VARCHAR(10) DEFAULT NULL, ADD emballage VARCHAR(30) DEFAULT NULL, ADD quantite_colis INT DEFAULT NULL');
         $this->addSql('ALTER TABLE sous_consommable ADD contenance NUMERIC(8, 2) DEFAULT NULL, ADD contenance_unite VARCHAR(10) DEFAULT NULL, ADD emballage VARCHAR(30) DEFAULT NULL, ADD quantite_colis INT DEFAULT NULL');
+        $this->addSql('ALTER TABLE fiche_chargement_ligne ADD sous_consommable_id INT DEFAULT NULL, ADD sous_produit_id INT DEFAULT NULL, ADD INDEX IDX_8480D77AB4F44A35 (sous_consommable_id), ADD INDEX IDX_8480D77AE94C2B11 (sous_produit_id)');
+        $this->addSql('ALTER TABLE fiche_chargement_ligne ADD CONSTRAINT FK_8480D77AB4F44A35 FOREIGN KEY (sous_consommable_id) REFERENCES sous_consommable (id) ON DELETE CASCADE');
+        $this->addSql('ALTER TABLE fiche_chargement_ligne ADD CONSTRAINT FK_8480D77AE94C2B11 FOREIGN KEY (sous_produit_id) REFERENCES sous_produit (id) ON DELETE CASCADE');
     }
 
     public function down(Schema $schema): void
     {
+        $this->addSql('ALTER TABLE fiche_chargement_ligne DROP FOREIGN KEY FK_8480D77AB4F44A35, DROP FOREIGN KEY FK_8480D77AE94C2B11');
+        $this->addSql('ALTER TABLE fiche_chargement_ligne DROP INDEX IDX_8480D77AB4F44A35, DROP INDEX IDX_8480D77AE94C2B11, DROP sous_consommable_id, DROP sous_produit_id');
         $this->addSql('ALTER TABLE sous_produit DROP FOREIGN KEY FK_AAC946AF347EFB');
         $this->addSql('ALTER TABLE sous_produit DROP FOREIGN KEY FK_AAC946A670C757F');
         $this->addSql('DROP TABLE modele_devis');

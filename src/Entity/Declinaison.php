@@ -5,7 +5,8 @@ namespace App\Entity;
 /**
  * Déclinaison d'un article telle que le fournisseur la vend : sous-consommable (gant taille S)
  * ou sous-produit (bidon de 5 L). Les actions et les fiches d'intervention ne connaissent que
- * l'article ; les déclinaisons servent au lexique, aux magnets et aux demandes de devis.
+ * l'article ; les déclinaisons servent au lexique, aux magnets, à la fiche des
+ * besoins au chargement et aux demandes de devis.
  */
 interface Declinaison
 {

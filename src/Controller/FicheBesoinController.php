@@ -124,7 +124,7 @@ final class FicheBesoinController extends AbstractController
             'chargement' => $chargement,
             'quantites' => $quantites,
             // Éléments chargés avant et dont la prestation n'a plus besoin.
-            'inutiles' => $chargement ? $chargement->getLignes()->filter(fn ($l) => $l->getQuantite() && !in_array(FicheBesoin::cle($l->getNecessaire(), $l->getMeoProduit()), $cles, true)) : [],
+            'inutiles' => $chargement ? $chargement->getLignes()->filter(fn ($l) => $l->getQuantite() && !in_array($l->getCle(), $cles, true)) : [],
             'nbNouveaux' => $chargement ? count(array_diff($cles, array_keys($quantites))) : 0,
             'nbElements' => count($cles),
             'pages' => $this->ficheBesoin->pages($besoins, count($retenues)),
